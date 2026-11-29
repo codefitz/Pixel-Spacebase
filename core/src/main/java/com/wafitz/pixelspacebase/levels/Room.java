@@ -105,7 +105,8 @@ public class Room extends Rect implements Graph.Node, Bundlable {
         RITUAL_SITE(RitualSitePainter.class),
 
         CHANGING_ROOM(ChangingRoomPainter.class),
-        EXTERIOR_PLATFORM(ExteriorPlatformPainter.class);
+        EXTERIOR_PLATFORM(ExteriorPlatformPainter.class),
+        CHASM_ANNEX(null);
 
         private Method paint;
 

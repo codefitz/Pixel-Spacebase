@@ -42,6 +42,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.EngineeringBossLevel;
@@ -299,9 +300,31 @@ public class SpacebaseRun {
         resetVisibilityForLevel(level);
         level.create();
 
+        if (!isRescueSideLevel()) recordHunterSuitPlacement(level);
         Statistics.qualifiedForNoKilling = !bossLevel();
 
         return level;
+    }
+
+    static void recordHunterSuitPlacement(Level generated) {
+        if (Statistics.firstHunterSuitDeck > 0 && Statistics.firstHunterSuitDeck <= depth) return;
+
+        for (Heap heap : generated.heaps.values()) {
+            if (generated.isDoorlessRoomCell(heap.pos)) continue;
+            switch (heap.type) {
+                case HEAP:
+                case CHEST:
+                case TO_MAKE:
+                case REMAINS:
+                    for (Item item : heap.items) {
+                        if (item instanceof HunterSpaceSuit) {
+                            Statistics.firstHunterSuitDeck = depth;
+                            return;
+                        }
+                    }
+                    break;
+            }
+        }
     }
 
     /** Empty for station decks; future side journeys use a separate save namespace. */

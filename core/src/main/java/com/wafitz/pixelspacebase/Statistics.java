@@ -26,6 +26,7 @@ public class Statistics {
 
     public static int partsCollected;
     public static int deepestFloor;
+    public static int firstHunterSuitDeck;
     public static int enemiesSlain;
     public static int foodEaten;
     public static int plasmidsMade;
@@ -46,6 +47,7 @@ public class Statistics {
 
         partsCollected = 0;
         deepestFloor = 0;
+        firstHunterSuitDeck = 0;
         enemiesSlain = 0;
         foodEaten = 0;
         plasmidsMade = 0;
@@ -78,6 +80,7 @@ public class Statistics {
     public static void storeInBundle(Bundle bundle) {
         bundle.put(PARTS, partsCollected);
         bundle.put(DEEPEST, deepestFloor);
+        bundle.put("firstHunterSuitDeck", firstHunterSuitDeck);
         bundle.put(SLAIN, enemiesSlain);
         bundle.put(FOOD, foodEaten);
         bundle.put(CRAFTING, plasmidsMade);
@@ -93,6 +96,7 @@ public class Statistics {
     public static void restoreFromBundle(Bundle bundle) {
         partsCollected = bundle.getInt(PARTS);
         deepestFloor = bundle.getInt(DEEPEST);
+        firstHunterSuitDeck = bundle.getInt("firstHunterSuitDeck");
         enemiesSlain = bundle.getInt(SLAIN);
         foodEaten = bundle.getInt(FOOD);
         plasmidsMade = bundle.getInt(CRAFTING);

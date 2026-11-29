@@ -554,6 +554,8 @@ public abstract class Level implements Bundlable {
                         int cell = (y + dy) * width() + x + dx;
                         int terrain = map[cell];
                         if ((terrain != Terrain.WALL && terrain != Terrain.CHASM)
+                                || (this instanceof RegularLevel
+                                && ((RegularLevel) this).inChasmAnnexFootprint(cell))
                                 || findMob(cell) != null
                                 || heaps.get(cell) != null || mines.get(cell) != null
                                 || vents.get(cell) != null) {
