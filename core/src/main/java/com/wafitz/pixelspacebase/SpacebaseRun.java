@@ -878,10 +878,11 @@ public class SpacebaseRun {
             Badges.reset();
         }
 
+        // Hero buffs attach during deserialization and may need the saved deck.
+        depth = bundle.getInt(DEPTH);
         hero = null;
         hero = (Hero) bundle.get(HERO);
         parts = bundle.getInt(PARTS);
-        depth = bundle.getInt(DEPTH);
 
         Statistics.restoreFromBundle(bundle);
         YRescueJourney journey = hero.buff(YRescueJourney.class);
