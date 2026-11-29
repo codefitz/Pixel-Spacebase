@@ -2,7 +2,7 @@
 
 Active backlog for v1.0.6. The previous working plan is preserved unchanged in [the v1.0.5 archive](docs/PLAN_v1.0.5_ARCHIVE.md), including implementation notes and completed checks. Earlier work remains in [the v1.0.4 archive](docs/PLAN_v1.0.4_ARCHIVE.md).
 
-The Android manifest currently declares **1.0.4 (10004)**. Keep version changes for release preparation; the archived v1.0.5 work forms the implementation baseline for this plan, not evidence of a published release.
+The Android manifest declares **1.0.6 (10006)**. The archived v1.0.5 work forms the implementation baseline for this plan.
 
 Work through release stability and reported bugs first, then equipment, companions, rooms and narrative. Scope the decisions before implementing them. Unchecked work below is outstanding; the verification section contains implemented changes awaiting in-game acceptance, not features to rebuild. Mark those checks complete only when the stated behaviour has been confirmed.
 
@@ -89,7 +89,8 @@ These changes are implemented in the v1.0.5 baseline but explicitly still awaite
 ### Travel, Rescues and Saved Games
 
 - [ ] Confirm maze routes through visible cells, diagonal movement, single steps into darkness, wall/step feedback and the yellow pulse beside the toolbar. Immediate tile taps were already confirmed; check that routes stop when visibility changes or torchlight expires, unlit terrain retains no exploration, and torch activation does not require equipment.
-- [ ] Confirm the Holodeck arena starts only on actual arena entry, the Monarch stays outside the sealed rescue chamber, victory reopens the entrance and its key opens the exit. Reload an affected save to confirm trapped-Monarch recovery and completed-door repair; include Engineering chamber falls.
+- [x] Verify Holodeck arena progression and recovery with an Android 37 test save. A fresh deck 20 locked the entrance only after the hero stepped into the arena. The workspace debug APK restored a Monarch placed in the sealed rescue chamber to the arena with its saved 1 HP. Defeating it reopened the entrance and dropped the keycard, which unlocked the exit. A cold reload of the completed fight with a stale locked entrance repaired the door without respawning the boss. The repair persisted after travel to deck 22.
+- [ ] Confirm Holodeck recovery on the originally affected save/device when available. Include Engineering chamber falls in the broader travel playthrough.
 - [ ] Confirm boss-deck falls land in the sealed doorless chamber and Y arrives after 20 hero actions. Include restored phase-swapped boss maps, an on-demand final-boss chamber and deliberate boss detours entering through the normal arena approach.
 - [ ] Complete the [staged Y rescue acceptance checks](docs/Y_RESCUE_PLAN.md): first-rescue guarantee and origin recovery; alien-planet visits and purchases; boss victory/defeat/reset; maze visibility and Hunter mapping; and the 1% Pixel Dungeon visit. Include save/reload, cargo and cat transfers.
 - [ ] Confirm new runs reject unrelated deck files and produce normal loot from level 6 onward. Check legacy unmarked-deck handling, skipped unfinished bosses approached from below and current-run victory requirements for completed legacy boss decks.
@@ -119,6 +120,7 @@ These changes are implemented in the v1.0.5 baseline but explicitly still awaite
 - [ ] Remove the temporary debug starting loadout (identified Darksaber, Brightsaber and random working blaster) after item testing. Release builds already use their normal starting gear.
 - [ ] Disable the currently enabled `DEV_TEST_INVULNERABLE` flag before release and confirm ordinary combat damage. The infection-immunity combat checks used a temporary copy with this flag disabled.
 - [ ] Review save compatibility for changed items, immunity rules, cat state, Y flags and travel. Retain serialized aliases and provide safe defaults for older saves where needed.
-- [ ] Update Android metadata to **1.0.6 (10006)**, the welcome summary and in-game changelog. Cover the archived v1.0.5 changes as well as new work if no intervening release shipped.
+- [x] Update Android manifest metadata to **1.0.6 (10006)**.
+- [ ] Update the welcome summary and in-game changelog. Cover the archived v1.0.5 changes as well as new work if no intervening release shipped.
 - [ ] Run relevant regression tests and build the APKs; record actual results and outstanding failures separately from gameplay/visual confirmation. Complete the signed minified release checks under Release Stability before shipping.
 - [ ] Create the release and attach the tested APK, clearly identifying version, signing/build type and any remaining limitations.
