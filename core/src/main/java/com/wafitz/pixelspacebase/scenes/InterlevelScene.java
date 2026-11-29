@@ -26,6 +26,7 @@ import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
@@ -264,6 +265,7 @@ public class InterlevelScene extends PixelScene {
             Workshop.deliverStorageTo(level);
         }
         int landingCell = level.fallLandingCell(fallIntoDoorlessRoom);
+        Buff.detach(SpacebaseRun.hero, StrandedRoomRescue.class);
         SpacebaseRun.switchLevel(level, landingCell);
         fallIntoDoorlessRoom = false;
     }

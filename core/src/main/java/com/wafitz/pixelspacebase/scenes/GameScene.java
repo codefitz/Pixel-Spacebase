@@ -770,6 +770,13 @@ public class GameScene extends PixelScene {
         scene.addMobSprite(mob);
     }
 
+    public static void addTemporarySprite(Mob mob) {
+        CharSprite sprite = mob.sprite();
+        sprite.link(mob);
+        sprite.visible = SpacebaseRun.visible[mob.pos];
+        scene.mobs.add(sprite);
+    }
+
     public static void add(Mob mob, float delay) {
         SpacebaseRun.level.mobs.add(mob);
         Actor.addDelayed(mob, delay);

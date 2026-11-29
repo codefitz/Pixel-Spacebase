@@ -58,7 +58,7 @@ public class Y extends NPC {
 
     private boolean seenBefore = false;
 
-    public static void rescueStrandedHero() {
+    public static void rescueStrandedHero(boolean refused, Runnable finishCountdown) {
         Level level = SpacebaseRun.level;
         Hero hero = SpacebaseRun.hero;
         if (level == null || hero == null || level.doorlessRoomLandingCell() < 0) return;
@@ -73,13 +73,15 @@ public class Y extends NPC {
                 break;
             }
         }
-        GameScene.add(y);
-        GameScene.show(new WndQuest(y, Messages.get(Y.class, "stranded_rescue", hero.givenName())) {
+        GameScene.addTemporarySprite(y);
+        String message = refused ? "stranded_refusal" : "stranded_rescue";
+        GameScene.show(new WndQuest(y, Messages.get(Y.class, message, hero.givenName())) {
             @Override
             public void hide() {
                 super.hide();
-                y.destroy();
-                if (y.sprite != null) y.sprite.killAndErase();
+                y.sprite.killAndErase();
+                if (refused) return;
+                finishCountdown.run();
                 YRescueJourney ticket = Buff.affect(hero, YRescueJourney.class);
                 // Old saves did not record the fall origin; infer the adjacent upper deck.
                 if (ticket.sourceDepth < 1) ticket.sourceDepth = SpacebaseRun.nextDepth(SpacebaseRun.depth);

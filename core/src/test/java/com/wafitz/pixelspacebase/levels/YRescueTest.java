@@ -2,6 +2,7 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
@@ -60,6 +61,24 @@ public class YRescueTest {
             assertTrue(Statistics.yPunishedZap);
         } finally {
             Statistics.restoreFromBundle(original);
+        }
+    }
+
+    @Test public void chamberDecisionRoundTripsWithoutChangingUndecidedSaves() {
+        IntBundle saved = new IntBundle();
+        StrandedRoomRescue rescue = new StrandedRoomRescue();
+        rescue.restoreFromBundle(saved);
+        IntBundle undecided = new IntBundle();
+        rescue.storeInBundle(undecided);
+        assertFalse(undecided.contains("refused"));
+
+        for (boolean refused : new boolean[]{false, true}) {
+            saved.put("refused", refused);
+            rescue.restoreFromBundle(saved);
+            IntBundle restored = new IntBundle();
+            rescue.storeInBundle(restored);
+            assertTrue(restored.contains("refused"));
+            assertEquals(refused, restored.getBoolean("refused"));
         }
     }
 
