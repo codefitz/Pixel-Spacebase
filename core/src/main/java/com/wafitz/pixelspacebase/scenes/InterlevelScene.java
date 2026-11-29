@@ -310,6 +310,8 @@ public class InterlevelScene extends PixelScene {
         boolean toDungeon = journeyTravel && ticket.phase == YRescueJourney.Phase.DEPARTING
                 && ticket.destination == YRescueJourney.Destination.PIXEL_DUNGEON;
 
+        String arrivalIdentity = toPlanet || toBoss || toMaze || toDungeon ? ticket.destinationIdentity
+                : journeyTravel && ticket.isPunishment() ? ticket.punishmentOriginIdentity() : "";
         if (journeyTravel) ticket.configureTravel();
         if (!journeyTravel || !ticket.transferPrepared) {
             Workshop.carryStockFrom(SpacebaseRun.level);
@@ -324,12 +326,12 @@ public class InterlevelScene extends PixelScene {
         if (journeyTravel && ticket.arrivalLevel != null) {
             Actor.clear();
             SpacebaseRun.depth = returnDepth;
-            SpacebaseRun.selectRescueLevel(toPlanet || toBoss || toMaze || toDungeon ? ticket.destinationIdentity : "");
+            SpacebaseRun.selectRescueLevel(arrivalIdentity);
             level = ticket.arrivalLevel;
             landing = ticket.landingPos;
         } else {
             SpacebaseRun.depth = returnDepth;
-            level = toPlanet || toBoss || toMaze || toDungeon ? SpacebaseRun.loadOrCreateRescueLevel(ticket.destinationIdentity)
+            level = !arrivalIdentity.isEmpty() ? SpacebaseRun.loadOrCreateRescueLevel(arrivalIdentity)
                     : SpacebaseRun.loadOrCreateLevel(returnDepth);
             if (toBoss) ticket.captureBossBaseline(level);
             landing = toBoss ? level.rescueBossLandingCell() : toPlanet || toMaze || toDungeon ? level.entrance : rescueScatter ? YRescuer.randomReachableCell(level, -1)
@@ -359,6 +361,7 @@ public class InterlevelScene extends PixelScene {
         if (ticket != null && ticket.pendingTravel()) {
             // Do not carry cargo twice when resuming a prepared departure/return.
             if (ticket.arrivalLevel == null) SpacebaseRun.level = SpacebaseRun.loadLevel(StartScene.curClass);
+            if (ticket.isPunishment() && ticket.phase == YRescueJourney.Phase.DEPARTING) mode = Mode.RETURN;
             returnTo();
             return;
         }

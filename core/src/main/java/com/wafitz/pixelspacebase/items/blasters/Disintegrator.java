@@ -61,7 +61,7 @@ public class Disintegrator extends DamageBlaster {
 
         int level = level();
 
-        int maxDistance = Math.min(distance(), beam.dist);
+        int maxDistance = zapDistance(beam);
 
         ArrayList<Char> chars = new ArrayList<>();
 
@@ -111,14 +111,15 @@ public class Disintegrator extends DamageBlaster {
         //no direct effect, see dm3000Staff.reachfactor
     }
 
-    private int distance() {
-        return level() * 2 + 4;
+    @Override
+    protected int zapDistance(Ballistica bolt) {
+        return Math.min(bolt.dist, level() * 2 + 4);
     }
 
     @Override
     protected void fx(Ballistica beam, Callback callback) {
 
-        int cell = beam.path.get(Math.min(beam.dist, distance()));
+        int cell = beam.path.get(zapDistance(beam));
         curUser.sprite.parent.add(new Beam.DeathRay(curUser.sprite.center(), SpacebaseTilemap.tileCenterToWorld(cell)));
         callback.call();
     }

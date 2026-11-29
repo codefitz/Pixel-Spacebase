@@ -27,6 +27,7 @@ import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.FogOfWar;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
@@ -399,6 +400,9 @@ public class GameScene extends PixelScene {
             if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel) {
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.AlienPlanetLevel.class, "arrival"));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
+                if (journey != null && journey.isPunishment() && InterlevelScene.mode == InterlevelScene.Mode.RETURN) {
+                    GLog.n("%s: \"%s\"", Messages.get(Y.class, "name"), Messages.get(Y.class, "zap_punishment"));
+                }
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.DarkMazeLevel.class, "arrival"));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.PixelDungeonLevel.class, "arrival"));

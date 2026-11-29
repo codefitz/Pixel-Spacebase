@@ -332,7 +332,8 @@ public class SpacebaseRun {
     private static Level restoredRescueLevel;
 
     public static void selectRescueLevel(String identity) {
-        if (identity == null || (!identity.isEmpty() && !identity.matches("(alien|maze|dungeon|boss)_[1-9][0-9]*"))) {
+        if (identity == null || (!identity.isEmpty() && !YRescueJourney.PUNISHMENT_MAZE.equals(identity)
+                && !identity.matches("(alien|maze|dungeon|boss)_[1-9][0-9]*"))) {
             throw new IllegalArgumentException("Invalid rescue level identity");
         }
         rescueLevelIdentity = identity;
@@ -504,7 +505,10 @@ public class SpacebaseRun {
 
         hero.pos = pos != -1 ? pos : level.exit;
         YRescueJourney journey = hero.buff(YRescueJourney.class);
-        if (journey != null) journey.arrived(depth);
+        if (journey != null) {
+            journey.arrived(depth);
+            journey = journey.resumeSuspendedRescue(hero);
+        }
         YRescuer.placeOn(level);
         if (level.isDoorlessRoomCell(hero.pos)) {
             Buff.affect(hero, StrandedRoomRescue.class);
@@ -881,7 +885,7 @@ public class SpacebaseRun {
 
         Statistics.restoreFromBundle(bundle);
         YRescueJourney journey = hero.buff(YRescueJourney.class);
-        if (journey != null && journey.rescueDepth > 0) {
+        if (journey != null && !journey.isPunishment() && journey.rescueDepth > 0) {
             Statistics.yRescueDepartures = Math.max(1, Math.max(Statistics.yRescueDepartures, journey.journeyId));
         }
         if (fullLoad && !isRescueSideLevel()) {

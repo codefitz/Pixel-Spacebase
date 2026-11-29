@@ -102,9 +102,7 @@ public class FlameThrower extends DamageBlaster {
     protected void fx(Ballistica bolt, Callback callback) {
         affectedCells = new HashSet<>();
 
-        // 4/6/9 distance
-        int maxDist = (int) (4 * Math.pow(1.5, (chargesPerCast() - 1)));
-        int dist = Math.min(bolt.dist, maxDist);
+        int dist = zapDistance(bolt);
 
         for (int c : bolt.subPath(1, dist)) {
             affectedCells.add(c);
@@ -112,6 +110,11 @@ public class FlameThrower extends DamageBlaster {
 
         EnergyBeam.fire(curUser.sprite.parent, bolt.sourcePos, bolt.path.get(dist), callback);
         Sample.INSTANCE.play(Assets.SND_ZAP);
+    }
+
+    @Override
+    protected int zapDistance(Ballistica bolt) {
+        return Math.min(bolt.dist, (int) (4 * Math.pow(1.5, chargesPerCast() - 1)));
     }
 
     @Override
