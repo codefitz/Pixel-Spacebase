@@ -1213,7 +1213,7 @@ public class GameScene extends PixelScene {
                 if (!mazeMovementReady(maze)) return;
                 target = maze.navigationTarget(SpacebaseRun.hero.pos, target);
             }
-            if (SpacebaseRun.hero.handle(target)) {
+            if (SpacebaseRun.hero.handle(target, true)) {
                 SpacebaseRun.hero.next();
             }
         }

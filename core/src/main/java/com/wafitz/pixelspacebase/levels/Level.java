@@ -1295,7 +1295,25 @@ public abstract class Level implements Bundlable {
         GameScene.updateMap(cell);
     }
 
+    public boolean canPress(int cell) {
+        switch (map[cell]) {
+            case Terrain.HIDDEN_VENT:
+            case Terrain.VENT:
+            case Terrain.OFFVENT:
+            case Terrain.WELL:
+            case Terrain.HEALING_TANK:
+            case Terrain.DOOR:
+                return true;
+            default:
+                return mines.get(cell) != null;
+        }
+    }
+
     public void press(int cell, Char ch) {
+        press(cell, ch, false);
+    }
+
+    public void press(int cell, Char ch, boolean deliberate) {
 
         if (ch != null && pit[cell] && !ch.flying) {
             if (ch == SpacebaseRun.hero) {
@@ -1317,7 +1335,7 @@ public abstract class Level implements Bundlable {
                 break;
 
             case Terrain.OFFVENT:
-                OffVent.trample(this, cell, ch);
+                OffVent.trample(this, cell, ch, deliberate);
                 break;
 
             case Terrain.WELL:
@@ -1344,7 +1362,7 @@ public abstract class Level implements Bundlable {
                 if (ch == SpacebaseRun.hero)
                     SpacebaseRun.hero.interrupt();
 
-                vent.mine();
+                vent.mine(deliberate);
 
             } else {
 
@@ -1359,7 +1377,7 @@ public abstract class Level implements Bundlable {
 
         Mine mine = mines.get(cell);
         if (mine != null) {
-            mine.mine();
+            mine.mine(deliberate);
         }
     }
 
@@ -1380,7 +1398,7 @@ public abstract class Level implements Bundlable {
                 break;
 
             case Terrain.OFFVENT:
-                OffVent.trample(this, cell, mob);
+                OffVent.trample(this, cell, mob, false);
                 break;
 
             case Terrain.DOOR:

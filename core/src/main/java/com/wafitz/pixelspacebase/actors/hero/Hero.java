@@ -698,6 +698,14 @@ public class Hero extends Char {
 
     private boolean actMove(HeroAction.Move action) {
 
+        if (action.dst == pos && canPressFromAbove()
+                && SpacebaseRun.level.canPress(pos)) {
+            SpacebaseRun.level.press(pos, this, true);
+            spend(TICK);
+            curAction = null;
+            return true;
+        }
+
         if (getCloser(action.dst)) {
 
             return true;
@@ -1454,7 +1462,15 @@ public class Hero extends Char {
 
     }
 
+    private boolean canPressFromAbove() {
+        return flying || HoverPod.equipped(this) != null;
+    }
+
     public boolean handle(int cell) {
+        return handle(cell, false);
+    }
+
+    public boolean handle(int cell, boolean mapTap) {
 
         if (cell == -1) {
             return false;
@@ -1479,7 +1495,13 @@ public class Hero extends Char {
 
         heap = SpacebaseRun.level.heaps.get(cell);
 
-        if (SpacebaseRun.level.map[cell] == Terrain.CRAFTING && cell != pos) {
+        if (mapTap && cell == pos && canPressFromAbove() && SpacebaseRun.level.canPress(cell)) {
+
+            curAction = new HeroAction.Move(cell);
+            lastAction = null;
+
+        } else if (SpacebaseRun.level.map[cell] == Terrain.CRAFTING
+                && (cell != pos || (mapTap && canPressFromAbove()))) {
 
             curAction = new HeroAction.Make(cell);
 

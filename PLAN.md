@@ -18,7 +18,7 @@ Work through release stability and reported bugs first, then equipment, companio
 
 ## Equipment and Companions
 
-- [ ] **Let the Hoverpod or any flying character activate a trap or tile beneath it with an extra click.** Keep normal movement and hovering behaviour; make deliberate activation possible while already on the cell. Check traps and interactive terrain separately.
+- [x] **Let the Hoverpod or any flying character activate a trap or tile beneath it with an extra click.** Tapping the occupied tile deliberately presses traps and pressure-activated terrain for one turn. Crafting terminals use their normal interaction, and the loot indicator still picks up items on the tile. Normal movement and automatic trap rules are preserved. Regression tests cover a Hoverpod-protected vent and a flying hero opening a door in place. In-game confirmation remains below.
 - [x] **Make enemies target the active cat.** Ordinary hostile enemies now prioritize a visible following cat even when already targeting a closer hero, and release her as a target when she waits. Fear and mind-control rules retain their existing precedence. Bosses kill a loose cat in their room whether following or waiting; room metadata or door-separated floor areas keep that rule from reaching into another room. Updated the boss-travel warning. Eleven cat regression tests passed, and Android 37 fixtures confirmed cat-first attacks, ignored waiting cats, boss-room death, doorway protection, reactivation by petting and travel/reload without duplication. Debug and minified release builds passed; the full suite ran 133 tests with the same five pre-existing failures recorded above.
 
 ## Rooms and Artwork
@@ -74,6 +74,7 @@ These changes are implemented in the v1.0.5 baseline but explicitly still awaite
 
 ### Equipment and Combat
 
+- [ ] Confirm deliberate tile activation in game with an equipped Hoverpod and with jetpack flight. Check a trap and an interactive tile separately, including normal movement onto the tile and loot pickup when an item shares the tile.
 - [ ] Confirm MELT on the previously affected save/device no longer loses a carried blaster or integrated launcher. The fresh-run emulator comparison did not reproduce the original loss; the new picker protection, cancellation and ordinary melee-weapon conversion were verified separately.
 - [ ] Confirm the Hoverpod torch toggles through its action and worn-pod quickslot, uses normal torch range without batteries, survives saves/travel, and switches off on removal or destruction. Old saves should default to off.
 - [ ] Confirm a new DM3000 run receives a utility battery on each ordinary deck, including deck 1, and two in newly generated workshop stock. Check that old saves retain their existing inventory/stock, other classes retain existing battery availability, and draining still costs one battery and one turn while accelerating blaster recharge. Assess supply during normal combat before adding a larger powercell.
