@@ -19,7 +19,7 @@ import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 
 /** Adds a trap-location signal to the Hunter suit's existing scanner. */
-public class HunterTrapScanner extends EquippableModule {
+public class HunterTrapScanner extends HunterScanner {
 
     {
         image = ItemSpriteSheet.HUNTER_TRAP_DETECTOR;
@@ -28,12 +28,6 @@ public class HunterTrapScanner extends EquippableModule {
     @Override
     protected ModuleBuff passiveBuff() {
         return new ScannerLink();
-    }
-
-    @Override
-    public int cost() {
-        // Workshop fabrication multiplies this base price by floor progression.
-        return 200;
     }
 
     public static boolean active() {

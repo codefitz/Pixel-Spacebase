@@ -56,9 +56,12 @@ public abstract class Mine implements Bundlable {
     protected boolean stimulant;
 
     public void mine() {
+        mine(false);
+    }
 
+    public void mine(boolean deliberate) {
         Char ch = Actor.findChar(pos);
-        if (ch == SpacebaseRun.hero && HoverPod.equipped(SpacebaseRun.hero) != null) return;
+        if (!deliberate && ch == SpacebaseRun.hero && HoverPod.equipped(SpacebaseRun.hero) != null) return;
 
         if (ch instanceof Hero && ((Hero) ch).subClass == HeroSubClass.WARDEN) {
             Buff.affect(ch, Shielding.class).level(ch.HT / 3);

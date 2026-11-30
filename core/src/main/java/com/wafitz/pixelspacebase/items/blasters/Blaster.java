@@ -24,6 +24,9 @@ import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
@@ -162,6 +165,10 @@ public abstract class Blaster extends Item {
     }
 
     protected abstract void onZap(Ballistica attack);
+
+    protected int zapDistance(Ballistica bolt) {
+        return bolt.dist;
+    }
 
     /** Allow a blaster to warn about a shot before animation, charges or time are spent. */
     protected void confirmZap(Ballistica shot, Callback fire) {
@@ -317,6 +324,10 @@ public abstract class Blaster extends Item {
     }
 
     void blasterUsed() {
+        blasterUsed(true);
+    }
+
+    private void blasterUsed(boolean advanceTurn) {
         usagesToKnow -= malfunctioning ? 1 : chargesPerCast();
         curCharges -= malfunctioning ? 1 : chargesPerCast();
         if (!isIdentified() && usagesToKnow <= 0) {
@@ -327,7 +338,8 @@ public abstract class Blaster extends Item {
             updateQuickslot();
         }
 
-        curUser.spendAndNext(TIME_TO_ZAP);
+        if (advanceTurn) curUser.spendAndNext(TIME_TO_ZAP);
+        else curUser.spend(TIME_TO_ZAP);
     }
 
     @Override
@@ -447,8 +459,25 @@ public abstract class Blaster extends Item {
 
             curUser.busy();
 
+            Ballistica bolt = curBlaster.malfunctioning
+                    ? new Ballistica(user.pos, target, Ballistica.MAGIC_BOLT) : shot;
+            int distance = curBlaster.malfunctioning ? bolt.dist : curBlaster.zapDistance(bolt);
+            Char hit = Actor.findChar(bolt.path.get(distance));
+            int aimedDistance = bolt.path.indexOf(target);
+            if (aimedDistance > 0 && aimedDistance <= distance && (aimed instanceof Y || aimed instanceof YRescuer)) {
+                hit = aimed;
+            }
+            YRescueJourney punishment = hit instanceof Y || hit instanceof YRescuer
+                    ? YRescueJourney.beginPunishment(user) : null;
+            if (punishment != null) {
+                Camoflage.dispel();
+                curBlaster.blasterUsed(false);
+                punishment.travel();
+                return;
+            }
+
             if (curBlaster.malfunctioning) {
-                MalfunctioningBlaster.malfunctioningZap(curBlaster, curUser, new Ballistica(curUser.pos, target, Ballistica.MAGIC_BOLT));
+                MalfunctioningBlaster.malfunctioningZap(curBlaster, curUser, bolt);
                 if (!curBlaster.malfunctioningKnown) {
                     curBlaster.malfunctioningKnown = true;
                     GLog.n(Messages.get(Blaster.class, "malfunction_discover", curBlaster.name()));

@@ -21,13 +21,111 @@
 package com.wafitz.pixelspacebase.items.weapon.melee;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.KindOfWeapon;
+import com.wafitz.pixelspacebase.items.armor.Loader;
+import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
+import com.wafitz.pixelspacebase.utils.GLog;
+import com.wafitz.pixelspacebase.windows.WndOptions;
+import com.watabou.utils.Bundle;
+
+import java.util.ArrayList;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.messages.Messages;
 
 public class MeleeWeapon extends Weapon {
 
+    private static final String AC_STUDY = "STUDY";
+    private static final String MIRRORED = "mirrored";
+
     public int tier;
+    private boolean mirrored;
+
+    @Override
+    public boolean isMirrored() {
+        return mirrored;
+    }
+
+    private boolean usesWeaponStudy(Hero hero) {
+        return hero.heroClass == HeroClass.SHAPESHIFTER
+                && !(this instanceof LoaderArm) && !(this instanceof DM3000Launcher);
+    }
+
+    @Override
+    public ArrayList<String> actions(Hero hero) {
+        if (mirrored) return new ArrayList<>();
+
+        ArrayList<String> actions = super.actions(hero);
+        if (usesWeaponStudy(hero)) {
+            actions.remove(AC_EQUIP);
+            actions.remove(AC_SHIFT);
+            if (!(hero.belongings.armor instanceof Loader)) actions.add(AC_STUDY);
+        }
+        return actions;
+    }
+
+    @Override
+    public boolean doEquip(Hero hero) {
+        return !usesWeaponStudy(hero) && super.doEquip(hero);
+    }
+
+    @Override
+    public void execute(Hero hero, String action) {
+        if (mirrored || (usesWeaponStudy(hero) && AC_SHIFT.equals(action))) return;
+        if (AC_STUDY.equals(action)) {
+            if (canStudy(hero)) {
+                GameScene.show(new WndOptions(name(), Messages.get(MeleeWeapon.class, "study_prompt"),
+                        Messages.get(MeleeWeapon.class, "ac_study"), Messages.get(MeleeWeapon.class, "study_cancel")) {
+                    @Override
+                    protected void onSelect(int index) {
+                        if (index == 0) study(hero);
+                    }
+                });
+            }
+        } else {
+            super.execute(hero, action);
+        }
+    }
+
+    private boolean canStudy(Hero hero) {
+        return usesWeaponStudy(hero) && !mirrored && !(hero.belongings.armor instanceof Loader)
+                && (isEquipped(hero) || hero.belongings.backpack.contains(this));
+    }
+
+    private void study(Hero hero) {
+        if (!canStudy(hero)) return;
+
+        KindOfWeapon previous = hero.belongings.weapon;
+        if (previous != null && previous != this && !previous.isMirrored()
+                && !previous.doUnequip(hero, true, false)) return;
+
+        detachAll(hero.belongings.backpack);
+        mirrored = true;
+        bones = false;
+        hero.belongings.weapon = this;
+        malfunctioningKnown = true;
+        activate(hero);
+        if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateArmor();
+        updateQuickslot();
+        GLog.i(Messages.get(MeleeWeapon.class, "study_done", name()));
+        hero.spendAndNext(TIME_TO_EQUIP);
+    }
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(MIRRORED, mirrored);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        mirrored = bundle.getBoolean(MIRRORED);
+        if (mirrored) bones = false;
+    }
 
     @Override
     public int min(int lvl) {
@@ -60,6 +158,7 @@ public class MeleeWeapon extends Weapon {
     public String info() {
 
         String info = desc();
+        if (mirrored) info += "\n\n" + Messages.get(MeleeWeapon.class, "mirrored_desc");
 
         if (levelKnown) {
             info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_known", tier, convert.damageFactor(min()), convert.damageFactor(max()), STRReq());
@@ -100,6 +199,11 @@ public class MeleeWeapon extends Weapon {
         }
 
         return info;
+    }
+
+    @Override
+    public int resaleValue() {
+        return mirrored ? 0 : super.resaleValue();
     }
 
     @Override

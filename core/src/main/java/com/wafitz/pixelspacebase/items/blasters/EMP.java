@@ -257,16 +257,25 @@ public class EMP extends Blaster {
     protected void fx(Ballistica bolt, Callback callback) {
         affectedCells = beamCells(bolt);
 
-        int dist = Math.min(bolt.dist, Math.round(1.2f + chargesPerCast() * .8f));
+        int dist = zapDistance(bolt);
         EnergyBeam.whiteLight(curUser.sprite.parent, bolt.sourcePos, bolt.path.get(dist), callback);
 
         Sample.INSTANCE.play(Assets.SND_ZAP);
     }
 
+    @Override
+    protected int zapDistance(Ballistica bolt) {
+        return Math.min(bolt.dist, maxBeamDistance());
+    }
+
+    private int maxBeamDistance() {
+        return Math.round(1.2f + chargesPerCast() * .8f);
+    }
+
     private HashSet<Integer> beamCells(Ballistica bolt) {
         HashSet<Integer> cells = new HashSet<>();
 
-        int maxDist = Math.round(1.2f + chargesPerCast() * .8f);
+        int maxDist = maxBeamDistance();
         int dist = Math.min(bolt.dist, maxDist);
 
         for (int c : bolt.subPath(1, dist)) {

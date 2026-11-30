@@ -27,7 +27,9 @@ import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.FogOfWar;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.BannerSprites;
@@ -399,7 +401,11 @@ public class GameScene extends PixelScene {
             if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel) {
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.AlienPlanetLevel.class, "arrival"));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-                GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.DarkMazeLevel.class, "arrival"));
+                if (journey != null && journey.isPunishment() && InterlevelScene.mode == InterlevelScene.Mode.RETURN) {
+                    GLog.n("%s: \"%s\"", Messages.get(Y.class, "name"), Messages.get(Y.class, "zap_punishment"));
+                }
+                String arrival = SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? "arrival_dm3000" : "arrival";
+                GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.DarkMazeLevel.class, arrival));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.PixelDungeonLevel.class, "arrival"));
             } else if (SpacebaseRun.depth < Statistics.deepestFloor) {
@@ -764,6 +770,13 @@ public class GameScene extends PixelScene {
         SpacebaseRun.level.mobs.add(mob);
         Actor.add(mob);
         scene.addMobSprite(mob);
+    }
+
+    public static void addTemporarySprite(Mob mob) {
+        CharSprite sprite = mob.sprite();
+        sprite.link(mob);
+        sprite.visible = SpacebaseRun.visible[mob.pos];
+        scene.mobs.add(sprite);
     }
 
     public static void add(Mob mob, float delay) {
@@ -1213,7 +1226,7 @@ public class GameScene extends PixelScene {
                 if (!mazeMovementReady(maze)) return;
                 target = maze.navigationTarget(SpacebaseRun.hero.pos, target);
             }
-            if (SpacebaseRun.hero.handle(target)) {
+            if (SpacebaseRun.hero.handle(target, true)) {
                 SpacebaseRun.hero.next();
             }
         }

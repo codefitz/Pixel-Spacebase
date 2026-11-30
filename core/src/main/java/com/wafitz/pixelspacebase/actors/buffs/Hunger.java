@@ -25,6 +25,7 @@ import com.wafitz.pixelspacebase.Challenges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.SurvivalModule;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -71,8 +72,8 @@ public class Hunger extends Buff implements Hero.Doom {
 
             Hero hero = (Hero) target;
 
-            if (hero.heroClass == HeroClass.DM3000) {
-                level = 0;
+            if (poweredByCell()) {
+                if (level != 0) reduceHunger(STARVING);
                 partialDamage = 0;
                 spend(STEP);
                 return true;
@@ -93,7 +94,7 @@ public class Hunger extends Buff implements Hero.Doom {
                 boolean statusUpdated = false;
                 if (newLevel >= STARVING) {
 
-                    GLog.n(Messages.get(this, "onstarving"));
+                    GLog.n(statusMessage("onstarving"));
                     hero.resting = false;
                     hero.damage(1, this);
                     statusUpdated = true;
@@ -103,7 +104,7 @@ public class Hunger extends Buff implements Hero.Doom {
 
                 } else if (newLevel >= HUNGRY && level < HUNGRY) {
 
-                    GLog.w(Messages.get(this, "onhungry"));
+                    GLog.w(statusMessage("onhungry"));
                     statusUpdated = true;
 
                 }
@@ -127,6 +128,20 @@ public class Hunger extends Buff implements Hero.Doom {
         return true;
     }
 
+    private boolean usesBattery() {
+        return target instanceof Hero && ((Hero) target).heroClass == HeroClass.DM3000;
+    }
+
+    private boolean poweredByCell() {
+        if (!usesBattery()) return false;
+        Hero hero = (Hero) target;
+        return hero.belongings.misc1 instanceof Powercell || hero.belongings.misc2 instanceof Powercell;
+    }
+
+    private String statusMessage(String key) {
+        return Messages.get(this, usesBattery() ? "battery_" + key : key);
+    }
+
     public void satisfy(float energy) {
 
         EquippableModule.ModuleBuff buff = target.buff(SurvivalModule.hornRecharge.class);
@@ -142,7 +157,7 @@ public class Hunger extends Buff implements Hero.Doom {
     //directly interacts with hunger, no checks.
     public void reduceHunger(float energy) {
 
-        level -= energy;
+        level = poweredByCell() ? 0 : level - energy;
         if (level < 0) {
             level = 0;
         } else if (level > STARVING) {
@@ -174,14 +189,15 @@ public class Hunger extends Buff implements Hero.Doom {
     @Override
     public String toString() {
         if (level < STARVING) {
-            return Messages.get(this, "hungry");
+            return statusMessage("hungry");
         } else {
-            return Messages.get(this, "starving");
+            return statusMessage("starving");
         }
     }
 
     @Override
     public String desc() {
+        if (usesBattery()) return statusMessage("desc");
         String result;
         if (level < STARVING) {
             result = Messages.get(this, "desc_intro_hungry");
@@ -200,6 +216,6 @@ public class Hunger extends Buff implements Hero.Doom {
         Badges.validateDeathFromHunger();
 
         SpacebaseRun.fail(getClass());
-        GLog.n(Messages.get(this, "ondeath"));
+        GLog.n(statusMessage("ondeath"));
     }
 }

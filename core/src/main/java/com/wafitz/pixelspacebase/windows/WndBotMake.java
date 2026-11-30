@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.items.DroneController;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.McGyvrModule;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -58,7 +59,7 @@ public class WndBotMake extends Window {
 
         if (item.quantity() == 1) {
 
-            RedButton btnRender = new RedButton(Messages.get(this, "render", item.cost())) {
+            RedButton btnRender = new RedButton(Messages.get(this, "render", item.resaleValue())) {
                 @Override
                 protected void onClick() {
                     render(item);
@@ -72,7 +73,7 @@ public class WndBotMake extends Window {
 
         } else {
 
-            int costAll = item.cost();
+            int costAll = item.resaleValue();
             RedButton btnRender1 = new RedButton(Messages.get(this, "render_1", costAll / item.quantity())) {
                 @Override
                 protected void onClick() {
@@ -240,7 +241,7 @@ public class WndBotMake extends Window {
         }
         item.detachAll(hero.belongings.backpack);
 
-        int price = item.cost();
+        int price = item.resaleValue();
 
         new Parts(price).doPickUp(hero);
     }
@@ -257,7 +258,7 @@ public class WndBotMake extends Window {
             if (item instanceof DroneController.ActivatedDrone) {
                 ((DroneController.ActivatedDrone) item).releaseDrone();
             }
-            int price = item.cost();
+            int price = item.resaleValue();
 
             new Parts(price).doPickUp(hero);
         }
@@ -275,6 +276,10 @@ public class WndBotMake extends Window {
 
         int price = cost(item);
         SpacebaseRun.parts -= price;
+
+        if (item instanceof HunterScanner) {
+            ((HunterScanner) item).recordPurchasePrice(price);
+        }
 
         if (!item.doPickUp(hero)) {
             SpacebaseRun.level.drop(item, heap.pos).sprite.drop();

@@ -23,7 +23,9 @@ package com.wafitz.pixelspacebase.levels;
 import com.wafitz.pixelspacebase.Bones;
 import com.wafitz.pixelspacebase.Challenges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.Bestiary;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.HolodeckLegionary;
@@ -33,6 +35,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.modules.TechModule;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.Room.Type;
@@ -43,6 +46,9 @@ import com.wafitz.pixelspacebase.levels.vents.ExplosiveVent;
 import com.wafitz.pixelspacebase.levels.vents.FireVent;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.levels.vents.WornVent;
+import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Graph;
 import com.watabou.utils.PathFinder;
@@ -65,6 +71,10 @@ public abstract class RegularLevel extends Level {
 
     public int secretDoors;
 
+    private static final int CHASM_ANNEX_DECK = 12;
+    private Room chasmAnnex;
+    private int bridgeStart;
+    private int bridgeStep;
 
     @Override
     protected boolean build() {
@@ -162,6 +172,9 @@ public abstract class RegularLevel extends Level {
                 && !assignExteriorPlatform(rooms)) return false;
 
         paint();
+        if (shouldAddChasmAnnex(SpacebaseRun.depth, Statistics.firstHunterSuitDeck)) {
+            addChasmAnnex();
+        }
         paintWater();
         paintLightedVents();
 
@@ -169,6 +182,95 @@ public abstract class RegularLevel extends Level {
 
         placeVents();
 
+        return true;
+    }
+
+    static boolean shouldAddChasmAnnex(int depth, int suitDeck) {
+        return depth == CHASM_ANNEX_DECK && suitDeck > 0 && suitDeck < depth
+                && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR);
+    }
+
+    void addChasmAnnex() {
+        for (Room room : rooms) {
+            if (room.type != Type.NULL || !room.connected.isEmpty() || !unusedAnnexFootprint(room)) continue;
+            for (Room neighbor : room.neigbours) {
+                if (neighbor.type != Type.STANDARD) continue;
+                Rect border = room.intersect(neighbor);
+                boolean vertical = border.width() == 0;
+                int span = vertical ? room.width() : room.height();
+                if (span < 6 || Math.max(border.width(), border.height()) < 4) continue;
+
+                int x = (border.left + border.right) / 2;
+                int y = (border.top + border.bottom) / 2;
+                int dx = vertical ? (x == room.left ? 1 : -1) : 0;
+                int dy = vertical ? 0 : (y == room.top ? 1 : -1);
+                int step = dx + dy * width();
+                int threshold = x + y * width();
+                if (map[threshold - step] != Terrain.EMPTY) continue;
+
+                room.type = Type.CHASM_ANNEX;
+                chasmAnnex = room;
+                bridgeStart = threshold + 2 * step;
+                bridgeStep = step;
+                Painter.fill(this, room, Terrain.WALL);
+                map[threshold] = Terrain.EMPTY_SP;
+                Painter.fill(this, room, 1, Terrain.EMPTY_SP);
+                for (int distance = 2; distance <= 3; distance++) {
+                    if (vertical) {
+                        Painter.fill(this, x + distance * dx, room.top + 1, 1,
+                                room.height() - 1, Terrain.CHASM);
+                    } else {
+                        Painter.fill(this, room.left + 1, y + distance * dy,
+                                room.width() - 1, 1, Terrain.CHASM);
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    private boolean unusedAnnexFootprint(Room room) {
+        for (int y = room.top; y <= room.bottom; y++) {
+            for (int x = room.left; x <= room.right; x++) {
+                int terrain = map[x + y * width()];
+                if (terrain != Terrain.WALL && terrain != Terrain.CHASM) return false;
+            }
+        }
+        return true;
+    }
+
+    boolean inChasmAnnexFootprint(int cell) {
+        if (chasmAnnex == null) return false;
+        int x = cell % width();
+        int y = cell / width();
+        return x >= chasmAnnex.left && x <= chasmAnnex.right
+                && y >= chasmAnnex.top && y <= chasmAnnex.bottom;
+    }
+
+    boolean onFarBank(int cell) {
+        if (chasmAnnex == null || !chasmAnnex.inside(cellToPoint(cell))) return false;
+        int farEdge = bridgeStart + bridgeStep;
+        if (Math.abs(bridgeStep) == 1) {
+            return (cell % width() - farEdge % width()) * bridgeStep > 0;
+        }
+        return (cell / width() - farEdge / width()) * bridgeStep > 0;
+    }
+
+    @Override
+    public void press(int cell, Char ch, boolean deliberate) {
+        super.press(cell, ch, deliberate);
+        if (ch == null || ch != SpacebaseRun.hero || ch.flying || !onFarBank(cell)) return;
+        if (extendChasmBridge()) GLog.i(Messages.get(RegularLevel.class, "chasm_bridge"));
+    }
+
+    // A hero whose flight ends on the far bank still has a way back.
+    boolean extendChasmBridge() {
+        if (map[bridgeStart] != Terrain.CHASM) return false;
+        Level.set(bridgeStart, Terrain.EMPTY_SP);
+        Level.set(bridgeStart + bridgeStep, Terrain.EMPTY_SP);
+        discoverable[bridgeStart] = discoverable[bridgeStart + bridgeStep] = true;
+        GameScene.updateMap(bridgeStart);
+        GameScene.updateMap(bridgeStart + bridgeStep);
         return true;
     }
 
@@ -793,7 +895,7 @@ public abstract class RegularLevel extends Level {
         while (true) {
 
             Room room = Random.element(rooms);
-            if (room == null) {
+            if (room == null || room.type == Type.CHASM_ANNEX) {
                 continue;
             }
 
@@ -807,6 +909,9 @@ public abstract class RegularLevel extends Level {
 
     @Override
     protected void createItems() {
+        if (chasmAnnex != null) {
+            drop(new Parts(25), bridgeStart + 3 * bridgeStep);
+        }
 
         int nItems = 3;
         int bonus = TechModule.getBonus(SpacebaseRun.hero, TechModule.Wealth.class);
@@ -936,6 +1041,10 @@ public abstract class RegularLevel extends Level {
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put("rooms", rooms);
+        if (chasmAnnex != null) {
+            bundle.put("chasmBridgeStart", bridgeStart);
+            bundle.put("chasmBridgeStep", bridgeStep);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -944,11 +1053,16 @@ public abstract class RegularLevel extends Level {
         super.restoreFromBundle(bundle);
 
         rooms = new ArrayList<>((Collection<Room>) ((Collection<?>) bundle.getCollection("rooms")));
+        chasmAnnex = null;
         for (Room r : rooms) {
             if (r.type == Type.ENTRANCE) {
                 roomEntrance = r;
             } else if (r.type == Type.EXIT || r.type == Type.BOSS_EXIT) {
                 roomExit = r;
+            } else if (r.type == Type.CHASM_ANNEX) {
+                chasmAnnex = r;
+                bridgeStart = bundle.getInt("chasmBridgeStart");
+                bridgeStep = bundle.getInt("chasmBridgeStep");
             }
         }
         // Room geometry is loaded after Level's initial wall cleanup.

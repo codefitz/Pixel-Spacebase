@@ -48,9 +48,9 @@ import com.watabou.utils.Random;
 
 public class OffVent {
 
-    public static void trample(Level level, int pos, Char ch) {
+    public static void trample(Level level, int pos, Char ch, boolean deliberate) {
 
-        if (ch == SpacebaseRun.hero && HoverPod.equipped(SpacebaseRun.hero) != null) return;
+        if (!deliberate && ch == SpacebaseRun.hero && HoverPod.equipped(SpacebaseRun.hero) != null) return;
 
         boolean damaged = false;
         if (ch instanceof Hero) {

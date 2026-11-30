@@ -44,7 +44,7 @@ public class InstallDM3000ArmourArtwork {
         for (int suit = 0; suit < 2; suit++) {
             String name = suit == 0 ? "gold-astromech" : "borg-hunter";
             BufferedImage source = read(ART.resolve(name + "-source.png"));
-            BufferedImage strip = pack(source);
+            BufferedImage strip = pack(source, suit == 0);
             BufferedImage icon = icon(strip);
             ImageIO.write(strip, "png", ART.resolve(name + "-animations.png").toFile());
             ImageIO.write(icon, "png", ART.resolve(name + "-icon.png").toFile());
@@ -61,7 +61,7 @@ public class InstallDM3000ArmourArtwork {
         System.out.println("Restored 21 original DM300 base frames; installed 42 suit frames and icons 169/170; unrelated pixels preserved.");
     }
 
-    private static BufferedImage pack(BufferedImage source) {
+    private static BufferedImage pack(BufferedImage source, boolean astromech) {
         int[] rows = {0, rowGap(source, .27, .42), rowGap(source, .58, .73), source.getHeight()};
         BufferedImage[] cells = new BufferedImage[FRAMES];
         int[][] bounds = new int[FRAMES][];
@@ -78,14 +78,19 @@ public class InstallDM3000ArmourArtwork {
             if (frame < 8) standingHeight += bounds[frame][3] - bounds[frame][1] + 1;
         }
         // A common scale retains body size through crouching, collapse and tool poses.
-        double scale = 24.0 / (standingHeight / 8);
+        double scale = (astromech ? 27.0 : 24.0) / (standingHeight / 8);
+        double maxWidth = astromech ? 23.0 : 20.0;
+        double maxHeight = astromech ? 27.0 : 26.0;
         BufferedImage strip = new BufferedImage(FRAMES * WIDTH * SCALE, HEIGHT * SCALE,
                 BufferedImage.TYPE_INT_ARGB);
         for (int frame = 0; frame < FRAMES; frame++) {
-            int[] box = bounds[frame];
+            // The rigid chassis rolls with the hero's movement. Use the same upright
+            // silhouette for idle and travel so the generated tilts don't rock it.
+            int pose = astromech && frame < 8 ? 0 : frame;
+            int[] box = bounds[pose];
             int width = box[2] - box[0] + 1;
             int height = box[3] - box[1] + 1;
-            double fittedScale = Math.min(scale, Math.min(20.0 / width, 26.0 / height));
+            double fittedScale = Math.min(scale, Math.min(maxWidth / width, maxHeight / height));
             double startX = (WIDTH * SCALE / ART_SCALE - width * fittedScale) / 2;
             double startY = (HEIGHT - 1) * SCALE / ART_SCALE - height * fittedScale;
             for (int y = 0; y < HEIGHT * SCALE / ART_SCALE; y++) {
@@ -93,7 +98,7 @@ public class InstallDM3000ArmourArtwork {
                     double sx = box[0] + (x + .5 - startX) / fittedScale;
                     double sy = box[1] + (y + .5 - startY) / fittedScale;
                     if (sx < box[0] || sx >= box[2] + 1 || sy < box[1] || sy >= box[3] + 1) continue;
-                    int pixel = cells[frame].getRGB((int) sx, (int) sy);
+                    int pixel = cells[pose].getRGB((int) sx, (int) sy);
                     if ((pixel >>> 24) >= 128) block(strip, frame * WIDTH * SCALE + x * ART_SCALE,
                             y * ART_SCALE, pixel | 0xFF000000);
                 }

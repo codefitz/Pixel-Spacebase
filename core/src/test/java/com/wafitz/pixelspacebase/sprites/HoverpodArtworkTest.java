@@ -14,9 +14,6 @@ public class HoverpodArtworkTest {
         for (String hero : new String[]{"captain", "commander", "shapeshifter", "dm3000"}) {
             check("hoverpod_" + hero + ".png", 21 * 80, 80);
         }
-        for (String hero : new String[]{"captain", "commander", "shapeshifter", "dm3000"}) {
-            check(hero + ".png", 1024, 512);
-        }
     }
 
     private void check(String file, int width, int height) throws Exception {

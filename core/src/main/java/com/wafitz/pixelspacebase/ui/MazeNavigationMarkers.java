@@ -2,8 +2,6 @@ package com.wafitz.pixelspacebase.ui;
 
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.SpacebaseRun;
-import com.wafitz.pixelspacebase.actors.buffs.Light;
-import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
@@ -54,8 +52,7 @@ public class MazeNavigationMarkers extends Group {
         hero.angle = source.angle;
         hero.visible = source.alive;
         int cell = SpacebaseRun.hero.pos;
-        boolean showNearby = SpacebaseRun.hero.buff(Light.class) == null
-                && !HoverPod.torchActive(SpacebaseRun.hero) && SpacebaseRun.hero.isAlive();
+        boolean showNearby = !SpacebaseRun.heroTorchActive() && SpacebaseRun.hero.isAlive();
         int cx = cell % maze.width(), cy = cell / maze.width();
         for (int i = 0; i < nearbyFloors.length; i++) {
             int tx = cx + i % 3 - 1, ty = cy + i / 3 - 1;

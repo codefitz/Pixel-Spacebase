@@ -691,6 +691,7 @@ public class PixelSpacebase extends Game {
     }
 
     public static Languages language() {
+        if (Game.instance == null) return Languages.ENGLISH;
         String code = Preferences.INSTANCE.getString(Preferences.KEY_LANG, null);
         if (code == null) {
             Languages lang = Languages.matchLocale(Locale.getDefault());

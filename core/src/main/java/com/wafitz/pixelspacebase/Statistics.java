@@ -26,6 +26,7 @@ public class Statistics {
 
     public static int partsCollected;
     public static int deepestFloor;
+    public static int firstHunterSuitDeck;
     public static int enemiesSlain;
     public static int foodEaten;
     public static int plasmidsMade;
@@ -41,11 +42,13 @@ public class Statistics {
     public static boolean amuletObtained = false;
     public static int rescueCradleDepths = 0;
     public static int yRescueDepartures = 0;
+    public static boolean yPunishedZap;
 
     public static void reset() {
 
         partsCollected = 0;
         deepestFloor = 0;
+        firstHunterSuitDeck = 0;
         enemiesSlain = 0;
         foodEaten = 0;
         plasmidsMade = 0;
@@ -60,6 +63,7 @@ public class Statistics {
         amuletObtained = false;
         rescueCradleDepths = 0;
         yRescueDepartures = 0;
+        yPunishedZap = false;
 
     }
 
@@ -78,6 +82,7 @@ public class Statistics {
     public static void storeInBundle(Bundle bundle) {
         bundle.put(PARTS, partsCollected);
         bundle.put(DEEPEST, deepestFloor);
+        bundle.put("firstHunterSuitDeck", firstHunterSuitDeck);
         bundle.put(SLAIN, enemiesSlain);
         bundle.put(FOOD, foodEaten);
         bundle.put(CRAFTING, plasmidsMade);
@@ -88,11 +93,13 @@ public class Statistics {
         bundle.put(ESCAPE_POD_OVERRIDE, amuletObtained);
         bundle.put(RESCUE_CRADLES, rescueCradleDepths);
         bundle.put("yRescueDepartures", yRescueDepartures);
+        bundle.put("yPunishedZap", yPunishedZap);
     }
 
     public static void restoreFromBundle(Bundle bundle) {
         partsCollected = bundle.getInt(PARTS);
         deepestFloor = bundle.getInt(DEEPEST);
+        firstHunterSuitDeck = bundle.getInt("firstHunterSuitDeck");
         enemiesSlain = bundle.getInt(SLAIN);
         foodEaten = bundle.getInt(FOOD);
         plasmidsMade = bundle.getInt(CRAFTING);
@@ -103,6 +110,7 @@ public class Statistics {
         amuletObtained = bundle.getBoolean(ESCAPE_POD_OVERRIDE);
         rescueCradleDepths = bundle.getInt(RESCUE_CRADLES);
         yRescueDepartures = Math.max(0, bundle.getInt("yRescueDepartures"));
+        yPunishedZap = bundle.getBoolean("yPunishedZap");
     }
 
 }

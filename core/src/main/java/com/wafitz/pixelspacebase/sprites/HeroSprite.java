@@ -42,12 +42,15 @@ public class HeroSprite extends CharSprite {
 
     private static final int FRAME_WIDTH = 12;
     private static final int FRAME_HEIGHT = 15;
+    private static final int MIRROR_FRAME_WIDTH = 16;
 
     private static final int RUN_FRAMERATE = 20;
     private static final int HOVERPOD_FRAME_SIZE = 20;
     private static final float LOADER_FRAME_SCALE = 20f / 28f;
-    // Hunter frames have one logical pixel of transparent padding on each edge.
-    private static final float HUNTER_FRAME_SCALE = 16f / (FRAME_HEIGHT - 2);
+    // Crop one pixel of padding on each edge and widen the narrow Hunter silhouette
+    // while keeping its standing height and ground anchor.
+    private static final float HUNTER_FRAME_WIDTH_SCALE = 18f / (FRAME_HEIGHT - 2);
+    private static final float HUNTER_FRAME_HEIGHT_SCALE = 16f / (FRAME_HEIGHT - 2);
 
     private static TextureFilm tiers;
 
@@ -64,8 +67,8 @@ public class HeroSprite extends CharSprite {
             RectF fittedFrame = new RectF(frame);
             fittedFrame.inset(1f / texture.logicalWidth(), 1f / texture.logicalHeight());
             super.frame(fittedFrame);
-            width *= HUNTER_FRAME_SCALE;
-            height *= HUNTER_FRAME_SCALE;
+            width *= HUNTER_FRAME_WIDTH_SCALE;
+            height *= HUNTER_FRAME_HEIGHT_SCALE;
             updateVertices();
         } else {
             super.frame(frame);
@@ -117,16 +120,46 @@ public class HeroSprite extends CharSprite {
             applySavedItemForm(hero);
             return;
         }
-        texture(PixelDungeonSkins.heroSheet(hero.heroClass));
+        boolean rescueArtwork = PixelDungeonSkins.active();
+        boolean mirrored = !rescueArtwork && hero.belongings.weapon != null
+                && hero.belongings.weapon.isMirrored();
+        if (mirrored) {
+            texture(mirrorSheet(hero.belongings.weapon.image()));
+        } else {
+            texture(PixelDungeonSkins.heroSheet(hero.heroClass));
+        }
 
-        TextureFilm tierAtlas = PixelDungeonSkins.active()
+        TextureFilm tierAtlas = rescueArtwork || mirrored
                 ? new TextureFilm(texture, texture.logicalWidth(), FRAME_HEIGHT) : tiers();
-        int armorTier = PixelDungeonSkins.active() ? Math.max(0, Math.min(6, hero.tier())) : hero.tier();
-        TextureFilm film = new TextureFilm(tierAtlas, armorTier, FRAME_WIDTH, FRAME_HEIGHT);
+        int armorTier = rescueArtwork ? Math.max(0, Math.min(6, hero.tier())) : hero.tier();
+        int frameWidth = mirrored ? MIRROR_FRAME_WIDTH : FRAME_WIDTH;
+        TextureFilm film = new TextureFilm(tierAtlas, armorTier, frameWidth, FRAME_HEIGHT);
 
         configureSuitAnimations(film);
         applySavedItemForm(hero);
         place(ch.pos);
+    }
+
+    static String mirrorSheet(int weaponImage) {
+        if (weaponImage == ItemSpriteSheet.DAGGER
+                || weaponImage == ItemSpriteSheet.DIRK
+                || weaponImage == ItemSpriteSheet.SAI) return "shapeshifter_forms/dagger.png";
+        if (weaponImage == ItemSpriteSheet.BRIGHT_HAMMER
+                || weaponImage == ItemSpriteSheet.ORB_MELDER
+                || weaponImage == ItemSpriteSheet.REPULSOR_BATON) return "shapeshifter_forms/hammer.png";
+        if (weaponImage == ItemSpriteSheet.HOLO_AXE
+                || weaponImage == ItemSpriteSheet.ULTONAXE
+                || weaponImage == ItemSpriteSheet.PICK_AXE) return "shapeshifter_forms/axe.png";
+        if (weaponImage == ItemSpriteSheet.GNOLLSHIELD
+                || weaponImage == ItemSpriteSheet.ULTON_SHIELD) return "shapeshifter_forms/shield.png";
+        if (weaponImage == ItemSpriteSheet.SPANNER
+                || weaponImage == ItemSpriteSheet.WRENCH) return "shapeshifter_forms/wrench.png";
+        if (weaponImage == ItemSpriteSheet.SPEAR) return "shapeshifter_forms/spear.png";
+        if (weaponImage == ItemSpriteSheet.FLAIL) return "shapeshifter_forms/flail.png";
+        if (weaponImage == ItemSpriteSheet.LAZER_WHIP) return "shapeshifter_forms/whip.png";
+        if (weaponImage == ItemSpriteSheet.KNUCKLEDUSTER) return "shapeshifter_forms/fist.png";
+        if (weaponImage == ItemSpriteSheet.DUALBLADE) return "shapeshifter_forms/dual_blade.png";
+        return "shapeshifter_forms/sword.png";
     }
 
     private void updateClassArmor(HeroClass heroClass) {
@@ -219,7 +252,7 @@ public class HeroSprite extends CharSprite {
         loaderSuitForm = false;
         resetSuitScale();
 
-        texture(PixelDungeonSkins.itemSheet());
+        texture(PixelDungeonSkins.itemSheet(itemImage));
         TextureFilm film = new TextureFilm(texture, ItemSprite.SIZE, ItemSprite.SIZE);
 
         idle = new Animation(1, true);

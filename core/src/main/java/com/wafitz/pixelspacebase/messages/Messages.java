@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.messages;
 import android.util.Log;
 
 import com.wafitz.pixelspacebase.PixelSpacebase;
+import com.watabou.noosa.Game;
 
 import java.util.Arrays;
 import java.util.Enumeration;
@@ -113,7 +114,9 @@ public class Messages {
             key = k;
 
         if (strings.containsKey(key.toLowerCase(Locale.ENGLISH))) {
-            Log.d("wafitz.v6: ", "Key : " + key + " Args : " + Arrays.toString(args));
+            if (Game.instance != null) {
+                Log.d("wafitz.v6: ", "Key : " + key + " Args : " + Arrays.toString(args));
+            }
             if (args.length > 0) return format(strings.get(key.toLowerCase(Locale.ENGLISH)), args);
             else return strings.get(key.toLowerCase(Locale.ENGLISH));
         } else {
@@ -121,7 +124,9 @@ public class Messages {
             //in cases where text is commonly grabbed as a utility from classes that aren't mean to be instantiated
             //(e.g. flavourbuff.dispTurns()) using .class directly is probably smarter to prevent unnecessary recursive calls.
             if (c != null && c.getSuperclass() != null) {
-                Log.d("wafitz.v6: ", "Class : " + c.getName() + " Superclass : " + c.getSuperclass().getName());
+                if (Game.instance != null) {
+                    Log.d("wafitz.v6: ", "Class : " + c.getName() + " Superclass : " + c.getSuperclass().getName());
+                }
                 return get(c.getSuperclass(), k, args);
             } else {
                 return "!!!NO TEXT FOUND!!!";

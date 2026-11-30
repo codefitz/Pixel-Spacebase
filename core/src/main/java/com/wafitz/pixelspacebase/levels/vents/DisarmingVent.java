@@ -65,7 +65,7 @@ public class DisarmingVent extends Vent {
             Hero hero = SpacebaseRun.hero;
             KindOfWeapon weapon = hero.belongings.weapon;
 
-            if (weapon != null && !(weapon instanceof Knuckles) && !weapon.malfunctioning) {
+            if (weapon != null && !weapon.isMirrored() && !(weapon instanceof Knuckles) && !weapon.malfunctioning) {
 
                 int cell = SpacebaseRun.level.randomRespawnCell();
                 if (cell != -1) {

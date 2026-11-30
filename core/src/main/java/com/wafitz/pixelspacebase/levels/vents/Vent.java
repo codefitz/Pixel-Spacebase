@@ -80,7 +80,11 @@ public abstract class Vent implements Bundlable {
     }
 
     public void mine() {
-        if (!(this instanceof ExplosiveVent)
+        mine(false);
+    }
+
+    public void mine(boolean deliberate) {
+        if (!deliberate && !(this instanceof ExplosiveVent)
                 && HoverPod.equipped(SpacebaseRun.hero) != null
                 && Actor.findChar(pos) == SpacebaseRun.hero) return;
         if (active) {

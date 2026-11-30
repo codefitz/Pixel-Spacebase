@@ -38,7 +38,7 @@ import java.util.UUID;
 
 public class WelcomeScene extends PixelScene {
 
-    private static int LATEST_UPDATE = 10005;
+    private static final int LATEST_UPDATE = 10006;
 
     @Override
     public void create() {
