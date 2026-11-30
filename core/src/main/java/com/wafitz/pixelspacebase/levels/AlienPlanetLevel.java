@@ -61,6 +61,13 @@ public class AlienPlanetLevel extends Level {
         exit = entrance; // No station stairs: the beacon is decorative, and Y is the way home.
         map[entrance] = Terrain.EMPTY_SP;
         for (int x = 4; x <= 24; x++) map[x + (height / 2) * width] = Terrain.EMPTY;
+
+        // The shop sits north of the landing route, with an open entrance facing it.
+        for (int y = 5; y <= 10; y++) for (int x = 9; x <= 17; x++) {
+            boolean wall = x == 9 || x == 17 || y == 5 || y == 10;
+            map[x + y * width] = wall ? Terrain.WALL : Terrain.EMPTY;
+        }
+        map[13 + 10 * width] = Terrain.EMPTY_DECO;
         return true;
     }
 

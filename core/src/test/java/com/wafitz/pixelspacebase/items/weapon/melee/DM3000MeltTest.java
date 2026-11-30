@@ -4,6 +4,12 @@ import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.blasters.MissileBlaster;
 import com.wafitz.pixelspacebase.items.containers.Container;
+import com.wafitz.pixelspacebase.items.weapon.missiles.CurareDart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Dart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.HunterJavelin;
+import com.wafitz.pixelspacebase.items.weapon.missiles.IncendiaryDart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Shuriken;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -29,6 +35,19 @@ public class DM3000MeltTest {
         weapon.quantity(1);
         weapon.levelKnown = weapon.malfunctioningKnown = true;
         hero.belongings.backpack.items.add(weapon);
+    }
+
+    @Test public void meltUsesWeaponTierForMissileTypeAndUpgradesForYield() {
+        MeleeWeapon[] weapons = { new Spanner(), new Wrench(), new HoloScimitar(), new DarkSaber(), new BrightHammer() };
+        Class<?>[] missileTypes = { Dart.class, IncendiaryDart.class, Shuriken.class, CurareDart.class, HunterJavelin.class };
+
+        for (int i = 0; i < weapons.length; i++) {
+            weapons[i].level(1);
+            MissileWeapon missiles = DM3000Launcher.meltResult(weapons[i]);
+            assertEquals(missileTypes[i], missiles.getClass());
+            assertEquals((i + 2) * 2, missiles.quantity());
+            assertEquals(0, missiles.level());
+        }
     }
 
     @Test public void ordinaryIdentifiedWorkingMeleeWeaponRemainsEligible() {

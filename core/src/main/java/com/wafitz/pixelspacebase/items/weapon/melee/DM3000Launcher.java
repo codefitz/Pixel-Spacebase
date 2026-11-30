@@ -34,7 +34,12 @@ import com.wafitz.pixelspacebase.items.blasters.DominationBlaster;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.upgrades.RechargeUpgrade;
+import com.wafitz.pixelspacebase.items.weapon.missiles.CurareDart;
 import com.wafitz.pixelspacebase.items.weapon.missiles.Dart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.HunterJavelin;
+import com.wafitz.pixelspacebase.items.weapon.missiles.IncendiaryDart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Shuriken;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
@@ -384,6 +389,17 @@ public class DM3000Launcher extends MeleeWeapon {
         return null;
     }
 
+    static MissileWeapon meltResult(MeleeWeapon weapon) {
+        int quantity = Math.max(1, weapon.tier * 2 + Math.max(0, weapon.level()) * 2);
+        switch (weapon.tier) {
+            case 2: return new IncendiaryDart(quantity);
+            case 3: return new Shuriken(quantity);
+            case 4: return new CurareDart(quantity);
+            case 5: return new HunterJavelin(quantity);
+            default: return new Dart(quantity);
+        }
+    }
+
     WndContainer.Listener meltSelector(final Hero hero) {
         return new WndContainer.Listener() {
             @Override
@@ -399,9 +415,8 @@ public class DM3000Launcher extends MeleeWeapon {
                     return;
                 }
 
-                MeleeWeapon weapon = (MeleeWeapon) item;
-                int bolts = Math.max(1, weapon.tier * 2 + Math.max(0, weapon.level()) * 2);
-                Dart result = new Dart(bolts);
+                MissileWeapon result = meltResult((MeleeWeapon) item);
+                int quantity = result.quantity();
 
                 item.detach(hero.belongings.backpack);
                 if (!result.collect(hero.belongings.backpack)) {
@@ -413,7 +428,7 @@ public class DM3000Launcher extends MeleeWeapon {
                 evoke(hero);
                 hero.spendAndNext(TIME_TO_EQUIP);
 
-                GLog.p(Messages.get(DM3000Launcher.class, "melt", item.name(), bolts, result.name()));
+                GLog.p(Messages.get(DM3000Launcher.class, "melt", item.name(), quantity, result.name()));
             }
         };
     }
