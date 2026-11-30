@@ -36,6 +36,7 @@ import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.PortableRender;
 import com.wafitz.pixelspacebase.items.Torch;
+import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.WeaponTuner;
 import com.wafitz.pixelspacebase.items.armor.Armor;
@@ -434,6 +435,9 @@ public class Workshop extends Painter {
         }
 
         if (makerTier >= 2) {
+            if (SpacebaseRun.hero.heroClass == HeroClass.DM3000 && !hasOwnedModule(Powercell.class)) {
+                itemsToSpawn.add(new Powercell());
+            }
             if (!hasOwnedModule(HunterItemScanner.class)) {
                 itemsToSpawn.add(new HunterItemScanner().identify());
             }
@@ -714,7 +718,8 @@ public class Workshop extends Painter {
     }
 
     private static int makerBotPosition(Level level, Rect workshop) {
-        return (workshop.left + workshop.right) / 2 + (workshop.top + 1) * level.width();
+        int row = level instanceof LastWorkshopLevel ? workshop.top + 1 : workshop.bottom - 1;
+        return workshop.left + 3 + row * level.width();
     }
 
     private static int[] storageCells(Level level, Rect workshop) {
@@ -724,7 +729,7 @@ public class Workshop extends Painter {
     }
 
     private static int upgradeBenchPosition(Level level, Rect workshop) {
-        return (workshop.left + workshop.right) / 2 + (workshop.bottom - 1) * level.width();
+        return workshop.left + 2 + (workshop.bottom - 1) * level.width();
     }
 
     private static ArrayList<Integer> itemCells(Level level, Rect workshop, int makerPos, int upgradePos, int[] storageCells) {
@@ -795,6 +800,7 @@ public class Workshop extends Painter {
 
     private static boolean isEssentialStock(Item item) {
         return isBackpackExtension(item)
+                || item instanceof Powercell
                 || item instanceof SpaceSuit
                 || item instanceof HunterSpaceSuit
                 || item instanceof HunterItemScanner

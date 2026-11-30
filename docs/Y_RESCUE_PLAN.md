@@ -12,7 +12,13 @@ Status: Stages 1–5 implemented. The 30 November 2026 Android 37 acceptance pas
 
 A follow-up Android 37 pass on the current debug build loaded staged visits for Commander, Captain, DM-3000 and Shapeshifter and confirmed their four hero appearances. The Commander backpack and its tabs showed distinct Utility Kit, Ordnance Kit, Plasmid Kit and Blaster Holster icons. The sampled inventory showed no blank icons.
 
-Still open are legacy journey migration and natural later-rescue selection, broader planet purchase edge cases, workshop stock transfer from a natural departure, full boss playthroughs and normal revisits on each supported deck, torch routing and expiry, Hunter unequip and re-equip, and broader Pixel Dungeon combat and loot checks and identification of the original blank icons. Special visits used prepared departure saves, so the pass did not measure their random frequencies. All fixtures ran on a read-only emulator.
+A follow-up travel pass on the Android 37 debug APK used controlled saves:
+
+- **Maze movement and expiry.** An unequipped torch lit from the quickslot. A single tap routed two tiles to a visible destination, and tapping a wall gave feedback without moving. With a half-turn of light remaining, a tap on a visible destination two tiles away stopped after the first step when the light expired. The saved maze had no visited or mapped cells. A diagonal tap into darkness moved one tile and reported the direction beside the toolbar.
+- **Boss-deck falls.** A test chasm on deck 16 landed at the centre of Engineering's sealed deck 15 chamber. Y's dialogue was absent at action 19 and opened at action 20. A fall onto a restored Sleeper arena in `FIGHT_ARENA` repaired its erased chamber and preserved the arena phase. A fall from a test chasm on deck 26 generated the final boss chamber and landed at its centre.
+- **Later rescue and legacy return.** The Engineering rescue started with one previous departure recorded. Dismissing Y's countdown dialogue let the game choose deck 22 for the second journey. Replaying from action 19 produced one ordinary visit to deck 9 and one alien planet visit, both with departure count 2 and origin deck 16. A separate station-visit fixture containing only the legacy journey fields returned through Y from deck 11 to the deck 6 entrance and cleared the ticket.
+
+Still open are broader legacy save variants and later-rescue playthroughs, planet purchase edge cases, workshop stock transfer from a natural departure, full boss playthroughs and normal revisits on each supported deck, maze routing when visibility changes independently of expiry, Hunter unequip and re-equip, and broader Pixel Dungeon combat and loot checks and identification of the original blank icons. These checks do not establish random frequencies. All fixtures ran on a read-only emulator.
 
 ## Agreed behaviour
 
