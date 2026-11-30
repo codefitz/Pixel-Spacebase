@@ -152,7 +152,7 @@ public class Hero extends Char {
     public static final int MAX_LEVEL = 30;
 
     private static final int STARTING_STR = 100;
-    private static final boolean DEV_TEST_INVULNERABLE = true;
+    private static final boolean DEV_TEST_INVULNERABLE = false;
 
     private static final float TIME_TO_REST = 1f;
     private static final float TIME_TO_SEARCH = 2f;
