@@ -182,7 +182,9 @@ public class Leonard extends NPC {
             return Messages.get(Leonard.class, "degraded");
         }
 
-        if (!item1.isUpgradable() || !item2.isUpgradable()) {
+        if ((item1 instanceof MeleeWeapon && ((MeleeWeapon) item1).isMirrored())
+                || (item2 instanceof MeleeWeapon && ((MeleeWeapon) item2).isMirrored())
+                || !item1.isUpgradable() || !item2.isUpgradable()) {
             return Messages.get(Leonard.class, "cant_reforge");
         }
 

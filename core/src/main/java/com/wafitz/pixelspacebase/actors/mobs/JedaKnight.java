@@ -91,7 +91,7 @@ public class JedaKnight extends Mob {
             Hero hero = SpacebaseRun.hero;
             KindOfWeapon weapon = hero.belongings.weapon;
 
-            if (weapon != null && !(weapon instanceof Knuckles) && !weapon.malfunctioning) {
+            if (weapon != null && !weapon.isMirrored() && !(weapon instanceof Knuckles) && !weapon.malfunctioning) {
                 if (hitsToDisarm == 0) hitsToDisarm = Random.NormalIntRange(4, 8);
 
                 if (--hitsToDisarm == 0) {

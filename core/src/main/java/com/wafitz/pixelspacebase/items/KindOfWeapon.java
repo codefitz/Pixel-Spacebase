@@ -36,6 +36,10 @@ abstract public class KindOfWeapon extends EquipableItem {
 
     protected static final float TIME_TO_EQUIP = 1f;
 
+    public boolean isMirrored() {
+        return false;
+    }
+
     @Override
     public boolean isEquipped(Hero hero) {
         return hero.belongings.weapon == this;
@@ -53,6 +57,10 @@ abstract public class KindOfWeapon extends EquipableItem {
                 && this instanceof MeleeWeapon
                 && !(this instanceof DM3000Launcher)) {
             GLog.w(Messages.get(KindOfWeapon.class, "dm3000_cannot_equip"));
+            return false;
+        }
+
+        if (isMirrored() || (hero.belongings.weapon != null && hero.belongings.weapon.isMirrored())) {
             return false;
         }
 
@@ -83,7 +91,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 
     @Override
     public boolean doUnequip(Hero hero, boolean collect, boolean single) {
-        if (super.doUnequip(hero, collect, single)) {
+        if (!isMirrored() && super.doUnequip(hero, collect, single)) {
 
             hero.belongings.weapon = null;
             return true;

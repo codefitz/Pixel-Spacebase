@@ -471,7 +471,7 @@ public class SecurityBossLevel extends Level {
     }
 
     Item weaponToHold(KindOfWeapon equipped, Iterable<Item> backpack) {
-        if (equipped != null) {
+        if (equipped != null && !equipped.isMirrored()) {
             return equipped;
         }
         Item strongest = null;
