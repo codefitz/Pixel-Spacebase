@@ -320,9 +320,11 @@ public class Plasmid extends Item {
 
     @Override
     public int image() {
-        if (isSealed()) {
-            return ItemSpriteSheet.SEALED_STORAGE;
-        } else if (isGrenade()) {
+        return isSealed() ? ItemSpriteSheet.SEALED_STORAGE : unsealedImage();
+    }
+
+    public int unsealedImage() {
+        if (isGrenade()) {
             if (this instanceof FireGrenade) {
                 return ItemSpriteSheet.FIRE_GRENADE;
             } else if (this instanceof ToxicGrenade) {

@@ -68,7 +68,7 @@ public class Item implements Bundlable {
 
     private static final String AC_DROP = "DROP";
     protected static final String AC_THROW = "THROW";
-    private static final String AC_SHIFT = "SHIFT";
+    protected static final String AC_SHIFT = "SHIFT";
 
     public String defaultAction;
     public boolean usesTargeting;
@@ -507,6 +507,10 @@ public class Item implements Bundlable {
 
     public int cost() {
         return 0;
+    }
+
+    public int resaleValue() {
+        return cost();
     }
 
     public static Item virtual(Class<? extends Item> cl) {

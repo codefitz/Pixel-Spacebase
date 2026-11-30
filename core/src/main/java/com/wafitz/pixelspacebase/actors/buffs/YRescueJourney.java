@@ -3,6 +3,7 @@ package com.wafitz.pixelspacebase.actors.buffs;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.watabou.noosa.Game;
@@ -12,6 +13,8 @@ import java.util.ArrayList;
 
 /** Saved journey and transition intent; an active journey keeps its original fall origin. */
 public class YRescueJourney extends Buff {
+    public static final String PUNISHMENT_MAZE = "maze_0";
+
     public enum Destination { STATION, ALIEN_PLANET, DARK_MAZE, PIXEL_DUNGEON, BOSS }
     public enum Phase { STRANDED, DEPARTING, VISITING, RETURNING, RESOLVING, COMPLETE }
     public enum Outcome { NONE, VICTORY, DEFEAT }
@@ -30,6 +33,7 @@ public class YRescueJourney extends Buff {
     public Bundle bossBaseline;
     public boolean bossCommitted;
     private boolean extractionShown;
+    private YRescueJourney suspendedRescue;
     public transient volatile boolean resolutionReady;
     private java.util.HashMap<Integer, Integer> acquiredArenaLoot = new java.util.HashMap<>();
 
@@ -69,6 +73,37 @@ public class YRescueJourney extends Buff {
         return true;
     }
 
+    public static YRescueJourney beginPunishment(Hero hero) {
+        if (Statistics.yPunishedZap) return null;
+        YRescueJourney previous = hero.buff(YRescueJourney.class);
+        if (previous != null) previous.detach();
+
+        YRescueJourney punishment = Buff.affect(hero, YRescueJourney.class);
+        punishment.sourceDepth = punishment.rescueDepth = SpacebaseRun.depth;
+        punishment.sourcePos = hero.pos;
+        punishment.destination = Destination.DARK_MAZE;
+        punishment.destinationIdentity = PUNISHMENT_MAZE;
+        punishment.phase = Phase.DEPARTING;
+        punishment.suspendedRescue = previous;
+        Statistics.yPunishedZap = true;
+        return punishment;
+    }
+
+    public boolean isPunishment() {
+        return PUNISHMENT_MAZE.equals(destinationIdentity);
+    }
+
+    public String punishmentOriginIdentity() {
+        return suspendedRescue != null ? suspendedRescue.destinationIdentity : "";
+    }
+
+    public YRescueJourney resumeSuspendedRescue(Hero hero) {
+        if (phase != Phase.COMPLETE || suspendedRescue == null) return this;
+        detach();
+        suspendedRescue.attachTo(hero);
+        return suspendedRescue;
+    }
+
     private static Destination chooseDestination(boolean firstRescue) {
         if (firstRescue) return Destination.STATION;
         int roll = Random.Int(100);
@@ -96,8 +131,8 @@ public class YRescueJourney extends Buff {
 
     public void configureTravel() {
         InterlevelScene.returnDepth = phase == Phase.RETURNING ? sourceDepth : rescueDepth;
-        InterlevelScene.returnPos = -1;
-        InterlevelScene.returnAtEntrance = phase == Phase.RETURNING;
+        InterlevelScene.returnPos = isPunishment() && phase == Phase.RETURNING ? sourcePos : -1;
+        InterlevelScene.returnAtEntrance = !isPunishment() && phase == Phase.RETURNING;
         InterlevelScene.rescueScatter = phase == Phase.DEPARTING;
     }
 
@@ -113,7 +148,9 @@ public class YRescueJourney extends Buff {
     }
 
     public void arrived(int depth) {
-        if (!SpacebaseRun.isRescueSideLevel() && depth == sourceDepth && (phase == Phase.RETURNING || phase == Phase.VISITING)) {
+        String origin = isPunishment() ? punishmentOriginIdentity() : "";
+        boolean atOrigin = origin.isEmpty() ? !SpacebaseRun.isRescueSideLevel() : SpacebaseRun.matchesRescueLevel(origin);
+        if (atOrigin && depth == sourceDepth && (phase == Phase.RETURNING || phase == Phase.VISITING)) {
             phase = Phase.COMPLETE;
         } else if (atDestination(depth) && phase == Phase.DEPARTING) {
             phase = Phase.VISITING;
@@ -237,6 +274,7 @@ public class YRescueJourney extends Buff {
         bundle.put("landingPos", landingPos);
         if (bossBaseline != null) bundle.put("bossBaseline", bossBaseline);
         bundle.put("bossCommitted", bossCommitted);
+        if (suspendedRescue != null) bundle.put("suspendedRescue", suspendedRescue);
         int[] ids = new int[acquiredArenaLoot.size()], amounts = new int[ids.length];
         int i = 0;
         for (java.util.Map.Entry<Integer, Integer> entry : acquiredArenaLoot.entrySet()) {
@@ -253,6 +291,7 @@ public class YRescueJourney extends Buff {
         journeyId = bundle.getInt("journeyId");
         bossBaseline = bundle.contains("bossBaseline") ? bundle.getBundle("bossBaseline") : null;
         bossCommitted = bundle.getBoolean("bossCommitted");
+        suspendedRescue = bundle.contains("suspendedRescue") ? (YRescueJourney) bundle.get("suspendedRescue") : null;
         if (bundle.contains("arenaLootIds")) {
             int[] ids = bundle.getIntArray("arenaLootIds"), amounts = bundle.getIntArray("arenaLootAmounts");
             for (int i = 0; i < Math.min(ids.length, amounts.length); i++) acquiredArenaLoot.put(ids[i], amounts[i]);

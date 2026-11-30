@@ -40,6 +40,8 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.Bestiary;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.RotHeart;
+import com.wafitz.pixelspacebase.actors.mobs.RotLasher;
 import com.wafitz.pixelspacebase.effects.particles.FlowParticle;
 import com.wafitz.pixelspacebase.effects.particles.WindParticle;
 import com.wafitz.pixelspacebase.items.MedigelDroplet;
@@ -220,6 +222,9 @@ public abstract class Level implements Bundlable {
 
         if (!(SpacebaseRun.bossLevel() || SpacebaseRun.depth == 21) /*final shop floor*/) {
             addItemToSpawn(Generator.random(Generator.Category.FOOD));
+            if (SpacebaseRun.hero.heroClass == HeroClass.DM3000) {
+                addItemToSpawn(new TorchBattery());
+            }
 
             int bonus = TechModule.getBonus(SpacebaseRun.hero, TechModule.Wealth.class);
 
@@ -432,6 +437,10 @@ public abstract class Level implements Bundlable {
             Mob mob = (Mob) m;
             if (mob != null) {
                 mobs.add(mob);
+                if ((mob instanceof RotHeart || mob instanceof RotLasher) && insideMap(mob.pos)
+                        && (map[mob.pos] == Terrain.LIGHTEDVENT || map[mob.pos] == Terrain.OFFVENT)) {
+                    map[mob.pos] = Terrain.EMPTY_SP;
+                }
             }
         }
 
@@ -551,6 +560,8 @@ public abstract class Level implements Bundlable {
                         int cell = (y + dy) * width() + x + dx;
                         int terrain = map[cell];
                         if ((terrain != Terrain.WALL && terrain != Terrain.CHASM)
+                                || (this instanceof RegularLevel
+                                && ((RegularLevel) this).inChasmAnnexFootprint(cell))
                                 || findMob(cell) != null
                                 || heaps.get(cell) != null || mines.get(cell) != null
                                 || vents.get(cell) != null) {
@@ -1126,16 +1137,17 @@ public abstract class Level implements Bundlable {
         water[cell] = (flags & Terrain.LIQUID) != 0;
     }
 
-    public Heap drop(Item item, int cell) {
-
-        //This messy if statement deals will items which should not drop in challenges primarily.
-        if ((SpacebaseRun.isChallenged(Challenges.NO_FOOD) && (item instanceof Food || item instanceof AlienEgg.Device)) ||
+    public static boolean blocksItem(Item item) {
+        return (SpacebaseRun.isChallenged(Challenges.NO_FOOD) && (item instanceof Food || item instanceof AlienEgg.Device)) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_ARMOR) && item instanceof Armor) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_HEALING) && item instanceof HealingPlasmid) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_HERBALISM) && (item instanceof Mine.Device || item instanceof MedigelDroplet || item instanceof OrdnanceKit)) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_UPGRADES) && ((item instanceof Upgrade && !(item instanceof UpgradePatch || item instanceof EnhancementUpgrade)) || item instanceof UtilityKit)) ||
-                item == null) {
+                item == null;
+    }
 
+    public Heap drop(Item item, int cell) {
+        if (blocksItem(item)) {
             //create a dummy heap, give it a dummy sprite, don't add it to the game, and return it.
             //effectively nullifies whatever the logic calling this wants to do, including dropping items.
             Heap heap = new Heap();
@@ -1292,7 +1304,25 @@ public abstract class Level implements Bundlable {
         GameScene.updateMap(cell);
     }
 
+    public boolean canPress(int cell) {
+        switch (map[cell]) {
+            case Terrain.HIDDEN_VENT:
+            case Terrain.VENT:
+            case Terrain.OFFVENT:
+            case Terrain.WELL:
+            case Terrain.HEALING_TANK:
+            case Terrain.DOOR:
+                return true;
+            default:
+                return mines.get(cell) != null;
+        }
+    }
+
     public void press(int cell, Char ch) {
+        press(cell, ch, false);
+    }
+
+    public void press(int cell, Char ch, boolean deliberate) {
 
         if (ch != null && pit[cell] && !ch.flying) {
             if (ch == SpacebaseRun.hero) {
@@ -1314,7 +1344,7 @@ public abstract class Level implements Bundlable {
                 break;
 
             case Terrain.OFFVENT:
-                OffVent.trample(this, cell, ch);
+                OffVent.trample(this, cell, ch, deliberate);
                 break;
 
             case Terrain.WELL:
@@ -1341,7 +1371,7 @@ public abstract class Level implements Bundlable {
                 if (ch == SpacebaseRun.hero)
                     SpacebaseRun.hero.interrupt();
 
-                vent.mine();
+                vent.mine(deliberate);
 
             } else {
 
@@ -1356,7 +1386,7 @@ public abstract class Level implements Bundlable {
 
         Mine mine = mines.get(cell);
         if (mine != null) {
-            mine.mine();
+            mine.mine(deliberate);
         }
     }
 
@@ -1377,7 +1407,7 @@ public abstract class Level implements Bundlable {
                 break;
 
             case Terrain.OFFVENT:
-                OffVent.trample(this, cell, mob);
+                OffVent.trample(this, cell, mob, false);
                 break;
 
             case Terrain.DOOR:

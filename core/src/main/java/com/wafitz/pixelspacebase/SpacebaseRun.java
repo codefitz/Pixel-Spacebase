@@ -41,7 +41,9 @@ import com.wafitz.pixelspacebase.items.Clone;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.EngineeringBossLevel;
@@ -299,9 +301,38 @@ public class SpacebaseRun {
         resetVisibilityForLevel(level);
         level.create();
 
+        if (!isRescueSideLevel()) recordHunterSuitPlacement(level);
         Statistics.qualifiedForNoKilling = !bossLevel();
 
         return level;
+    }
+
+    static void recordHunterSuitPlacement(Level generated) {
+        if (Statistics.firstHunterSuitDeck > 0 && Statistics.firstHunterSuitDeck <= depth) return;
+
+        for (Heap heap : generated.heaps.values()) {
+            if (generated.isDoorlessRoomCell(heap.pos)) continue;
+            switch (heap.type) {
+                case WORKSHOP_UPGRADE:
+                    if (depth >= WorkshopCatalog.HUNTER_SUIT_DECK
+                            && !isChallenged(Challenges.NO_ARMOR)) {
+                        Statistics.firstHunterSuitDeck = depth;
+                        return;
+                    }
+                    break;
+                case HEAP:
+                case CHEST:
+                case TO_MAKE:
+                case REMAINS:
+                    for (Item item : heap.items) {
+                        if (item instanceof HunterSpaceSuit) {
+                            Statistics.firstHunterSuitDeck = depth;
+                            return;
+                        }
+                    }
+                    break;
+            }
+        }
     }
 
     /** Empty for station decks; future side journeys use a separate save namespace. */
@@ -309,7 +340,8 @@ public class SpacebaseRun {
     private static Level restoredRescueLevel;
 
     public static void selectRescueLevel(String identity) {
-        if (identity == null || (!identity.isEmpty() && !identity.matches("(alien|maze|dungeon|boss)_[1-9][0-9]*"))) {
+        if (identity == null || (!identity.isEmpty() && !YRescueJourney.PUNISHMENT_MAZE.equals(identity)
+                && !identity.matches("(alien|maze|dungeon|boss)_[1-9][0-9]*"))) {
             throw new IllegalArgumentException("Invalid rescue level identity");
         }
         rescueLevelIdentity = identity;
@@ -481,7 +513,10 @@ public class SpacebaseRun {
 
         hero.pos = pos != -1 ? pos : level.exit;
         YRescueJourney journey = hero.buff(YRescueJourney.class);
-        if (journey != null) journey.arrived(depth);
+        if (journey != null) {
+            journey.arrived(depth);
+            journey = journey.resumeSuspendedRescue(hero);
+        }
         YRescuer.placeOn(level);
         if (level.isDoorlessRoomCell(hero.pos)) {
             Buff.affect(hero, StrandedRoomRescue.class);
@@ -489,6 +524,7 @@ public class SpacebaseRun {
             Buff.detach(hero, StrandedRoomRescue.class);
         }
         StationCat.placeFollowerOn(level);
+        StationCat.placeReturningOn(level);
 
         hero.viewDistance = heroViewDistance();
 
@@ -850,14 +886,15 @@ public class SpacebaseRun {
             Badges.reset();
         }
 
+        // Hero buffs attach during deserialization and may need the saved deck.
+        depth = bundle.getInt(DEPTH);
         hero = null;
         hero = (Hero) bundle.get(HERO);
         parts = bundle.getInt(PARTS);
-        depth = bundle.getInt(DEPTH);
 
         Statistics.restoreFromBundle(bundle);
         YRescueJourney journey = hero.buff(YRescueJourney.class);
-        if (journey != null && journey.rescueDepth > 0) {
+        if (journey != null && !journey.isPunishment() && journey.rescueDepth > 0) {
             Statistics.yRescueDepartures = Math.max(1, Math.max(Statistics.yRescueDepartures, journey.journeyId));
         }
         if (fullLoad && !isRescueSideLevel()) {
@@ -1027,15 +1064,13 @@ public class SpacebaseRun {
     }
 
     public static int heroViewDistance() {
-        int distance = level.viewDistance;
-        if (hero != null && hero.heroClass == HeroClass.DM3000) {
-            distance = Math.max(distance, Light.DISTANCE);
-        }
-        if (hero != null && (hero.buff(Light.class) != null
-                || com.wafitz.pixelspacebase.items.armor.HoverPod.torchActive(hero))) {
-            distance = Math.max(distance, Light.DISTANCE);
-        }
-        return distance;
+        return heroTorchActive() ? Math.max(level.viewDistance, Light.DISTANCE) : level.viewDistance;
+    }
+
+    public static boolean heroTorchActive() {
+        return hero != null && (hero.heroClass == HeroClass.DM3000
+                || hero.buff(Light.class) != null
+                || com.wafitz.pixelspacebase.items.armor.HoverPod.torchActive(hero));
     }
 
     public static void observe(int dist) {

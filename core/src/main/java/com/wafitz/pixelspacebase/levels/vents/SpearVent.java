@@ -40,7 +40,7 @@ public class SpearVent extends Vent {
     }
 
     @Override
-    public void mine() {
+    public void mine(boolean deliberate) {
         if (SpacebaseRun.visible[pos]) {
             Sample.INSTANCE.play(Assets.SND_TRAP);
         }

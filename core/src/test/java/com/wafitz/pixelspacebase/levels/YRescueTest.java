@@ -2,10 +2,13 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
+import com.wafitz.pixelspacebase.scenes.InterlevelScene;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Bundlable;
 import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,6 +46,83 @@ public class YRescueTest {
         restored.recordFall(23);
         assertEquals(12, restored.sourceDepth);
         assertEquals(24, restored.rescueDepth);
+    }
+
+    @Test public void punishmentFlagSurvivesReloadAndDefaultsToUnusedInOlderSaves() {
+        IntBundle original = new IntBundle();
+        Statistics.storeInBundle(original);
+        try {
+            Statistics.yPunishedZap = true;
+            IntBundle saved = new IntBundle();
+            Statistics.storeInBundle(saved);
+            Statistics.restoreFromBundle(new IntBundle());
+            assertFalse(Statistics.yPunishedZap);
+            Statistics.restoreFromBundle(saved);
+            assertTrue(Statistics.yPunishedZap);
+        } finally {
+            Statistics.restoreFromBundle(original);
+        }
+    }
+
+    @Test public void chamberDecisionRoundTripsWithoutChangingUndecidedSaves() {
+        IntBundle saved = new IntBundle();
+        StrandedRoomRescue rescue = new StrandedRoomRescue();
+        rescue.restoreFromBundle(saved);
+        IntBundle undecided = new IntBundle();
+        rescue.storeInBundle(undecided);
+        assertFalse(undecided.contains("refused"));
+
+        for (boolean refused : new boolean[]{false, true}) {
+            saved.put("refused", refused);
+            rescue.restoreFromBundle(saved);
+            IntBundle restored = new IntBundle();
+            rescue.storeInBundle(restored);
+            assertTrue(restored.contains("refused"));
+            assertEquals(refused, restored.getBoolean("refused"));
+        }
+    }
+
+    @Test public void punishmentReturnKeepsExactOriginAndSuspendedSideJourney() {
+        YRescueJourney previous = new YRescueJourney();
+        previous.recordFall(12, 19);
+        previous.destinationIdentity = "alien_2";
+        previous.phase = YRescueJourney.Phase.VISITING;
+
+        IntBundle saved = new IntBundle();
+        saved.put("journeyVersion", 1);
+        saved.put("sourceDepth", 12);
+        saved.put("sourcePos", 73);
+        saved.put("rescueDepth", 12);
+        saved.put("phase", "RETURNING");
+        saved.put("destination", "DARK_MAZE");
+        saved.put("destinationIdentity", YRescueJourney.PUNISHMENT_MAZE);
+        saved.put("suspendedRescue", previous);
+
+        YRescueJourney journey = new YRescueJourney();
+        journey.restoreFromBundle(saved);
+        IntBundle checkpoint = new IntBundle();
+        journey.storeInBundle(checkpoint);
+        YRescueJourney restored = new YRescueJourney();
+        restored.restoreFromBundle(checkpoint);
+
+        int returnDepth = InterlevelScene.returnDepth;
+        int returnPos = InterlevelScene.returnPos;
+        boolean returnAtEntrance = InterlevelScene.returnAtEntrance;
+        boolean rescueScatter = InterlevelScene.rescueScatter;
+        try {
+            assertTrue(restored.isPunishment());
+            assertTrue(restored.pendingTravel());
+            assertEquals("alien_2", restored.punishmentOriginIdentity());
+            restored.configureTravel();
+            assertEquals(12, InterlevelScene.returnDepth);
+            assertEquals(73, InterlevelScene.returnPos);
+            assertFalse(InterlevelScene.returnAtEntrance);
+        } finally {
+            InterlevelScene.returnDepth = returnDepth;
+            InterlevelScene.returnPos = returnPos;
+            InterlevelScene.returnAtEntrance = returnAtEntrance;
+            InterlevelScene.rescueScatter = rescueScatter;
+        }
     }
 
     @Test public void legacyTicketDoesNotInventDeckZero() {
@@ -87,9 +167,23 @@ public class YRescueTest {
         @Override public boolean getBoolean(String key) { return Boolean.TRUE.equals(flags.get(key)); }
         @Override public void put(String key, int value) { values.put(key, value); }
         @Override public int getInt(String key) { return values.containsKey(key) ? values.get(key) : 0; }
+        private final HashMap<String, IntBundle> journeys = new HashMap<>();
         @Override public void put(String key, int[] value) { arrays.put(key, value.clone()); }
         @Override public int[] getIntArray(String key) { return arrays.containsKey(key) ? arrays.get(key).clone() : new int[0]; }
-        @Override public boolean contains(String key) { return values.containsKey(key) || strings.containsKey(key) || flags.containsKey(key) || arrays.containsKey(key); }
+        @Override public void put(String key, Bundlable value) {
+            IntBundle bundle = new IntBundle();
+            value.storeInBundle(bundle);
+            journeys.put(key, bundle);
+        }
+        @Override public Bundlable get(String key) {
+            YRescueJourney journey = new YRescueJourney();
+            journey.restoreFromBundle(journeys.get(key));
+            return journey;
+        }
+        @Override public boolean contains(String key) {
+            return values.containsKey(key) || strings.containsKey(key) || flags.containsKey(key)
+                    || arrays.containsKey(key) || journeys.containsKey(key);
+        }
         @Override public void put(String key, float value) { }
         @Override public float getFloat(String key) { return 0; }
     }

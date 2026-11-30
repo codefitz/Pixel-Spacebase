@@ -2,6 +2,7 @@ package com.wafitz.pixelspacebase.items;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.Hunger;
 import com.wafitz.pixelspacebase.actors.buffs.Recharging;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.upgrades.RechargeUpgrade;
@@ -17,6 +18,8 @@ public class DM3000Power {
     }
 
     public static void consumeBattery(Hero hero) {
+        Hunger hunger = hero.buff(Hunger.class);
+        if (hunger != null) hunger.reduceHunger(Hunger.STARVING);
         Buff.affect(hero, Recharging.class, 4f);
         RechargeUpgrade.charge(hero);
 

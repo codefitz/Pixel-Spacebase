@@ -45,6 +45,10 @@ public class Loader extends Armor {
         }
 
         KindOfWeapon weapon = hero.belongings.weapon;
+        if (weapon != null && weapon.isMirrored()) {
+            GLog.w(Messages.get(Loader.class, "mirrored_arm"));
+            return false;
+        }
         if (weapon != null && !(weapon instanceof LoaderArm)
                 && !weapon.doUnequip(hero, true, false)) {
             return false;

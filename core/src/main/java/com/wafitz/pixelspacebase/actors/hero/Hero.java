@@ -51,6 +51,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Targeted;
 import com.wafitz.pixelspacebase.actors.buffs.Terror;
 import com.wafitz.pixelspacebase.actors.buffs.CombatFocus;
 import com.wafitz.pixelspacebase.actors.buffs.Vertigo;
+import com.wafitz.pixelspacebase.actors.buffs.XenoInfection;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.Drone;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
@@ -149,6 +150,7 @@ public class Hero extends Char {
     public static final int MAX_LEVEL = 30;
 
     private static final int STARTING_STR = 10;
+    private static final boolean DEV_TEST_INVULNERABLE = false;
 
     private static final float TIME_TO_REST = 1f;
     private static final float TIME_TO_SEARCH = 2f;
@@ -297,7 +299,7 @@ public class Hero extends Char {
     }
 
     public String givenName() {
-        return name.equals(Messages.get(this, "name")) ? className() : name;
+        return name.equals(Messages.get(this, "name")) ? Messages.titleCase(heroClass.title()) : name;
     }
 
     public void live() {
@@ -693,6 +695,14 @@ public class Hero extends Char {
     }
 
     private boolean actMove(HeroAction.Move action) {
+
+        if (action.dst == pos && canPressFromAbove()
+                && SpacebaseRun.level.canPress(pos)) {
+            SpacebaseRun.level.press(pos, this, true);
+            spend(TICK);
+            curAction = null;
+            return true;
+        }
 
         if (getCloser(action.dst)) {
 
@@ -1440,7 +1450,15 @@ public class Hero extends Char {
 
     }
 
+    private boolean canPressFromAbove() {
+        return flying || HoverPod.equipped(this) != null;
+    }
+
     public boolean handle(int cell) {
+        return handle(cell, false);
+    }
+
+    public boolean handle(int cell, boolean mapTap) {
 
         if (cell == -1) {
             return false;
@@ -1465,7 +1483,13 @@ public class Hero extends Char {
 
         heap = SpacebaseRun.level.heaps.get(cell);
 
-        if (SpacebaseRun.level.map[cell] == Terrain.CRAFTING && cell != pos) {
+        if (mapTap && cell == pos && canPressFromAbove() && SpacebaseRun.level.canPress(cell)) {
+
+            curAction = new HeroAction.Move(cell);
+            lastAction = null;
+
+        } else if (SpacebaseRun.level.map[cell] == Terrain.CRAFTING
+                && (cell != pos || (mapTap && canPressFromAbove()))) {
 
             curAction = new HeroAction.Make(cell);
 
@@ -2060,6 +2084,10 @@ public class Hero extends Char {
         return resistances;
     }
 
+    public boolean isImmuneToXenoInfection() {
+        return heroClass == HeroClass.DM3000 || heroClass == HeroClass.SHAPESHIFTER;
+    }
+
     @Override
     public HashSet<Class<?>> immunities() {
         HashSet<Class<?>> immunities = new HashSet<>();
@@ -2087,6 +2115,9 @@ public class Hero extends Char {
             immunities.add(StenchGas.class);
             immunities.add(ToxicGas.class);
             immunities.add(VenomGas.class);
+        }
+        if (isImmuneToXenoInfection()) {
+            immunities.add(XenoInfection.class);
         }
         return immunities;
     }

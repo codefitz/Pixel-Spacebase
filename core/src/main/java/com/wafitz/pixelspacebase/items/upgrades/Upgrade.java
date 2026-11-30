@@ -261,7 +261,11 @@ public abstract class Upgrade extends Item {
 
     @Override
     public int image() {
-        return isSealed() ? ItemSpriteSheet.SEALED_STORAGE : super.image();
+        return isSealed() ? ItemSpriteSheet.SEALED_STORAGE : unsealedImage();
+    }
+
+    public int unsealedImage() {
+        return super.image();
     }
 
     @Override

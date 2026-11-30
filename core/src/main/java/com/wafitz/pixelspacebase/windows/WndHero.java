@@ -96,7 +96,7 @@ public class WndHero extends WndTabbed {
 
             IconTitle title = new IconTitle();
             title.icon(HeroSprite.avatar(hero.heroClass, hero.tier()));
-            if (hero.givenName().equals(hero.className()))
+            if (hero.givenName().equals(Messages.titleCase(hero.heroClass.title())))
                 title.label(Messages.get(this, "title", hero.lvl, hero.className()).toUpperCase(Locale.ENGLISH));
             else
                 title.label((hero.givenName() + "\n" + Messages.get(this, "title", hero.lvl, hero.className())).toUpperCase(Locale.ENGLISH));
@@ -107,9 +107,7 @@ public class WndHero extends WndTabbed {
             pos = title.bottom() + 2 * GAP;
 
             statSlot(Messages.get(this, "str"), hero.STR());
-            if (hero.SHLD > 0)
-                statSlot(Messages.get(this, "health"), hero.HP + "+" + hero.SHLD + "/" + hero.HT);
-            else statSlot(Messages.get(this, "health"), (hero.HP) + "/" + hero.HT);
+            statSlot(Messages.get(this, "health"), hero.HP);
             statSlot(Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp());
 
             pos += GAP;

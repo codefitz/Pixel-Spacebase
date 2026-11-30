@@ -19,7 +19,15 @@ public final class PixelDungeonSkins {
             default: return Assets.PD_ART + "rogue.png";
         }
     }
-    public static String itemSheet() { return active() ? Assets.PD_ITEMS : Assets.ITEMS; }
+    public static String itemSheet(int image) {
+        return usesDungeonItemArt(image) ? Assets.PD_ITEMS : Assets.ITEMS;
+    }
+
+    private static boolean usesDungeonItemArt(int image) {
+        boolean usesSpacebaseContainer = image >= ItemSpriteSheet.AIRTANK
+                && image <= ItemSpriteSheet.SEALED_STORAGE && image != ItemSpriteSheet.BLASTER_HOLSTER;
+        return active() && !usesSpacebaseContainer;
+    }
     private static final SparseIntArray ITEMS = new SparseIntArray();
     private static void map(int source, int target) { ITEMS.put(source, target); }
     static {
@@ -56,10 +64,9 @@ public final class PixelDungeonSkins {
         for (int i = 0; i < foods.length; i++) map(ItemSpriteSheet.MEAT + i, foods[i]);
         map(ItemSpriteSheet.SKULL, 103); map(ItemSpriteSheet.DUST, 121); map(ItemSpriteSheet.PICKAXE, 101);
         map(ItemSpriteSheet.SALVAGED_PARTS, 102); map(ItemSpriteSheet.TOKEN, 122);
-        for (int i = 0; i < 6; i++) map(ItemSpriteSheet.AIRTANK + i, 83);
         map(ItemSpriteSheet.BLASTER_HOLSTER, 111);
     }
     public static int itemFrame(int spacebaseImage) {
-        return active() ? ITEMS.get(spacebaseImage, 127) : spacebaseImage;
+        return usesDungeonItemArt(spacebaseImage) ? ITEMS.get(spacebaseImage, 127) : spacebaseImage;
     }
 }

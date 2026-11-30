@@ -3,10 +3,18 @@ package com.wafitz.pixelspacebase.actors.mobs.npcs;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
+import com.wafitz.pixelspacebase.items.plasmids.GravLiftPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.HealingPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.PolymerPlasmid;
+import com.wafitz.pixelspacebase.items.weapon.missiles.CurareDart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Dart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.IncendiaryDart;
+import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Shuriken;
+import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.windows.WndOptions;
@@ -14,52 +22,110 @@ import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Bundlable;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.io.IOException;
 
 /** Friendly trader with finite stock saved on the planet, paid for with station parts. */
 public class AlienTrader extends AlienResident {
+    private enum Shelf {
+        SUPPLIES, EQUIPMENT, AMMUNITION;
+
+        static Shelf forItem(Item item) {
+            if (item instanceof MissileWeapon) return AMMUNITION;
+            if (item instanceof Torch || item instanceof PolymerPlasmid || item instanceof GravLiftPlasmid) {
+                return EQUIPMENT;
+            }
+            return SUPPLIES;
+        }
+    }
+
     private ArrayList<Item> stock = new ArrayList<>();
     private boolean initialized;
     public void seedStock() {
         if (initialized) return;
         initialized = true;
-        stock.add(new HealingPlasmid().identify());
-        stock.add(new TorchBattery().identify());
-        stock.add(new SynthesizedFood().identify());
-        stock.add(new PolymerPlasmid().identify());
+        stock.add(new HealingPlasmid());
+        stock.add(new TorchBattery());
+        stock.add(new SynthesizedFood());
+        stock.add(new Torch());
+        stock.add(new PolymerPlasmid());
+        stock.add(new GravLiftPlasmid());
+        stock.add(new Dart(5));
+        stock.add(new IncendiaryDart(5));
+        stock.add(new Shuriken(5));
+        stock.add(new CurareDart(5));
     }
     private int price(Item item) {
         if (item instanceof HealingPlasmid) return 140;
         if (item instanceof TorchBattery) return 80;
         if (item instanceof SynthesizedFood) return 90;
-        return 110;
+        if (item instanceof Torch) return 100;
+        if (item instanceof PolymerPlasmid) return 110;
+        if (item instanceof GravLiftPlasmid) return 180;
+        if (item instanceof Dart) return 75;
+        if (item instanceof IncendiaryDart) return 100;
+        if (item instanceof Shuriken) return 125;
+        return 150;
     }
     @Override public boolean interact() {
         sprite.turnTo(pos, SpacebaseRun.hero.pos);
         seedStock();
-        if (stock.isEmpty()) {
+        ArrayList<Shelf> shelves = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        for (Shelf shelf : Shelf.values()) {
+            if (!offers(shelf).isEmpty()) {
+                shelves.add(shelf);
+                labels.add(Messages.get(this, shelf.name().toLowerCase(Locale.ROOT)));
+            }
+        }
+        if (shelves.isEmpty()) {
             GameScene.show(new WndMessage(Messages.get(this, "sold_out")));
             return false;
         }
-        final ArrayList<Item> offered = new ArrayList<>(stock);
-        String[] options = new String[offered.size() + 1];
-        for (int i = 0; i < offered.size(); i++) options[i] = Messages.get(this, "offer", offered.get(i).name(), price(offered.get(i)));
-        options[offered.size()] = Messages.get(this, "leave");
-        GameScene.show(new WndOptions(name, Messages.get(this, "greeting", SpacebaseRun.parts), options) {
+        labels.add(Messages.get(this, "leave"));
+        GameScene.show(new WndOptions(name, Messages.get(this, "greeting", SpacebaseRun.parts),
+                labels.toArray(new String[0])) {
             @Override protected void onSelect(int index) {
-                if (index < offered.size()) confirm(offered.get(index));
+                if (index < shelves.size()) browse(shelves.get(index));
             }
         });
         return false;
     }
+
+    private ArrayList<Item> offers(Shelf shelf) {
+        ArrayList<Item> offered = new ArrayList<>();
+        for (Item item : stock) {
+            if (Shelf.forItem(item) == shelf && !Level.blocksItem(item)) offered.add(item);
+        }
+        return offered;
+    }
+
+    private void browse(Shelf shelf) {
+        ArrayList<Item> offered = offers(shelf);
+        String[] options = new String[offered.size() + 1];
+        for (int i = 0; i < offered.size(); i++) {
+            Item item = offered.get(i);
+            options[i] = item.quantity() > 1
+                    ? Messages.get(this, "offer_stack", item.trueName(), item.quantity(), price(item))
+                    : Messages.get(this, "offer", item.trueName(), price(item));
+        }
+        options[offered.size()] = Messages.get(this, "back");
+        GameScene.show(new WndOptions(name, Messages.get(this, "greeting", SpacebaseRun.parts), options) {
+            @Override protected void onSelect(int index) {
+                if (index < offered.size()) confirm(offered.get(index));
+                else interact();
+            }
+        });
+    }
+
     private void confirm(final Item item) {
-        GameScene.show(new WndOptions(item.name(), item.info() + "\n\n" + Messages.get(this, "price", price(item)),
+        GameScene.show(new WndOptions(item.trueName(), item.desc() + "\n\n" + Messages.get(this, "price", price(item)),
                 Messages.get(this, "buy"), Messages.get(this, "leave")) {
             @Override protected void onSelect(int index) { if (index == 0) buy(item); }
         });
     }
     private void buy(Item item) {
-        if (!stock.contains(item)) return;
+        if (!stock.contains(item) || Level.blocksItem(item)) return;
         int price = price(item);
         if (SpacebaseRun.parts < price) {
             GameScene.show(new WndMessage(Messages.get(this, "no_parts")));
@@ -72,6 +138,7 @@ public class AlienTrader extends AlienResident {
         }
         SpacebaseRun.parts -= price;
         stock.remove(item);
+        item.identify();
         GameScene.pickUp(item);
         try { SpacebaseRun.saveAll(); } catch (IOException error) { PixelSpacebase.reportException(error); }
         SpacebaseRun.hero.spendAndNext(1f);

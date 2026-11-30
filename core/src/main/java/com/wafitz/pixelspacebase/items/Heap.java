@@ -31,7 +31,6 @@ import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.ConfusedShapeshifter;
 import com.wafitz.pixelspacebase.actors.mobs.Turret;
-import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.Splash;
@@ -60,7 +59,7 @@ import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.windows.WndQuantumStorage;
-import com.wafitz.pixelspacebase.windows.WndLeonard;
+import com.wafitz.pixelspacebase.windows.WndWorkshop;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
@@ -146,14 +145,8 @@ public class Heap implements Bundlable {
                 showWorkshopStorage(hero);
                 return;
             case WORKSHOP_UPGRADE:
-                GameScene.show(new WndLeonard(
-                        new ItemSprite(ItemSpriteSheet.UPGRADE_BENCH, null),
-                        Messages.titleCase(Messages.get(this, "workshop_upgrade")),
-                        hero,
-                        false));
-                return;
             case MAKER_BENCH:
-                MakerBot.render();
+                WndWorkshop.open(this);
                 return;
             case CMD_TERMINAL:
                 Turret.spawnAround(hero.pos);

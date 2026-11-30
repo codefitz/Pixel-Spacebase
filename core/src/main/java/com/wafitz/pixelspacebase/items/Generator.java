@@ -204,7 +204,7 @@ public class Generator {
 
     private static HashMap<Category, Float> categoryProbs = new HashMap<>();
 
-    private static final float[] INITIAL_ARTIFACT_PROBS = new float[]{0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1};
+    static final float[] INITIAL_ARTIFACT_PROBS = new float[]{0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1};
 
     static {
 
@@ -504,6 +504,10 @@ public class Generator {
             PixelSpacebase.reportException(e);
             return null;
         }
+    }
+
+    static boolean hasGeneratedEquippableModule(Item item) {
+        return spawnedArtifacts.contains(item.getClass().getSimpleName());
     }
 
     public static boolean removeEquippableModule(EquippableModule artifact) {

@@ -202,8 +202,9 @@ public class ItemSprite extends MovieClip {
     }
 
     private void applyVisitFrame(int image) {
-        texture(PixelDungeonSkins.itemSheet());
-        if (PixelDungeonSkins.active()) {
+        String sheet = PixelDungeonSkins.itemSheet(image);
+        texture(sheet);
+        if (Assets.PD_ITEMS.equals(sheet)) {
             if (dungeonFilm == null) dungeonFilm = new TextureFilm(Assets.PD_ITEMS, SIZE, SIZE);
             frame(dungeonFilm.get(PixelDungeonSkins.itemFrame(image)));
         } else {
