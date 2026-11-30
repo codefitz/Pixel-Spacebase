@@ -46,8 +46,10 @@ public class HeroSprite extends CharSprite {
     private static final int RUN_FRAMERATE = 20;
     private static final int HOVERPOD_FRAME_SIZE = 20;
     private static final float LOADER_FRAME_SCALE = 20f / 28f;
-    // Hunter frames have one logical pixel of transparent padding on each edge.
-    private static final float HUNTER_FRAME_SCALE = 16f / (FRAME_HEIGHT - 2);
+    // Crop one pixel of padding on each edge and widen the narrow Hunter silhouette
+    // while keeping its standing height and ground anchor.
+    private static final float HUNTER_FRAME_WIDTH_SCALE = 18f / (FRAME_HEIGHT - 2);
+    private static final float HUNTER_FRAME_HEIGHT_SCALE = 16f / (FRAME_HEIGHT - 2);
 
     private static TextureFilm tiers;
 
@@ -64,8 +66,8 @@ public class HeroSprite extends CharSprite {
             RectF fittedFrame = new RectF(frame);
             fittedFrame.inset(1f / texture.logicalWidth(), 1f / texture.logicalHeight());
             super.frame(fittedFrame);
-            width *= HUNTER_FRAME_SCALE;
-            height *= HUNTER_FRAME_SCALE;
+            width *= HUNTER_FRAME_WIDTH_SCALE;
+            height *= HUNTER_FRAME_HEIGHT_SCALE;
             updateVertices();
         } else {
             super.frame(frame);
