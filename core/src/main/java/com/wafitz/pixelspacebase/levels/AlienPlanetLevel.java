@@ -3,10 +3,14 @@ package com.wafitz.pixelspacebase.levels;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienDoctor;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienResident;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienSpecialist;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienTrader;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.SparseArray;
@@ -88,11 +92,26 @@ public class AlienPlanetLevel extends Level {
     @Override protected void createMobs() {
         if (!mobs.isEmpty()) return;
         AlienTrader trader = new AlienTrader(); trader.pos = 13 + 8 * width; trader.seedStock(); mobs.add(trader);
-        for (int cell : new int[]{8 + 13 * width, 18 + 14 * width}) {
-            AlienResident resident = new AlienResident(); resident.pos = cell; mobs.add(resident);
-        }
+        AlienDoctor doctor = new AlienDoctor();
+        doctor.pos = 8 + 13 * width;
+        mobs.add(doctor);
+        AlienSpecialist specialist = new AlienSpecialist();
+        specialist.pos = 18 + 14 * width;
+        mobs.add(specialist);
         YRescuer y = new YRescuer(); y.pos = rescueCell(); mobs.add(y);
     }
+    @Override public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        // Give the two legacy residents their professions at their saved positions.
+        for (Mob mob : new HashSet<>(mobs)) {
+            if (mob.getClass() != AlienResident.class) continue;
+            AlienResident provider = (mob.pos / width) % 2 == 0 ? new AlienSpecialist() : new AlienDoctor();
+            provider.pos = mob.pos;
+            mobs.remove(mob);
+            mobs.add(provider);
+        }
+    }
+
     @Override public Actor respawner() { return null; }
     @Override public int randomRespawnCell() { return entrance; }
 }
