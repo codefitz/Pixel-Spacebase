@@ -509,6 +509,10 @@ public class Item implements Bundlable {
         return 0;
     }
 
+    public int resaleValue() {
+        return cost();
+    }
+
     public static Item virtual(Class<? extends Item> cl) {
         try {
 

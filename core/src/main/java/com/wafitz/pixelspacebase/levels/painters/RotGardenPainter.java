@@ -31,6 +31,8 @@ import com.wafitz.pixelspacebase.levels.Terrain;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class RotGardenPainter extends Painter {
 
     public static void paint(Level level, Room room) {
@@ -40,8 +42,8 @@ public class RotGardenPainter extends Painter {
         level.addItemToSpawn(new IronKey(SpacebaseRun.depth));
 
         fill(level, room, Terrain.WALL);
-        fill(level, room, 1, Terrain.LIGHTEDVENT);
-
+        // Special floor stays solid when the deck adds water and vents.
+        fill(level, room, 1, Terrain.EMPTY_SP);
 
         int heartX = Random.IntRange(room.left + 1, room.right - 1);
         int heartY = Random.IntRange(room.top + 1, room.bottom - 1);
@@ -60,17 +62,21 @@ public class RotGardenPainter extends Painter {
 
         int lashers = ((room.right - room.left - 1) * (room.bottom - room.top - 1)) / 8;
 
-        for (int i = 1; i <= lashers; i++) {
-            int pos;
-            do {
-                pos = level.pointToCell(room.random());
-            } while (!validMinePos(level, pos));
-            placeMine(level, pos, new RotLasher());
+        ArrayList<Integer> candidates = new ArrayList<>();
+        for (int y = room.top + 1; y < room.bottom; y++) {
+            for (int x = room.left + 1; x < room.right; x++) {
+                candidates.add(x + y * level.width());
+            }
+        }
+        for (int i = 0; i < lashers; i++) {
+            candidates.removeIf(pos -> !validMinePos(level, pos));
+            if (candidates.isEmpty()) break;
+            placeMine(level, Random.element(candidates), new RotLasher());
         }
     }
 
     private static boolean validMinePos(Level level, int pos) {
-        if (level.map[pos] != Terrain.LIGHTEDVENT) {
+        if (level.map[pos] != Terrain.EMPTY_SP) {
             return false;
         }
 
@@ -87,9 +93,9 @@ public class RotGardenPainter extends Painter {
         mine.pos = pos;
         level.mobs.add(mine);
 
-        for (int i : PathFinder.NEIGHBOURS8) {
-            if (level.map[pos + i] == Terrain.LIGHTEDVENT) {
-                set(level, pos + i, Terrain.OFFVENT);
+        for (int side = -1; side <= 1; side += 2) {
+            if (level.map[pos + side] == Terrain.EMPTY_SP) {
+                set(level, pos + side, Terrain.OFFVENT);
             }
         }
     }

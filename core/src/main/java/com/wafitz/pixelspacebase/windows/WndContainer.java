@@ -364,7 +364,7 @@ public class WndContainer extends WndTabbed {
                     enable(false);
                 } else {
                     enable(
-                            mode == Mode.TO_MAKE && (item.cost() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning) ||
+                            mode == Mode.TO_MAKE && (item.resaleValue() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning) ||
                                     mode == Mode.UPGRADEABLE && item.isUpgradable() ||
                                     mode == Mode.UNIDENTIFED && !item.isIdentified() ||
                                     mode == Mode.UNIDED_OR_MALFUNCTIONING && ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning)) ||

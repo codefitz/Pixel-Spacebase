@@ -40,6 +40,8 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.Bestiary;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.RotHeart;
+import com.wafitz.pixelspacebase.actors.mobs.RotLasher;
 import com.wafitz.pixelspacebase.effects.particles.FlowParticle;
 import com.wafitz.pixelspacebase.effects.particles.WindParticle;
 import com.wafitz.pixelspacebase.items.MedigelDroplet;
@@ -435,6 +437,10 @@ public abstract class Level implements Bundlable {
             Mob mob = (Mob) m;
             if (mob != null) {
                 mobs.add(mob);
+                if ((mob instanceof RotHeart || mob instanceof RotLasher) && insideMap(mob.pos)
+                        && (map[mob.pos] == Terrain.LIGHTEDVENT || map[mob.pos] == Terrain.OFFVENT)) {
+                    map[mob.pos] = Terrain.EMPTY_SP;
+                }
             }
         }
 

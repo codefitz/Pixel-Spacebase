@@ -301,7 +301,7 @@ public class Hero extends Char {
     }
 
     public String givenName() {
-        return name.equals(Messages.get(this, "name")) ? className() : name;
+        return name.equals(Messages.get(this, "name")) ? Messages.titleCase(heroClass.title()) : name;
     }
 
     public void live() {

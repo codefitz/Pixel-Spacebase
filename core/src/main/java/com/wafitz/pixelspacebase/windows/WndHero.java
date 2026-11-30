@@ -96,7 +96,7 @@ public class WndHero extends WndTabbed {
 
             IconTitle title = new IconTitle();
             title.icon(HeroSprite.avatar(hero.heroClass, hero.tier()));
-            if (hero.givenName().equals(hero.className()))
+            if (hero.givenName().equals(Messages.titleCase(hero.heroClass.title())))
                 title.label(Messages.get(this, "title", hero.lvl, hero.className()).toUpperCase(Locale.ENGLISH));
             else
                 title.label((hero.givenName() + "\n" + Messages.get(this, "title", hero.lvl, hero.className())).toUpperCase(Locale.ENGLISH));
