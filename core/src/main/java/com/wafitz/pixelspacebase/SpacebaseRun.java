@@ -1062,15 +1062,13 @@ public class SpacebaseRun {
     }
 
     public static int heroViewDistance() {
-        int distance = level.viewDistance;
-        if (hero != null && hero.heroClass == HeroClass.DM3000) {
-            distance = Math.max(distance, Light.DISTANCE);
-        }
-        if (hero != null && (hero.buff(Light.class) != null
-                || com.wafitz.pixelspacebase.items.armor.HoverPod.torchActive(hero))) {
-            distance = Math.max(distance, Light.DISTANCE);
-        }
-        return distance;
+        return heroTorchActive() ? Math.max(level.viewDistance, Light.DISTANCE) : level.viewDistance;
+    }
+
+    public static boolean heroTorchActive() {
+        return hero != null && (hero.heroClass == HeroClass.DM3000
+                || hero.buff(Light.class) != null
+                || com.wafitz.pixelspacebase.items.armor.HoverPod.torchActive(hero));
     }
 
     public static void observe(int dist) {

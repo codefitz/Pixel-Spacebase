@@ -141,9 +141,8 @@ public class DarkMazeLevel extends Level {
 
     @Override public void updateFieldOfView(Char ch, boolean[] sight) {
         Arrays.fill(sight, false);
-        // Deliberately bypass room lighting, innate robot vision, awareness and mind vision.
-        boolean torchActive = ch.buff(Light.class) != null
-                || ch == SpacebaseRun.hero && com.wafitz.pixelspacebase.items.armor.HoverPod.torchActive(SpacebaseRun.hero);
+        // Only torchlight reveals corridors here.
+        boolean torchActive = ch == SpacebaseRun.hero ? SpacebaseRun.heroTorchActive() : ch.buff(Light.class) != null;
         if (torchActive && ch.buff(Blindness.class) == null
                 && ch.buff(Camoflaged.class) == null && ch.buff(TimeFolder.timeStasis.class) == null && ch.isAlive()) {
             ShadowCaster.castShadow(ch.pos % width, ch.pos / width, sight, Light.DISTANCE);

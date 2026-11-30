@@ -86,7 +86,7 @@ These changes are implemented in the v1.0.5 baseline but explicitly still awaite
 - [ ] Confirm Command decontamination stations appear near the entrance on new and restored decks. Rinsing takes one turn, clears acid/fire and leaves water on ordinary floors; Medigel extinguishing uses one charge without healing.
 - [ ] Confirm Repair Blaster door warnings cover doors along the beam path. Cancel must spend no charge or turn; Fire anyway must remain available.
 - [ ] Confirm the life bar shows current HP only, and level-5 queen eggs/xenomorph spawns stay on walkable ground outside the sealed rescue chamber.
-- [ ] DM3000 should have a torch built in that automatically activates on a dark level, including the Y rescue level. It should just be automatic.
+- [ ] Confirm DM3000’s built-in torch in game on a dark station deck and after entering and reloading the Y rescue maze. The maze now uses the existing automatic station light at normal torch range, without batteries. The visibility regression and full 148-test suite passed, and the debug APK built.
 - [ ] Add another quickslot.
 - [ ] Add buttons for special actions - e.g. jetpack, suit special, extinguish, consume food/battery, equipped items. Add these to the right side of the screen.
 
