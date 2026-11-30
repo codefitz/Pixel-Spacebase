@@ -10,7 +10,9 @@ Status: Stages 1–5 implemented. The 30 November 2026 Android 37 acceptance pas
 - **Dark maze.** Confirmed the unlit 3×3 display and exit bearing, a single east step with movement feedback, and the Hunter 3D overlay with serialized scan data. An unequipped torch lit from the quickslot, consumed its last charge, restored darkness when switched off, and refused to relight when empty. Cold-loaded a position beside the exit and stepped onto it without a torch to return to deck 6.
 - **Pixel Dungeon.** A prepared departure loaded the sewer with Commander shown as the Warrior. The visit artwork survived a cold reload. Y's downstairs dialogue returned the hero to deck 6 and restored station rendering.
 
-Still open are legacy journey migration and natural later-rescue selection, broader planet purchase edge cases, workshop stock transfer from a natural departure, full boss playthroughs and normal revisits on each supported deck, torch routing and expiry, Hunter unequip and re-equip, and the other three Pixel Dungeon hero appearances, combat, loot and reported inventory icons. Special visits used prepared departure saves, so the pass did not measure their random frequencies. All fixtures ran on a read-only emulator.
+A follow-up Android 37 pass on the current debug build loaded staged visits for Commander, Captain, DM-3000 and Shapeshifter and confirmed their four hero appearances. The Commander backpack and its tabs showed distinct Utility Kit, Ordnance Kit, Plasmid Kit and Blaster Holster icons. The sampled inventory showed no blank icons.
+
+Still open are legacy journey migration and natural later-rescue selection, broader planet purchase edge cases, workshop stock transfer from a natural departure, full boss playthroughs and normal revisits on each supported deck, torch routing and expiry, Hunter unequip and re-equip, and broader Pixel Dungeon combat and loot checks and identification of the original blank icons. Special visits used prepared departure saves, so the pass did not measure their random frequencies. All fixtures ran on a read-only emulator.
 
 ## Agreed behaviour
 
