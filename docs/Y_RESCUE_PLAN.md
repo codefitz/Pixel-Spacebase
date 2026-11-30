@@ -1,6 +1,16 @@
 # Y rescue expansion
 
-Status: Stages 1–5 implemented; compilation and asset packaging passed. In-game acceptance checks remain pending.
+Status: Stages 1–5 implemented. The 30 November 2026 Android 37 acceptance pass covered the main journey paths with controlled saves. Broader acceptance remains open.
+
+## Android 37 acceptance pass
+
+- **First rescue and reload.** Jumped through a test chasm on deck 6 into deck 5's sealed chamber. Y was absent after 19 waits, appeared on wait 20 and reappeared after a cold reload of that checkpoint. Two departures from the first-rescue checkpoint chose ordinary decks 11 and 24. Cold-loaded the deck 11 visit with the hero placed beside Y, accepted the return, and verified arrival at deck 6's entrance with the departure count still 1 and the journey cleared.
+- **Alien planet, purchase and transfers.** Resumed a saved planet departure, bought one utility battery for 80 parts, cold-loaded the visit and returned through Y. Saved stock lost exactly one battery, and the hero returned with the battery and 420 of the original 500 parts. A separate fixture carried one cat to the planet with 3 HP and its rummage history. After petting it to resume following, Y returned it to deck 6 as a single waiting cat. Three batteries seeded in the workshop transfer buffer arrived in the origin storage chest once, and the buffer cleared.
+- **Boss detour.** The deck 10 detour landed in the opening Sleeper arena and started the encounter. Used controlled positions to reach the second phase and verify the victory dialogue and campaign save marked `WON`. A separate lethal-hit fixture in a temporary build with debug invulnerability disabled returned the hero to deck 6 at 5 of 20 HP. The campaign arena was restored to its saved `START` baseline with the boss alive. The boss was weakened in the debug victory fixture.
+- **Dark maze.** Confirmed the unlit 3×3 display and exit bearing, a single east step with movement feedback, and the Hunter 3D overlay with serialized scan data. An unequipped torch lit from the quickslot, consumed its last charge, restored darkness when switched off, and refused to relight when empty. Cold-loaded a position beside the exit and stepped onto it without a torch to return to deck 6.
+- **Pixel Dungeon.** A prepared departure loaded the sewer with Commander shown as the Warrior. The visit artwork survived a cold reload. Y's downstairs dialogue returned the hero to deck 6 and restored station rendering.
+
+Still open are legacy journey migration and natural later-rescue selection, broader planet purchase edge cases, workshop stock transfer from a natural departure, full boss playthroughs and normal revisits on each supported deck, torch routing and expiry, Hunter unequip and re-equip, and the other three Pixel Dungeon hero appearances, combat, loot and reported inventory icons. Special visits used prepared departure saves, so the pass did not measure their random frequencies. All fixtures ran on a read-only emulator.
 
 ## Agreed behaviour
 

@@ -69,7 +69,8 @@ The unchanged item sheet is **8 columns**, with 16×16 frames. `PixelDungeonSkin
 | Plasmids | Corresponding original potion colors (56–67) |
 | Grenades / mine devices | Original bomb (124) / weight (123) |
 | Food | Original ration, pasty, meat, steak and carpaccio |
-| Bags / blaster holster | Pouch (83) / wand holster (111) |
+| Air tank / ordnance kit / plasmid kit / utility kit / sealed storage | Their Spacebase icons |
+| Blaster holster | Wand holster (111) |
 | Spacebase-only item without a counterpart | Original unknown item icon (127) |
 
 The exact weapon and category tables are in `PixelDungeonSkins.java`. Native effect glows and Spacebase combat effects remain available. Trap/mine markers use original terrain art while preserving their actual effects.

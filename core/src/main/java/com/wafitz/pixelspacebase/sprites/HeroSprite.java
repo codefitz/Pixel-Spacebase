@@ -219,7 +219,7 @@ public class HeroSprite extends CharSprite {
         loaderSuitForm = false;
         resetSuitScale();
 
-        texture(PixelDungeonSkins.itemSheet());
+        texture(PixelDungeonSkins.itemSheet(itemImage));
         TextureFilm film = new TextureFilm(texture, ItemSprite.SIZE, ItemSprite.SIZE);
 
         idle = new Animation(1, true);
