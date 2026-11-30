@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 
 /** Checks the compiled callback target without constructing an Android/OpenGL dialogue. */
 public class YRescueReturnCallbackTest {
-    @Test public void returnCallbackRequestsSavedTravelWithoutDestroyingTheClosedWindow() throws Exception {
+    @Test public void returnCallbackRequestsCheckpointedTravelWithoutDestroyingY() throws Exception {
         String owner = "com/wafitz/pixelspacebase/actors/mobs/npcs/YRescuer";
         InputStream resource = getClass().getClassLoader().getResourceAsStream(owner + "$1.class");
         assertNotNull(resource);
@@ -40,9 +40,7 @@ public class YRescueReturnCallbackTest {
                 if (tags[i] != 10) continue;
                 String method = text[first[second[i]]];
                 String receiver = text[first[first[i]]];
-                if ("destroy".equals(method)) {
-                    assertEquals("Callback must not destroy its Window a second time", owner, receiver);
-                }
+                assertNotEquals("Return must retain Y until travel is committed", "destroy", method);
                 if ("requestReturn".equals(method)) {
                     assertEquals("Return must use the saved rescue journey",
                             "com/wafitz/pixelspacebase/actors/buffs/YRescueJourney", receiver);

@@ -52,7 +52,7 @@ The aim is to convert Pixel Dungeon into a fully fledged Spacebase Exploration/E
 
 ### Changes planned:
 
-The active v1.0.6 backlog is tracked in [`PLAN.md`](PLAN.md). The previous working plan is preserved in the [v1.0.5 archive](docs/PLAN_v1.0.5_ARCHIVE.md), with earlier work in the [v1.0.4 archive](docs/PLAN_v1.0.4_ARCHIVE.md). Current work is sorted into:
+The [v1.0.6 release record](docs/PLAN_v1.0.6_ARCHIVE.md) tracks release preparation for Android version 1.0.6 (10006). Open work continues in the [v1.0.7 plan](PLAN.md). Earlier plans are preserved in the [v1.0.5 archive](docs/PLAN_v1.0.5_ARCHIVE.md) and [v1.0.4 archive](docs/PLAN_v1.0.4_ARCHIVE.md). Current work is sorted into:
 
 * Release Stability and Bug Fixes - release shrinking and reported gameplay issues, addressed first.
 * Equipment and Companions - Hoverpod interactions and cat behaviour.
