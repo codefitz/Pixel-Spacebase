@@ -41,6 +41,7 @@ import com.wafitz.pixelspacebase.items.Clone;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.modules.Module;
@@ -312,6 +313,13 @@ public class SpacebaseRun {
         for (Heap heap : generated.heaps.values()) {
             if (generated.isDoorlessRoomCell(heap.pos)) continue;
             switch (heap.type) {
+                case WORKSHOP_UPGRADE:
+                    if (depth >= WorkshopCatalog.HUNTER_SUIT_DECK
+                            && !isChallenged(Challenges.NO_ARMOR)) {
+                        Statistics.firstHunterSuitDeck = depth;
+                        return;
+                    }
+                    break;
                 case HEAP:
                 case CHEST:
                 case TO_MAKE:

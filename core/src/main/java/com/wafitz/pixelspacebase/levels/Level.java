@@ -1137,16 +1137,17 @@ public abstract class Level implements Bundlable {
         water[cell] = (flags & Terrain.LIQUID) != 0;
     }
 
-    public Heap drop(Item item, int cell) {
-
-        //This messy if statement deals will items which should not drop in challenges primarily.
-        if ((SpacebaseRun.isChallenged(Challenges.NO_FOOD) && (item instanceof Food || item instanceof AlienEgg.Device)) ||
+    public static boolean blocksItem(Item item) {
+        return (SpacebaseRun.isChallenged(Challenges.NO_FOOD) && (item instanceof Food || item instanceof AlienEgg.Device)) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_ARMOR) && item instanceof Armor) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_HEALING) && item instanceof HealingPlasmid) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_HERBALISM) && (item instanceof Mine.Device || item instanceof MedigelDroplet || item instanceof OrdnanceKit)) ||
                 (SpacebaseRun.isChallenged(Challenges.NO_UPGRADES) && ((item instanceof Upgrade && !(item instanceof UpgradePatch || item instanceof EnhancementUpgrade)) || item instanceof UtilityKit)) ||
-                item == null) {
+                item == null;
+    }
 
+    public Heap drop(Item item, int cell) {
+        if (blocksItem(item)) {
             //create a dummy heap, give it a dummy sprite, don't add it to the game, and return it.
             //effectively nullifies whatever the logic calling this wants to do, including dropping items.
             Heap heap = new Heap();

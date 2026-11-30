@@ -21,58 +21,16 @@
 package com.wafitz.pixelspacebase.levels.painters;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
-import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
-import com.wafitz.pixelspacebase.items.Bomb;
-import com.wafitz.pixelspacebase.items.Clone;
-import com.wafitz.pixelspacebase.items.DroneController;
 import com.wafitz.pixelspacebase.items.EnhancementChip;
-import com.wafitz.pixelspacebase.items.plasmids.HealingPlasmid;
-import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
-import com.wafitz.pixelspacebase.items.PortableRender;
 import com.wafitz.pixelspacebase.items.Torch;
-import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.TorchBattery;
-import com.wafitz.pixelspacebase.items.WeaponTuner;
-import com.wafitz.pixelspacebase.items.armor.Armor;
-import com.wafitz.pixelspacebase.items.armor.HoverPod;
-import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
-import com.wafitz.pixelspacebase.items.armor.Loader;
-import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
-import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
-import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
-import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
-import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
-import com.wafitz.pixelspacebase.items.blasters.Blaster;
-import com.wafitz.pixelspacebase.items.blasters.FreezeThrower;
-import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
-import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
-import com.wafitz.pixelspacebase.items.containers.UtilityKit;
-import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
-import com.wafitz.pixelspacebase.items.upgrades.RepairUpgrade;
-import com.wafitz.pixelspacebase.items.upgrades.DiagnosticScanUpgrade;
-import com.wafitz.pixelspacebase.items.upgrades.MappingUpgrade;
-import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
-import com.wafitz.pixelspacebase.items.weapon.melee.DualBlade;
-import com.wafitz.pixelspacebase.items.weapon.melee.RaiderBlade;
-import com.wafitz.pixelspacebase.items.weapon.melee.HoloAxe;
-import com.wafitz.pixelspacebase.items.weapon.melee.LazerSword;
-import com.wafitz.pixelspacebase.items.weapon.melee.MCPickAxe;
-import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
-import com.wafitz.pixelspacebase.items.weapon.melee.PhaseCutter;
-import com.wafitz.pixelspacebase.items.weapon.melee.Wrench;
-import com.wafitz.pixelspacebase.items.weapon.missiles.CurareDart;
-import com.wafitz.pixelspacebase.items.weapon.missiles.HunterJavelin;
-import com.wafitz.pixelspacebase.items.weapon.missiles.IncendiaryDart;
-import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
-import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
-import com.wafitz.pixelspacebase.items.weapon.missiles.Shuriken;
 import com.wafitz.pixelspacebase.levels.LastWorkshopLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Room;
@@ -86,7 +44,6 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedList;
 
 public class Workshop extends Painter {
@@ -95,11 +52,7 @@ public class Workshop extends Painter {
     private static final int TEMPLATE_HEIGHT = 7;
     private static final String STORED_ITEMS = "quantumChestItems";
 
-    private static ArrayList<Item> itemsToSpawn;
-    private static ArrayList<Item> carriedStock;
     private static ArrayList<Item> storedItems;
-    private static int stockArea = -1;
-    private static int stockDepth = -1;
 
     public static void resetStorage() {
         storedItems = new ArrayList<>();
@@ -107,18 +60,9 @@ public class Workshop extends Painter {
 
     public static void storeInBundle(Bundle bundle) {
         bundle.put(STORED_ITEMS, storedItems == null ? new ArrayList<Item>() : storedItems);
-        bundle.put("carriedWorkshopStock", carriedStock == null ? new ArrayList<Item>() : carriedStock);
-        bundle.put("carriedWorkshopStockArea", stockArea);
     }
 
     public static void restoreFromBundle(Bundle bundle) {
-        carriedStock = new ArrayList<>();
-        if (bundle.contains("carriedWorkshopStock")) for (Bundlable item : bundle.getCollection("carriedWorkshopStock")) {
-            if (item instanceof Item) carriedStock.add((Item) item);
-        }
-        stockArea = bundle.contains("carriedWorkshopStockArea") ? bundle.getInt("carriedWorkshopStockArea") : -1;
-        stockDepth = -1; // Rebuild stock when entering a newly generated workshop after reload.
-        itemsToSpawn = null;
         storedItems = new ArrayList<>();
         if (bundle.contains(STORED_ITEMS)) {
             for (Bundlable item : bundle.getCollection(STORED_ITEMS)) {
@@ -139,23 +83,19 @@ public class Workshop extends Painter {
             carveAccessPath(level, room, workshop, door);
         }
 
-        itemsToSpawn = stockForCurrentDepth();
-
         int makerPos = makerBotPosition(level, workshop);
         int[] storageCells = storageCells(level, workshop);
         int upgradePos = upgradeBenchPosition(level, workshop);
         ArrayList<Integer> itemCells = itemCells(level, workshop, makerPos, upgradePos, storageCells);
-        trimStockToFit(itemCells.size());
         int pos = itemStartIndex(level, itemCells, room.entrance());
-        for (Item item : itemsToSpawn) {
-
-            int cell = itemCells.get(pos % itemCells.size());
-
-            level.drop(item, cell).type = Heap.Type.TO_MAKE;
-
-            pos++;
+        Item[] supplies = {
+                new SynthesizedFood(),
+                new TorchBattery().quantity(SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? 2 : 1),
+                Random.Int(12) == 0 ? new EnhancementChip() : new Torch()
+        };
+        for (Item item : supplies) {
+            level.drop(item, itemCells.get(pos++ % itemCells.size()));
         }
-        carriedStock.clear();
 
         placeStorageChests(level, storageCells);
         placeUpgradeBench(level, upgradePos);
@@ -172,7 +112,6 @@ public class Workshop extends Painter {
             return;
         }
 
-        prepareCarriedStock(SpacebaseRun.depth);
         if (storedItems == null) {
             storedItems = new ArrayList<>();
         } else {
@@ -187,19 +126,7 @@ public class Workshop extends Painter {
                 continue;
             }
 
-            if (heap.type == Heap.Type.TO_MAKE) {
-                for (Item item : heap.items.toArray(new Item[0])) {
-                    if (carriesToNextWorkshop(item)) {
-                        carriedStock.add(item);
-                        heap.items.remove(item);
-                    }
-                }
-                if (heap.isEmpty()) {
-                    heap.destroy();
-                } else if (heap.sprite != null) {
-                    heap.sprite.view(heap.image(), heap.glowing());
-                }
-            } else if (heap.type == Heap.Type.WORKSHOP_STORAGE) {
+            if (heap.type == Heap.Type.WORKSHOP_STORAGE) {
                 storedItems.addAll(heap.items);
                 heap.items.clear();
                 if (heap.sprite != null) {
@@ -363,299 +290,11 @@ public class Workshop extends Painter {
         return tile == Terrain.EMPTY_SP || tile == Terrain.WATER;
     }
 
-    private static ArrayList<Item> stockForCurrentDepth() {
-        if (stockDepth != SpacebaseRun.depth) {
-            prepareCarriedStock(SpacebaseRun.depth);
-            generateItems();
-            itemsToSpawn.addAll(0, carriedStock);
-            stockDepth = SpacebaseRun.depth;
-        }
-        return itemsToSpawn;
-    }
-
-    private static void prepareCarriedStock(int depth) {
-        int area = areaForDepth(depth);
-        if (carriedStock == null || stockArea != area || areaStart(depth) && stockDepth != depth) {
-            carriedStock = new ArrayList<>();
-            stockArea = area;
-        }
-    }
-
     static ArrayList<Item> storageForCurrentDepth() {
         if (storedItems == null) {
             storedItems = new ArrayList<>();
         }
         return storedItems;
-    }
-
-    private static int areaForDepth(int depth) {
-        return Math.max(0, (depth - 1) / 5);
-    }
-
-    private static boolean areaStart(int depth) {
-        return depth == 1 || depth == 6 || depth == 11 || depth == 16 || depth == 21;
-    }
-
-    private static boolean carriesToNextWorkshop(Item item) {
-        return item instanceof OrdnanceKit
-                || item instanceof UtilityKit
-                || item instanceof PlasmidKit
-                || item instanceof BlasterHolster
-                || item instanceof TimeFolder.TimeBattery;
-    }
-
-    private static void generateItems() {
-
-        itemsToSpawn = new ArrayList<>();
-        int makerTier = makerBotTier();
-
-        if (makerTier >= 1) {
-            addZoneGear();
-        }
-
-        itemsToSpawn.add(new PortableRender());
-        ensureSpaceSuitStock();
-
-        ensureBackpackExtensionStock(SpacebaseRun.hero.belongings);
-
-        itemsToSpawn.add(new HealingPlasmid());
-
-        itemsToSpawn.add(new DiagnosticScanUpgrade());
-
-        itemsToSpawn.add(new SynthesizedFood());
-        itemsToSpawn.add(new SynthesizedFood());
-        itemsToSpawn.add(new Torch());
-        itemsToSpawn.add(new TorchBattery().quantity(
-                SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? 2 : 1));
-
-        if (makerTier >= 1) {
-            itemsToSpawn.add(new RepairUpgrade());
-            itemsToSpawn.add(new MappingUpgrade());
-            itemsToSpawn.add(Generator.random(Generator.Category.PLASMID));
-        }
-
-        if (makerTier >= 2) {
-            if (SpacebaseRun.hero.heroClass == HeroClass.DM3000 && !hasOwnedModule(Powercell.class)) {
-                itemsToSpawn.add(new Powercell());
-            }
-            if (!hasOwnedModule(HunterItemScanner.class)) {
-                itemsToSpawn.add(new HunterItemScanner().identify());
-            }
-            if (!hasOwnedModule(HunterTrapScanner.class)) {
-                itemsToSpawn.add(new HunterTrapScanner().identify());
-            }
-            itemsToSpawn.add(new Bomb().random());
-            switch (Random.Int(5)) {
-                case 1:
-                    itemsToSpawn.add(new Bomb());
-                    break;
-                case 2:
-                    itemsToSpawn.add(new Bomb().random());
-                    break;
-                case 3:
-                case 4:
-                    itemsToSpawn.add(new DroneController());
-                    break;
-            }
-            itemsToSpawn.add(Random.Int(2) == 0 ? new Clone() : new WeaponTuner());
-        }
-
-        if (makerTier >= 3) {
-            itemsToSpawn.add(Generator.random(Generator.Category.UPGRADE));
-            itemsToSpawn.add(Generator.random(Generator.Category.PLASMID));
-            itemsToSpawn.add(rareWorkshopItem(false));
-        }
-
-        TimeFolder hourglass = SpacebaseRun.hero.belongings.getItem(TimeFolder.class);
-        if (hourglass != null) {
-            int containers = 0;
-            //creates the given float percent of the remaining containers to be dropped.
-            //this way players who get the hourglass late can still max it, usually.
-            switch (SpacebaseRun.depth) {
-                case 6:
-                    containers = (int) Math.ceil((5 - hourglass.TimeBatteries) * 0.20f);
-                    break;
-                case 11:
-                    containers = (int) Math.ceil((5 - hourglass.TimeBatteries) * 0.25f);
-                    break;
-                case 16:
-                    containers = (int) Math.ceil((5 - hourglass.TimeBatteries) * 0.50f);
-                    break;
-                case 21:
-                    containers = (int) Math.ceil((5 - hourglass.TimeBatteries) * 0.80f);
-                    break;
-            }
-
-            for (int i = 1; i <= containers; i++) {
-                itemsToSpawn.add(new TimeFolder.TimeBattery());
-                hourglass.TimeBatteries++;
-            }
-        }
-
-        if (makerTier >= 4) {
-            itemsToSpawn.add(new Clone());
-            itemsToSpawn.add(new WeaponTuner());
-            itemsToSpawn.add(rareWorkshopItem(false));
-            itemsToSpawn.add(new TorchBattery().quantity(2));
-            if (SpacebaseRun.depth == 22) {
-                // Guarantee one Freeze Blaster for a dependable route across Command plasma.
-                itemsToSpawn.add(new FreezeThrower());
-            }
-        } else if (rareSurpriseChance(makerTier)) {
-            itemsToSpawn.add(rareWorkshopItem(true));
-        }
-
-        Collections.shuffle(itemsToSpawn);
-    }
-
-    private static int makerBotTier() {
-        return Math.min(4, areaForDepth(SpacebaseRun.depth));
-    }
-
-    private static int zoneItemLevel() {
-        return Math.max(0, areaForDepth(SpacebaseRun.depth) - 1);
-    }
-
-    private static void addZoneGear() {
-        switch (areaForDepth(SpacebaseRun.depth)) {
-            case 1:
-                itemsToSpawn.add(scaleZoneItem(Random.Int(2) == 0 ? new Wrench().identify() : new MCPickAxe().identify()));
-                itemsToSpawn.add(Random.Int(2) == 0 ?
-                        new IncendiaryDart().quantity(Random.NormalIntRange(2, 4)) :
-                        new CurareDart().quantity(Random.NormalIntRange(1, 3)));
-                break;
-            case 2:
-                itemsToSpawn.add(scaleZoneItem(Random.Int(2) == 0 ? new LazerSword().identify() : new PhaseCutter().identify()));
-                itemsToSpawn.add(Random.Int(2) == 0 ?
-                        new CurareDart().quantity(Random.NormalIntRange(2, 5)) :
-                        new Shuriken().quantity(Random.NormalIntRange(3, 6)));
-                break;
-            case 3:
-                itemsToSpawn.add(scaleZoneItem(Random.Int(2) == 0 ? new RaiderBlade().identify() : new HoloAxe().identify()));
-                itemsToSpawn.add(Random.Int(2) == 0 ?
-                        new Shuriken().quantity(Random.NormalIntRange(4, 7)) :
-                        new HunterJavelin().quantity(Random.NormalIntRange(3, 6)));
-                itemsToSpawn.add(scaleZoneItem(new HoverPod().identify()));
-                break;
-            default:
-                itemsToSpawn.add(scaleZoneItem(Random.Int(2) == 0 ? new DualBlade().identify() : new BrightHammer().identify()));
-                itemsToSpawn.add(Random.Int(2) == 0 ?
-                        new HunterJavelin().quantity(Random.NormalIntRange(4, 7)) :
-                        new Nanobots().quantity(Random.NormalIntRange(4, 7)));
-                itemsToSpawn.add(scaleZoneItem(new Loader().identify()));
-                break;
-        }
-    }
-
-    private static boolean rareSurpriseChance(int makerTier) {
-        switch (makerTier) {
-            case 0:
-                return Random.Int(12) == 0;
-            case 1:
-                return Random.Int(8) == 0;
-            case 2:
-                return Random.Int(6) == 0;
-            default:
-                return false;
-        }
-    }
-
-    private static Item rareWorkshopItem(boolean highStrength) {
-        Item rare;
-        switch (Random.Int(10)) {
-            case 0:
-                rare = Generator.random(Generator.Category.BLASTER);
-                break;
-            case 1:
-                rare = Generator.random(Generator.Category.MODULE);
-                break;
-            case 2:
-                rare = Generator.random(Generator.Category.EQUIPPABLE_MODULE).identify();
-                break;
-            default:
-                rare = new EnhancementChip();
-        }
-        rare.malfunctioning = rare.malfunctioningKnown = false;
-        return highStrength ? scaleZoneItem(rare, zoneItemLevel() + 1) : scaleZoneItem(rare);
-    }
-
-    private static Item scaleZoneItem(Item item) {
-        return scaleZoneItem(item, zoneItemLevel());
-    }
-
-    private static Item scaleZoneItem(Item item, int level) {
-        if (level > 0 && scalesWithZone(item)) {
-            item.level(Math.max(item.level(), level));
-        }
-        item.malfunctioning = item.malfunctioningKnown = false;
-        return item;
-    }
-
-    private static boolean scalesWithZone(Item item) {
-        return item instanceof Armor
-                || item instanceof Blaster
-                || item instanceof MeleeWeapon
-                || item instanceof MissileWeapon
-                || item instanceof EquippableModule;
-    }
-
-    private static void ensureSpaceSuitStock() {
-        for (Item item : itemsToSpawn) {
-            if (item instanceof SpaceSuit || item instanceof HunterSpaceSuit) {
-                return;
-            }
-        }
-
-        if (SpacebaseRun.depth >= 11) {
-            itemsToSpawn.add(new HunterSpaceSuit().identify());
-        } else {
-            itemsToSpawn.add(new SpaceSuit().identify());
-        }
-    }
-
-    private static void ensureBackpackExtensionStock(Belongings belongings) {
-        if (hasPendingBackpackExtension()) {
-            return;
-        }
-
-        if (!hasBackpackExtension(belongings, OrdnanceKit.class)) {
-            SpacebaseRun.limitedDrops.ordnanceKit.drop();
-            itemsToSpawn.add(new OrdnanceKit());
-        } else if (!hasBackpackExtension(belongings, UtilityKit.class)) {
-            SpacebaseRun.limitedDrops.utilityKit.drop();
-            itemsToSpawn.add(new UtilityKit());
-        } else if (!hasBackpackExtension(belongings, PlasmidKit.class)) {
-            SpacebaseRun.limitedDrops.plasmidKit.drop();
-            itemsToSpawn.add(new PlasmidKit());
-        } else if (!hasBackpackExtension(belongings, BlasterHolster.class)) {
-            SpacebaseRun.limitedDrops.blasterHolster.drop();
-            itemsToSpawn.add(new BlasterHolster());
-        }
-    }
-
-    private static boolean hasPendingBackpackExtension() {
-        if (carriedStock == null) {
-            return false;
-        }
-
-        for (Item item : carriedStock) {
-            if (isBackpackExtension(item)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static boolean isBackpackExtension(Item item) {
-        return item instanceof OrdnanceKit
-                || item instanceof UtilityKit
-                || item instanceof PlasmidKit
-                || item instanceof BlasterHolster;
-    }
-
-    private static boolean hasBackpackExtension(Belongings belongings, Class<? extends Item> type) {
-        return belongings.getItem(type) != null;
     }
 
     public static boolean canHostFixedLayout(Room room) {
@@ -777,43 +416,6 @@ public class Workshop extends Painter {
         } else {
             heap.type = Heap.Type.WORKSHOP_UPGRADE;
         }
-    }
-
-    private static void trimStockToFit(int maxItems) {
-        while (itemsToSpawn.size() > maxItems) {
-            int index = lastNonEssentialStockIndex();
-            if (index == -1) {
-                index = itemsToSpawn.size() - 1;
-            }
-            itemsToSpawn.remove(index);
-        }
-    }
-
-    private static int lastNonEssentialStockIndex() {
-        for (int i = itemsToSpawn.size() - 1; i >= 0; i--) {
-            if (!isEssentialStock(itemsToSpawn.get(i))) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static boolean isEssentialStock(Item item) {
-        return isBackpackExtension(item)
-                || item instanceof Powercell
-                || item instanceof SpaceSuit
-                || item instanceof HunterSpaceSuit
-                || item instanceof HunterItemScanner
-                || item instanceof HunterTrapScanner
-                || item instanceof FreezeThrower;
-    }
-
-    private static boolean hasOwnedModule(Class<? extends Item> moduleClass) {
-        if (SpacebaseRun.hero == null) return false;
-        for (Item item : SpacebaseRun.hero.belongings) {
-            if (moduleClass.isInstance(item)) return true;
-        }
-        return false;
     }
 
     private static boolean contains(int[] cells, int cell) {
