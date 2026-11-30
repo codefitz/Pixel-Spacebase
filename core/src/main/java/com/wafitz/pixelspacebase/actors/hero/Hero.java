@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.actors.hero;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.Bones;
+import com.wafitz.pixelspacebase.BuildConfig;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.GamesInProgress;
 import com.wafitz.pixelspacebase.Statistics;
@@ -150,7 +151,6 @@ public class Hero extends Char {
     public static final int MAX_LEVEL = 30;
 
     private static final int STARTING_STR = 10;
-    private static final boolean DEV_TEST_INVULNERABLE = false;
 
     private static final float TIME_TO_REST = 1f;
     private static final float TIME_TO_SEARCH = 2f;
@@ -1207,6 +1207,11 @@ public class Hero extends Char {
             return;
         }
 
+        if (BuildConfig.DEBUG) {
+            HP = HT;
+            return;
+        }
+
         // Command plasma cuts through ordinary armor; Loader plating is the exception.
         if (src instanceof Plasma) {
             if (belongings.armor instanceof Loader) return;
@@ -1686,6 +1691,11 @@ public class Hero extends Char {
     public void die(Object cause) {
 
         curAction = null;
+        if (BuildConfig.DEBUG) {
+            HP = HT;
+            return;
+        }
+
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
                 com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
         if (journey != null && journey.rescueLethalDefeat()) return;

@@ -76,6 +76,12 @@ public class PortableMaker extends EquippableModule {
     private static final String DEPTH = "depth";
     private static final String POS = "pos";
 
+    public static PortableMaker fullyCharged() {
+        PortableMaker tunneler = new PortableMaker();
+        tunneler.charge = tunneler.chargeCap;
+        return tunneler;
+    }
+
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);

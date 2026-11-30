@@ -10,6 +10,14 @@ import java.lang.reflect.Field;
 import static org.junit.Assert.*;
 
 public class PortableMakerTest {
+    @Test public void starterTunnelerIsFullyChargedWithNoSavedMarker() {
+        PortableMaker maker = PortableMaker.fullyCharged();
+        assertTrue(maker.charge > 0);
+        assertEquals(maker.chargeCap, maker.charge);
+        assertEquals(-1, maker.returnDepth);
+        assertEquals(0, new PortableMaker().charge);
+    }
+
     @Test public void unsetClearsMarkerWithoutChargeOrEquipmentAndKeepsTunnelAvailable() throws Exception {
         TestMaker maker = allocate(TestMaker.class);
         TestHero hero = allocate(TestHero.class);
