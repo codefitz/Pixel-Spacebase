@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
@@ -43,6 +44,7 @@ import com.wafitz.pixelspacebase.items.DroneController;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.MedigelContainer;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
@@ -72,6 +74,7 @@ import com.wafitz.pixelspacebase.ui.HunterSensorMarkers;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.ui.LootIndicator;
 import com.wafitz.pixelspacebase.ui.QuickSlotButton;
+import com.wafitz.pixelspacebase.ui.RedButton;
 import com.wafitz.pixelspacebase.ui.ResumeIndicator;
 import com.wafitz.pixelspacebase.ui.StatusPane;
 import com.wafitz.pixelspacebase.ui.SpacebaseBackdrop;
@@ -155,6 +158,7 @@ public class GameScene extends PixelScene {
     private LootIndicator loot;
     private ActionIndicator action;
     private ResumeIndicator resume;
+    private RedButton emergencyMedigel;
 
     @Override
     public void create() {
@@ -309,16 +313,32 @@ public class GameScene extends PixelScene {
         log.camera = uiCamera;
         add(log);
 
-        layoutTags();
+        emergencyMedigel = new RedButton("", 8) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                MedigelContainer gel = hero.belongings.getItem(MedigelContainer.class);
+                String action = gel == null ? null : gel.emergencyAction(hero);
+                if (action != null && hero.ready && hero.isAlive() && hero.paralysed == 0) {
+                    GameScene.ready();
+                    gel.execute(hero, action);
+                }
+            }
+        };
+        emergencyMedigel.setSize(54, 24);
+        emergencyMedigel.camera = uiCamera;
+        emergencyMedigel.visible = emergencyMedigel.active = false;
+        add(emergencyMedigel);
 
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-            com.wafitz.pixelspacebase.ui.MazeNavigationFeedback movement =
+            mazeMovement =
                     new com.wafitz.pixelspacebase.ui.MazeNavigationFeedback(
                             (com.wafitz.pixelspacebase.levels.DarkMazeLevel) SpacebaseRun.level,
-                            uiCamera.width / 2, toolbar.top() - 16);
-            movement.camera = uiCamera;
-            add(movement);
+                            uiCamera.width / 2, toolbar.controlsTop() - 16);
+            mazeMovement.camera = uiCamera;
+            add(mazeMovement);
         }
+        layoutTags();
 
         busy = new BusyIndicator();
         busy.camera = uiCamera;
@@ -597,9 +617,24 @@ public class GameScene extends PixelScene {
             if (tagAppearing) layoutTags();
         }
 
-        cellSelector.enable(SpacebaseRun.hero.ready);
+        Hero currentHero = SpacebaseRun.hero;
+        MedigelContainer gel = currentHero.belongings.getItem(MedigelContainer.class);
+        String emergencyAction = gel == null ? null : gel.emergencyAction(currentHero);
+        boolean showEmergency = emergencyAction != null && currentHero.isAlive();
+        if (showEmergency != emergencyMedigel.visible) {
+            emergencyMedigel.visible = showEmergency;
+            if (showEmergency) {
+                emergencyMedigel.text(Messages.get(gel, "ac_" + emergencyAction));
+            }
+            layoutTags();
+        }
+        boolean enableEmergency = showEmergency && currentHero.ready && currentHero.paralysed == 0;
+        if (emergencyMedigel.active != enableEmergency) emergencyMedigel.enable(enableEmergency);
+
+        cellSelector.enable(currentHero.ready);
     }
 
+    private com.wafitz.pixelspacebase.ui.MazeNavigationFeedback mazeMovement;
     private boolean tagAttack = false;
     private boolean tagLoot = false;
     private boolean tagAction = false;
@@ -609,15 +644,21 @@ public class GameScene extends PixelScene {
 
         if (scene == null) return;
 
+        float pos = scene.toolbar.controlsTop();
+        if (scene.mazeMovement != null) scene.mazeMovement.setTop(pos - 16);
+        scene.layoutPrompt();
+
         float tagLeft = PixelSpacebase.flipTags() ? 0 : uiCamera.width - scene.attack.width();
 
-        if (PixelSpacebase.flipTags()) {
-            scene.log.setRect(scene.attack.width(), scene.toolbar.top(), uiCamera.width - scene.attack.width(), 0);
-        } else {
-            scene.log.setRect(0, scene.toolbar.top(), uiCamera.width - scene.attack.width(), 0);
+        float logLeft = tagLeft == 0 ? scene.attack.width() : 0;
+        float logWidth = uiCamera.width - scene.attack.width();
+        if (scene.emergencyMedigel.visible) {
+            float right = tagLeft == 0 ? uiCamera.width : tagLeft;
+            scene.emergencyMedigel.setPos(right - scene.emergencyMedigel.width(),
+                    pos - scene.emergencyMedigel.height());
+            logWidth -= scene.emergencyMedigel.width();
         }
-
-        float pos = scene.toolbar.top();
+        scene.log.setRect(logLeft, pos, logWidth, 0);
 
         if (scene.tagAttack) {
             scene.attack.setPos(tagLeft, pos - scene.attack.height());
@@ -721,8 +762,14 @@ public class GameScene extends PixelScene {
                 }
             };
             prompt.camera = uiCamera;
-            prompt.setPos((uiCamera.width - prompt.width()) / 2, uiCamera.height - 60);
+            layoutPrompt();
             add(prompt);
+        }
+    }
+
+    private void layoutPrompt() {
+        if (prompt != null) {
+            prompt.setPos((uiCamera.width - prompt.width()) / 2, toolbar.controlsTop() - 34);
         }
     }
 

@@ -105,6 +105,20 @@ public class MedigelCleanseTest {
         assertEquals(7, hero.HP);
     }
 
+    @Test public void emergencyActionRequiresChargeAndATreatableEffect() {
+        assertNull(gel.emergencyAction(hero));
+        affect(new Acid());
+        assertEquals("CLEANSE", gel.emergencyAction(hero));
+
+        hero.heroClass = HeroClass.CAPTAIN;
+        assertNull(gel.emergencyAction(hero));
+        affect(new TestBurning());
+        assertEquals("EXTINGUISH", gel.emergencyAction(hero));
+
+        volume(0);
+        assertNull(gel.emergencyAction(hero));
+    }
+
     @Test public void dm3000MenuAndQuickslotUseCleanseEvenWithAnOldDefaultAction() {
         assertTrue(gel.actions(hero).contains("CLEANSE"));
         assertFalse(gel.actions(hero).contains("DRINK"));

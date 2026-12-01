@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.ui;
 
+import com.wafitz.pixelspacebase.QuickSlot;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.actors.Actor;
@@ -38,7 +39,7 @@ import java.util.Arrays;
 
 public class QuickSlotButton extends Button implements WndContainer.Listener {
 
-    private static QuickSlotButton[] instance = new QuickSlotButton[4];
+    private static QuickSlotButton[] instance = new QuickSlotButton[QuickSlot.SIZE];
     private int slotNum;
 
     private ItemSlot slot;
@@ -68,7 +69,7 @@ public class QuickSlotButton extends Button implements WndContainer.Listener {
     }
 
     public static void reset() {
-        instance = new QuickSlotButton[4];
+        instance = new QuickSlotButton[QuickSlot.SIZE];
 
         lastTarget = null;
     }

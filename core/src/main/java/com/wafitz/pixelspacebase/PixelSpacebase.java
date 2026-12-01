@@ -736,7 +736,7 @@ public class PixelSpacebase extends Game {
     }
 
     public static int quickSlots() {
-        return Preferences.INSTANCE.getInt(Preferences.KEY_QUICKSLOTS, 4, 0, 4);
+        return Preferences.INSTANCE.getInt(Preferences.KEY_QUICKSLOTS, 3, 0, QuickSlot.SIZE);
     }
 
     public static void flipToolbar(boolean value) {

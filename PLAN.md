@@ -39,8 +39,9 @@ Previous build and playthrough results are in the [v1.0.6 release record](docs/P
 - [ ] Confirm Command decontamination stations appear near the entrance on new and restored decks. Rinsing takes one turn, clears acid/fire and leaves water on ordinary floors; Medigel extinguishing uses one charge without healing.
 - [ ] Confirm Repair Blaster door warnings cover doors along the beam path. Cancel must spend no charge or turn; Fire anyway must remain available.
 - [ ] Confirm the life bar shows current HP only, and level-5 queen eggs/xenomorph spawns stay on walkable ground outside the sealed rescue chamber.
-- [ ] Add another quickslot.
+- [x] Add an optional fifth quickslot in v1.0.7.1. Choose it in Settings. On narrow screens it sits above the fourth slot. Android 37 debug playtesting confirmed assignment, the throw prompt and a cold reload retaining both the fifth slot setting and the assigned item. The save-compatibility test covers four- and five-slot placeholder layouts.
 - [ ] Add buttons for special actions - e.g. jetpack, suit special, extinguish, consume food/battery, equipped items. Add these to the right side of the screen.
+  - [x] Add a contextual Medigel EXTINGUISH/CLEANSE button on the right. Seven focused tests and the debug build passed. A staged DM3000 emulator run cleared acid without healing in portrait and landscape. Portrait save inspection confirmed one charge spent. Verify EXTINGUISH in ordinary play.
 
 ### Travel, Rescues and Saved Games
 

@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.ui;
 
+import com.wafitz.pixelspacebase.QuickSlot;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
@@ -37,6 +38,8 @@ import com.watabou.noosa.ui.Button;
 import com.watabou.noosa.ui.Component;
 
 public class Toolbar extends Component {
+
+    private static final int QUICKSLOT_WIDTH = 22;
 
     private Tool btnWait;
     private Tool btnSearch;
@@ -100,15 +103,11 @@ public class Toolbar extends Component {
             }
         });
 
-        btnQuick = new QuickslotTool[4];
+        btnQuick = new QuickslotTool[QuickSlot.SIZE];
 
-        add(btnQuick[3] = new QuickslotTool(64, 0, 22, 24, 3));
-
-        add(btnQuick[2] = new QuickslotTool(64, 0, 22, 24, 2));
-
-        add(btnQuick[1] = new QuickslotTool(64, 0, 22, 24, 1));
-
-        add(btnQuick[0] = new QuickslotTool(64, 0, 22, 24, 0));
+        for (int i = btnQuick.length - 1; i >= 0; i--) {
+            add(btnQuick[i] = new QuickslotTool(64, 0, QUICKSLOT_WIDTH, 24, i));
+        }
 
         add(btnInventory = new Tool(0, 0, 24, 26) {
             private PartsIndicator parts;
@@ -144,16 +143,14 @@ public class Toolbar extends Component {
     @Override
     protected void layout() {
 
-        int[] visible = new int[4];
         int slots = PixelSpacebase.quickSlots();
+        int rowSlots = wrapsQuickslot() ? slots - 1 : slots;
 
-        for (int i = 0; i <= 3; i++)
-            visible[i] = (int) ((slots > i) ? y + 2 : y + 25);
-
-        for (int i = 0; i <= 3; i++) {
-            btnQuick[i].visible = btnQuick[i].active = slots > i;
+        for (int i = 0; i < btnQuick.length; i++) {
+            btnQuick[i].visible = slots > i;
+            btnQuick[i].enable(lastEnabled && btnQuick[i].visible);
             //decides on quickslot layout, depending on available screen size.
-            if (slots == 4 && width < 150) {
+            if (rowSlots == 4 && i < rowSlots && width < 150) {
                 if (width < 139) {
                     if ((PixelSpacebase.flipToolbar() && i == 3) ||
                             (!PixelSpacebase.flipToolbar() && i == 0)) {
@@ -179,7 +176,7 @@ public class Toolbar extends Component {
                 }
             } else {
                 btnQuick[i].border(2, 2);
-                btnQuick[i].frame(64, 0, 22, 24);
+                btnQuick[i].frame(64, 0, QUICKSLOT_WIDTH, 24);
             }
 
         }
@@ -192,17 +189,13 @@ public class Toolbar extends Component {
 
                 btnInventory.setPos(right - btnInventory.width(), y);
 
-                btnQuick[0].setPos(btnInventory.left() - btnQuick[0].width(), visible[0]);
-                btnQuick[1].setPos(btnQuick[0].left() - btnQuick[1].width(), visible[1]);
-                btnQuick[2].setPos(btnQuick[1].left() - btnQuick[2].width(), visible[2]);
-                btnQuick[3].setPos(btnQuick[2].left() - btnQuick[3].width(), visible[3]);
                 break;
 
             //center = group but.. well.. centered, so all we need to do is pre-emptively set the right side further in.
             case CENTER:
                 float toolbarWidth = btnWait.width() + btnSearch.width() + btnInventory.width();
-                for (Button slot : btnQuick) {
-                    if (slot.visible) toolbarWidth += slot.width();
+                for (int i = 0; i < rowSlots; i++) {
+                    toolbarWidth += btnQuick[i].width();
                 }
                 right = (width + toolbarWidth) / 2;
 
@@ -211,12 +204,23 @@ public class Toolbar extends Component {
                 btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
                 btnInventory.setPos(btnSearch.left() - btnInventory.width(), y);
 
-                btnQuick[0].setPos(btnInventory.left() - btnQuick[0].width(), visible[0]);
-                btnQuick[1].setPos(btnQuick[0].left() - btnQuick[1].width(), visible[1]);
-                btnQuick[2].setPos(btnQuick[1].left() - btnQuick[2].width(), visible[2]);
-                btnQuick[3].setPos(btnQuick[2].left() - btnQuick[3].width(), visible[3]);
                 break;
         }
+
+        float slotRight = btnInventory.left();
+        for (int i = 0; i < rowSlots; i++) {
+            btnQuick[i].setPos(slotRight - btnQuick[i].width(), y + 2);
+            slotRight = btnQuick[i].left();
+        }
+        if (rowSlots < slots) {
+            QuickslotTool extra = btnQuick[rowSlots];
+            extra.setPos(slotRight, controlsTop());
+        }
+
+        for (int i = slots; i < btnQuick.length; i++) {
+            btnQuick[i].setPos(x, bottom());
+        }
+
         right = width;
 
         if (PixelSpacebase.flipToolbar()) {
@@ -225,16 +229,26 @@ public class Toolbar extends Component {
             btnSearch.setPos((right - btnSearch.right()), y);
             btnInventory.setPos((right - btnInventory.right()), y);
 
-            for (int i = 0; i <= 3; i++) {
-                btnQuick[i].setPos(right - btnQuick[i].right(), visible[i]);
+            for (int i = 0; i < slots; i++) {
+                btnQuick[i].setPos(right - btnQuick[i].right(), btnQuick[i].top());
             }
 
         }
 
     }
 
+    private boolean wrapsQuickslot() {
+        float fullWidth = btnWait.width() + btnSearch.width() + btnInventory.width() + QUICKSLOT_WIDTH * btnQuick.length;
+        return PixelSpacebase.quickSlots() == btnQuick.length && width < fullWidth;
+    }
+
+    public float controlsTop() {
+        return wrapsQuickslot() ? y - btnQuick[btnQuick.length - 1].height() + 2 : y;
+    }
+
     public static void updateLayout() {
         if (instance != null) instance.layout();
+        GameScene.layoutTags();
     }
 
     @Override
@@ -245,7 +259,7 @@ public class Toolbar extends Component {
             lastEnabled = (SpacebaseRun.hero.ready && SpacebaseRun.hero.isAlive());
 
             for (Gizmo tool : members) {
-                if (tool instanceof Tool) {
+                if (tool instanceof Tool && tool.visible) {
                     ((Tool) tool).enable(lastEnabled);
                 }
             }

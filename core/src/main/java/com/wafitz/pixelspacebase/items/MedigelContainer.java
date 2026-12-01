@@ -163,17 +163,24 @@ public class MedigelContainer extends KindofMisc {
         }
     }
 
+    public String emergencyAction(Hero hero) {
+        if (!hasMedigel()) return null;
+
+        boolean dm3000 = hero.heroClass == HeroClass.DM3000;
+        if (hero.buff(Burning.class) == null && (!dm3000 || hero.buff(Acid.class) == null)) {
+            return null;
+        }
+        return dm3000 ? AC_CLEANSE : AC_EXTINGUISH;
+    }
+
     /** Apply the non-healing effect; failed uses leave both gel and status effects untouched. */
     boolean cleanse(Hero hero) {
-        boolean cleanAcid = hero.heroClass == HeroClass.DM3000;
-        if (volume <= 0 || (hero.buff(Burning.class) == null
-                && (!cleanAcid || hero.buff(Acid.class) == null))) {
-            return false;
-        }
+        String action = emergencyAction(hero);
+        if (action == null) return false;
 
         volume--;
         Buff.detach(hero, Burning.class);
-        if (cleanAcid) Buff.detach(hero, Acid.class);
+        if (AC_CLEANSE.equals(action)) Buff.detach(hero, Acid.class);
         Fire fire = (Fire) SpacebaseRun.level.blobs.get(Fire.class);
         if (fire != null) fire.clear(hero.pos);
         return true;
