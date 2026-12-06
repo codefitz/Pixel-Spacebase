@@ -25,7 +25,8 @@ Use the `1.0.7-dev` debug build for invulnerable exploration with a charged Port
 - [x] Add an optional Deck 1 escape-pod airlock shortcut into the Breach Child arena, with a warning and a choice to turn back.
   - [x] Add a return door inside the arena. Retreating to Deck 1 while either angel survives melts the airlock shut for that run.
   - [ ] Playtest both dialogue choices, the return door, retreat before and after defeating the angels, and save/reload on both decks.
-- [ ] Allow the hero to upgrade and combine different weapon classes (like the sabers). The most powerful weapon is the one that persists with a strenght bonus. We can add some new suprise weapons from combining certain types. Melee > Melee, Blaster > Blaster.
+- [x] Merge different handheld melee weapons or different blasters at the Upgrade Bench. The higher-level weapon gains one upgrade level. At equal levels the higher-tier melee weapon wins, then the first selection breaks any remaining tie. The confirmation names the weapon consumed and the resulting upgrade. Brightsaber + Darksaber still yields an Eclipse Saber.
+  - [ ] Playtest mixed melee and blaster merges, cancellation, equipped weapons, holster and quickslot updates, and save/reload. Check balance when feeding low-tier weapons into a stronger weapon.
 
 ## Decisions and Features to Scope
 

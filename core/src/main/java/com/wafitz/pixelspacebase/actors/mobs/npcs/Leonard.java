@@ -26,11 +26,15 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Journal;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.SiphonDrone;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.items.quest.DroneParts;
 import com.wafitz.pixelspacebase.items.quest.ScrewDriver;
@@ -166,7 +170,7 @@ public class Leonard extends NPC {
             return Messages.get(Leonard.class, "same_item");
         }
 
-        if (item1.getClass() != item2.getClass() && !EclipseSaber.canCombine(item1, item2)) {
+        if (item1.getClass() != item2.getClass() && !canCombineWeapons(item1, item2)) {
             return Messages.get(Leonard.class, "diff_type");
         }
 
@@ -191,24 +195,47 @@ public class Leonard extends NPC {
         return null;
     }
 
+    private static boolean canCombineWeapons(Item first, Item second) {
+        return (isStandaloneMelee(first) && isStandaloneMelee(second))
+                || (first instanceof Blaster && second instanceof Blaster);
+    }
+
+    private static boolean isStandaloneMelee(Item item) {
+        return item instanceof MeleeWeapon && !(item instanceof DM3000Launcher) && !(item instanceof LoaderArm);
+    }
+
+    public static Item reforgeSurvivor(Item first, Item second) {
+        if (first.level() != second.level()) return first.level() > second.level() ? first : second;
+        if (first.getClass() != second.getClass() && isStandaloneMelee(first) && isStandaloneMelee(second)
+                && ((MeleeWeapon) second).tier > ((MeleeWeapon) first).tier) {
+            return second;
+        }
+        return first;
+    }
+
     public static void upgrade(Item item1, Item item2) {
         upgrade(item1, item2, true);
     }
 
-    public static void upgrade(Item item1, Item item2, boolean completeQuest) {
+    public static boolean upgrade(Item item1, Item item2, boolean completeQuest) {
 
-        Item first, second;
-        if (item2.level() > item1.level()) {
-            first = item2;
-            second = item1;
-        } else {
-            first = item1;
-            second = item2;
+        if (item1 == null || item2 == null) return false;
+        String error = verify(item1, item2);
+        if (error != null) {
+            GLog.w(error);
+            return false;
         }
 
-        Sample.INSTANCE.play(Assets.SND_EVOKE);
-        UpgradePatch.upgrade(SpacebaseRun.hero);
-        Item.evoke(SpacebaseRun.hero);
+        Hero hero = SpacebaseRun.hero;
+        if (!hero.isAlive()
+                || !(item1.isEquipped(hero) || hero.belongings.backpack.contains(item1))
+                || !(item2.isEquipped(hero) || hero.belongings.backpack.contains(item2))) {
+            GLog.w(Messages.get(Leonard.class, "missing_items"));
+            return false;
+        }
+
+        Item first = reforgeSurvivor(item1, item2);
+        Item second = first == item1 ? item2 : item1;
 
         if (EclipseSaber.canCombine(first, second)) {
             EclipseSaber result = EclipseSaber.combine((MeleeWeapon) first, (MeleeWeapon) second);
@@ -223,24 +250,28 @@ public class Leonard extends NPC {
             }
             Badges.validateItemLevelAquired(result);
         } else {
-            if (first.isEquipped(SpacebaseRun.hero)) {
-                ((EquipableItem) first).doUnequip(SpacebaseRun.hero, true);
+            if (first.getClass() == second.getClass() && first.isEquipped(hero)
+                    && !((EquipableItem) first).doUnequip(hero, true, false)) {
+                return false;
             }
+            if (second.isEquipped(hero) && !((EquipableItem) second).doUnequip(hero, false, false)) {
+                return false;
+            }
+            second.detachAll(hero.belongings.backpack);
             first.level(first.level() + 1); //prevents on-upgrade effects like enhance/enhancement removal
             if (first instanceof HoverPod) ((HoverPod) first).reinforce();
             Badges.validateItemLevelAquired(first);
-
-            if (second.isEquipped(SpacebaseRun.hero)) {
-                ((EquipableItem) second).doUnequip(SpacebaseRun.hero, false);
-            }
-            second.detachAll(SpacebaseRun.hero.belongings.backpack);
         }
-        SpacebaseRun.hero.spendAndNext(2f);
+        Sample.INSTANCE.play(Assets.SND_EVOKE);
+        UpgradePatch.upgrade(hero);
+        Item.evoke(hero);
+        hero.spendAndNext(2f);
 
         if (completeQuest) {
             Quest.reforged = true;
             Journal.remove(Journal.Feature.TROLL);
         }
+        return true;
     }
 
     @Override

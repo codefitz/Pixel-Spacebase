@@ -1,8 +1,12 @@
 package com.wafitz.pixelspacebase.items;
 
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
+import com.wafitz.pixelspacebase.items.blasters.EMP;
+import com.wafitz.pixelspacebase.items.blasters.LazerGun;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
+import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
 import com.wafitz.pixelspacebase.items.weapon.melee.DarkSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
 import org.junit.Test;
@@ -13,7 +17,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import static org.junit.Assert.*;
 
-public class EclipseSaberTest {
+public class WeaponReforgeTest {
     private static Field preferencesField;
     private static Object preferences;
     private static Object originalPreferences;
@@ -64,5 +68,44 @@ public class EclipseSaberTest {
     @Test public void recipeDoesNotTreatFusedWeaponAsAnotherDarkSaber() {
         assertFalse(EclipseSaber.canCombine(new EclipseSaber(), new BrightSaber()));
         assertFalse(EclipseSaber.canCombine(new BrightSaber(), new BrightSaber()));
+    }
+
+    @Test public void differentMeleeWeaponsUseLevelThenTier() {
+        Item dagger = new Dagger().identify();
+        Item saber = new BrightSaber().identify();
+        assertNull(Leonard.verify(dagger, saber));
+        assertSame(saber, Leonard.reforgeSurvivor(dagger, saber));
+        assertSame(saber, Leonard.reforgeSurvivor(saber, dagger));
+
+        dagger.level(2);
+        assertSame(dagger, Leonard.reforgeSurvivor(saber, dagger));
+        assertSame(dagger, Leonard.reforgeSurvivor(dagger, saber));
+    }
+
+    @Test public void differentBlastersUseLevelThenSelectionOrder() {
+        Item laser = new LazerGun().identify();
+        Item repairBlaster = new EMP().identify();
+        assertNull(Leonard.verify(laser, repairBlaster));
+        assertSame(laser, Leonard.reforgeSurvivor(laser, repairBlaster));
+        assertSame(repairBlaster, Leonard.reforgeSurvivor(repairBlaster, laser));
+
+        repairBlaster.level(1);
+        assertSame(repairBlaster, Leonard.reforgeSurvivor(laser, repairBlaster));
+    }
+
+    @Test public void differentWeaponsStillRequireCompatibleTypesAndWorkingIdentifiedInputs() {
+        Item dagger = new Dagger().identify();
+        Item saber = new BrightSaber();
+        assertNotNull(Leonard.verify(dagger, new LazerGun().identify()));
+        assertNotNull(Leonard.verify(dagger, new DM3000Launcher().identify()));
+        assertNotNull(Leonard.verify(dagger, dagger));
+        assertNotNull(Leonard.verify(dagger, saber));
+
+        saber.identify();
+        saber.malfunctioning = true;
+        assertNotNull(Leonard.verify(dagger, saber));
+        saber.malfunctioning = false;
+        saber.level(-1);
+        assertNotNull(Leonard.verify(dagger, saber));
     }
 }
