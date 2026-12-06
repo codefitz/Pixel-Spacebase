@@ -29,10 +29,10 @@ import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
-import com.wafitz.pixelspacebase.effects.EnergyBeam;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.upgrades.PhaseShiftUpgrade;
-import com.wafitz.pixelspacebase.mechanics.Ballistica;
+import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.CellSelector;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -44,7 +44,6 @@ import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 
 import java.util.ArrayList;
@@ -70,7 +69,6 @@ public class PortableMaker extends EquippableModule {
         chargeCap = 3 + level();
 
         defaultAction = AC_ZAP;
-        usesTargeting = true;
     }
 
     private static final String DEPTH = "depth";
@@ -124,16 +122,16 @@ public class PortableMaker extends EquippableModule {
 
         if (AC_RETURN.equals(action) && returnDepth == -1) return;
 
-        if (AC_SET.equals(action) || AC_RETURN.equals(action)) {
+        boolean markerAction = AC_SET.equals(action) || AC_RETURN.equals(action);
+        if ((markerAction || AC_ZAP.equals(action)) && SpacebaseRun.bossLevel()) {
+            if (markerAction) hero.spend(TIME_TO_USE);
+            GLog.w(Messages.get(this, "preventing"));
+            return;
+        }
 
-            if (SpacebaseRun.bossLevel()) {
-                hero.spend(PortableMaker.TIME_TO_USE);
-                GLog.w(Messages.get(this, "preventing"));
-                return;
-            }
-
-            for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
-                if (Actor.findChar(hero.pos + PathFinder.NEIGHBOURS8[i]) != null) {
+        if (markerAction) {
+            for (int offset : PathFinder.NEIGHBOURS8) {
+                if (Actor.findChar(hero.pos + offset) != null) {
                     GLog.w(Messages.get(this, "creatures"));
                     return;
                 }
@@ -142,7 +140,6 @@ public class PortableMaker extends EquippableModule {
 
         if (AC_ZAP.equals(action)) {
 
-            curUser = hero;
             int chargesToUse = SpacebaseRun.depth > 20 ? 2 : 1;
 
             if (!isEquipped(hero)) {
@@ -154,7 +151,7 @@ public class PortableMaker extends EquippableModule {
                 QuickSlotButton.cancel();
 
             } else {
-                GameScene.selectCell(zapper);
+                selectDestination(hero, chargesToUse);
             }
 
         } else if (AC_SET.equals(action)) {
@@ -179,10 +176,9 @@ public class PortableMaker extends EquippableModule {
                 return;
             }
             if (returnDepth == SpacebaseRun.depth) {
-                PhaseShiftUpgrade.appear(hero, returnPos);
-                SpacebaseRun.level.press(returnPos, hero);
-                SpacebaseRun.observe();
-                GameScene.updateFog();
+                if (returnPos != hero.pos && checkDestination(hero, returnPos)) {
+                    tunnelTo(hero, returnPos, false);
+                }
             } else {
 
                 Buff buff = SpacebaseRun.hero.buff(TimeFolder.timeFreeze.class);
@@ -201,79 +197,52 @@ public class PortableMaker extends EquippableModule {
         }
     }
 
-    private CellSelector.Listener zapper = new CellSelector.Listener() {
+    private void selectDestination(Hero hero, int chargesToUse) {
+        GameScene.selectCell(new CellSelector.Listener() {
+            @Override
+            public void onSelect(Integer target) {
+                if (target == null || target == hero.pos || !checkDestination(hero, target)) return;
 
-        @Override
-        public void onSelect(Integer target) {
-
-            if (target == null) return;
-
-            Camoflage.dispel();
-            charge -= SpacebaseRun.depth > 20 ? 2 : 1;
-            updateQuickslot();
-
-            if (Actor.findChar(target) == curUser) {
-                PhaseShiftUpgrade.teleportHero(curUser);
-                curUser.spendAndNext(1f);
-            } else {
-                final Ballistica bolt = new Ballistica(curUser.pos, target, Ballistica.MAGIC_BOLT);
-                final Char ch = Actor.findChar(bolt.collisionPos);
-
-                if (ch == curUser) {
-                    PhaseShiftUpgrade.teleportHero(curUser);
-                    curUser.spendAndNext(1f);
-                } else {
-                    Sample.INSTANCE.play(Assets.SND_ZAP);
-                    curUser.sprite.zap(bolt.collisionPos);
-                    curUser.busy();
-
-                    EnergyBeam.force(curUser.sprite.parent, bolt.sourcePos, bolt.collisionPos, new Callback() {
-                        @Override
-                        public void call() {
-                            if (ch != null) {
-
-                                int count = 10;
-                                int pos;
-                                do {
-                                    pos = SpacebaseRun.level.randomRespawnCell();
-                                    if (count-- <= 0) {
-                                        break;
-                                    }
-                                } while (pos == -1);
-
-
-                                if (pos == -1 || SpacebaseRun.bossLevel()) {
-
-                                    GLog.w(Messages.get(PhaseShiftUpgrade.class, "no_tele"));
-
-                                } else if (ch.properties().contains(Char.Property.IMMOVABLE)) {
-
-                                    GLog.w(Messages.get(PortableMaker.class, "tele_fail"));
-
-                                } else {
-
-                                    ch.pos = pos;
-                                    ch.sprite.place(ch.pos);
-                                    ch.sprite.visible = SpacebaseRun.visible[pos];
-
-                                }
-                            }
-                            curUser.spendAndNext(1f);
-                        }
-                    });
-
-                }
-
-
+                Camoflage.dispel();
+                charge -= chargesToUse;
+                updateQuickslot();
+                tunnelTo(hero, target, true);
             }
 
+            @Override
+            public String prompt() {
+                return Messages.get(PortableMaker.class, "prompt");
+            }
+        });
+    }
+
+    private boolean checkDestination(Hero hero, int target) {
+        if (target >= 0 && target < SpacebaseRun.level.length()
+                && canLandAt(target, SpacebaseRun.level.insideMap(target), hero.flying)) {
+            return true;
+        }
+        GLog.w(Messages.get(this, "tele_fail"));
+        return false;
+    }
+
+    static boolean canLandAt(int target, boolean interior, boolean flying) {
+        if (Level.solid[target] || Actor.findChar(target) != null) return false;
+        if (Level.pit[target] && !flying) return true;
+        return interior && (Level.passable[target] || Level.avoid[target]);
+    }
+
+    private void tunnelTo(Hero hero, int target, boolean spendTurn) {
+        if (Level.pit[target] && !hero.flying) {
+            if (spendTurn) hero.spend(TIME_TO_USE);
+            Chasm.heroFall(target);
+            return;
         }
 
-        @Override
-        public String prompt() {
-            return Messages.get(PortableMaker.class, "prompt");
-        }
-    };
+        PhaseShiftUpgrade.appear(hero, target, true);
+        SpacebaseRun.observe();
+        GameScene.updateFog();
+        if (spendTurn) hero.spendAndNext(TIME_TO_USE);
+    }
 
     @Override
     protected ModuleBuff passiveBuff() {

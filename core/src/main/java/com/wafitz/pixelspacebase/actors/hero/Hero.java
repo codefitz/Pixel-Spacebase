@@ -1819,9 +1819,9 @@ public class Hero extends Char {
     }
 
     @Override
-    public void move(int step) {
+    public void move(int step, boolean teleporting) {
         int previousPos = pos;
-        super.move(step);
+        super.move(step, teleporting);
 
         if (!flying) {
 

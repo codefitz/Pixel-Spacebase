@@ -432,8 +432,12 @@ public abstract class Char extends Actor {
     }
 
     public void move(int step) {
+        move(step, false);
+    }
 
-        if (SpacebaseRun.level.adjacent(step, pos) && buff(Vertigo.class) != null) {
+    public void move(int step, boolean teleporting) {
+
+        if (!teleporting && SpacebaseRun.level.adjacent(step, pos) && buff(Vertigo.class) != null) {
             sprite.interruptMotion();
             int newPos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
             if (!(Level.passable[newPos] || Level.avoid[newPos]) || Actor.findChar(newPos) != null)

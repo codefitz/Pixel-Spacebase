@@ -2,6 +2,7 @@ package com.wafitz.pixelspacebase.items.equippablemodules;
 
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.levels.Level;
 import com.watabou.utils.Bundle;
 import org.junit.Test;
 
@@ -54,6 +55,29 @@ public class PortableMakerTest {
             maker.restoreFromBundle(savedMarker(depth));
             assertEquals(-1, maker.returnDepth);
             assertNull(maker.glowing());
+        }
+    }
+
+    @Test public void tunnelAcceptsTrapAndExteriorPitButRejectsWalls() {
+        boolean[] solid = Level.solid;
+        boolean[] passable = Level.passable;
+        boolean[] avoid = Level.avoid;
+        boolean[] pit = Level.pit;
+        try {
+            Level.solid = new boolean[]{false, true, false};
+            Level.passable = new boolean[]{false, false, false};
+            Level.avoid = new boolean[]{true, false, false};
+            Level.pit = new boolean[]{false, false, true};
+
+            assertTrue(PortableMaker.canLandAt(0, true, false)); // Trap
+            assertFalse(PortableMaker.canLandAt(1, true, false)); // Wall
+            assertTrue(PortableMaker.canLandAt(2, false, false)); // Space at the map edge
+            assertFalse(PortableMaker.canLandAt(2, false, true)); // No flight past the map edge
+        } finally {
+            Level.solid = solid;
+            Level.passable = passable;
+            Level.avoid = avoid;
+            Level.pit = pit;
         }
     }
 
