@@ -5,7 +5,9 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienDoctor;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienMechanic;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienResident;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienRoboticsTechnician;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienSpecialist;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienTrader;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
@@ -99,6 +101,7 @@ public class AlienPlanetLevel extends Level {
         specialist.pos = 18 + 14 * width;
         mobs.add(specialist);
         YRescuer y = new YRescuer(); y.pos = rescueCell(); mobs.add(y);
+        addRepairServices(entrance);
     }
     @Override public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
@@ -109,6 +112,26 @@ public class AlienPlanetLevel extends Level {
             provider.pos = mob.pos;
             mobs.remove(mob);
             mobs.add(provider);
+        }
+        addRepairServices(SpacebaseRun.hero == null ? entrance : SpacebaseRun.hero.pos);
+    }
+
+    private void addRepairServices(int heroCell) {
+        if (mobs.stream().noneMatch(AlienMechanic.class::isInstance)) {
+            placeProvider(new AlienMechanic(), 11 + 13 * width, heroCell);
+        }
+        if (mobs.stream().noneMatch(AlienRoboticsTechnician.class::isInstance)) {
+            placeProvider(new AlienRoboticsTechnician(), 20 + 14 * width, heroCell);
+        }
+    }
+
+    private void placeProvider(AlienResident provider, int firstCell, int heroCell) {
+        for (int cell = firstCell; cell < firstCell + 3; cell++) {
+            if (cell != heroCell && findMob(cell) == null && (Terrain.flags[map[cell]] & Terrain.PASSABLE) != 0) {
+                provider.pos = cell;
+                mobs.add(provider);
+                return;
+            }
         }
     }
 

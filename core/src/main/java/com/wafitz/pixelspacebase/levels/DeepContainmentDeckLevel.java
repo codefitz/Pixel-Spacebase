@@ -243,14 +243,14 @@ public class DeepContainmentDeckLevel extends RegularLevel {
 
                 if ((delay -= Game.elapsed) <= 0) {
 
-                    delay = Random.Float(2);
+                    delay = plasma ? Random.Float(2, 6) : Random.Float(2);
 
                     PointF p = SpacebaseTilemap.tileToWorld(pos);
                     FireParticle particle = (FireParticle) recycle(FireParticle.class);
                     particle.reset(
                             p.x + Random.Float(SpacebaseTilemap.SIZE),
                             p.y + Random.Float(SpacebaseTilemap.SIZE));
-                    particle.color(plasma ? 0x66DDFF : 0xEE7722);
+                    particle.color(plasma ? 0xC18A69 : 0xEE7722);
                 }
             }
         }

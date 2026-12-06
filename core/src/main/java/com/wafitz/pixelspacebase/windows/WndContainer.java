@@ -40,6 +40,7 @@ import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.food.Food;
+import com.wafitz.pixelspacebase.items.upgrades.RepairUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
@@ -66,6 +67,7 @@ public class WndContainer extends WndTabbed {
         ALL,
         UNIDENTIFED,
         UNIDED_OR_MALFUNCTIONING,
+        KNOWN_MALFUNCTION,
         UPGRADEABLE,
         QUICKSLOT,
         TO_MAKE,
@@ -368,6 +370,7 @@ public class WndContainer extends WndTabbed {
                                     mode == Mode.UPGRADEABLE && item.isUpgradable() ||
                                     mode == Mode.UNIDENTIFED && !item.isIdentified() ||
                                     mode == Mode.UNIDED_OR_MALFUNCTIONING && ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning)) ||
+                                    mode == Mode.KNOWN_MALFUNCTION && RepairUpgrade.canFixKnownMalfunction(item) ||
                                     mode == Mode.QUICKSLOT && (item.defaultAction != null || SpacebaseRun.hero.heroClass == HeroClass.SHAPESHIFTER && item.canBeThrown(SpacebaseRun.hero)) ||
                                     mode == Mode.WEAPON && (item instanceof MeleeWeapon || item instanceof HunterDisc) ||
                                     mode == Mode.MELTABLE_WEAPON && DM3000Launcher.canMelt(SpacebaseRun.hero, item) ||

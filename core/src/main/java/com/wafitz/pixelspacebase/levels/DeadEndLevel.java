@@ -42,7 +42,7 @@ public class DeadEndLevel extends Level {
 
     @Override
     public String waterTex() {
-        return Assets.WATER_CONTAINMENT_DECK;
+        return Assets.WATER_DEAD_END;
     }
 
     @Override

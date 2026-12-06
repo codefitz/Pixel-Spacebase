@@ -137,7 +137,8 @@ public class Assets {
     public static final String WATER_SECURITY_BLOCK = "water1.png";
     public static final String WATER_ENGINEERING = "water2.png";
     public static final String WATER_HABITATION_RING = "water3.png";
-    public static final String WATER_CONTAINMENT_DECK = "water4.png";
+    public static final String WATER_CONTAINMENT_DECK = "command_plasma.png";
+    public static final String WATER_DEAD_END = "water4.png";
 
     public static final String WEAK_FLOOR = "custom_tiles/weak_floor.png";
     public static final String SECURITY_QUEST = "custom_tiles/security_quests.png";
