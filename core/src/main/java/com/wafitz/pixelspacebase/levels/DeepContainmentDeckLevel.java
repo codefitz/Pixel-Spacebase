@@ -25,6 +25,7 @@ import android.opengl.GLES20;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
+import com.wafitz.pixelspacebase.actors.mobs.ReactorGrub;
 import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.levels.vents.BlazingVent;
 import com.wafitz.pixelspacebase.levels.vents.DisarmingVent;
@@ -73,6 +74,39 @@ public class DeepContainmentDeckLevel extends RegularLevel {
     public void create() {
         addItemToSpawn(new Torch());
         super.create();
+    }
+
+    @Override
+    protected void createMobs() {
+        super.createMobs();
+        ArrayList<Integer> ventSites = new ArrayList<>();
+        for (Room room : rooms) {
+            if (room.type != Room.Type.STANDARD) continue;
+            for (int y = room.top + 1; y < room.bottom; y++) {
+                for (int x = room.left + 2; x < room.right - 1; x++) {
+                    int cell = x + y * width();
+                    if (grubFloor(cell) && (grubFloor(cell - 1) || grubFloor(cell + 1))) {
+                        ventSites.add(cell);
+                    }
+                }
+            }
+        }
+        if (ventSites.isEmpty()) return;
+
+        int vent = Random.element(ventSites);
+        // Empty floor and inactive vents have the same movement flags.
+        map[vent] = Terrain.INACTIVE_VENT;
+        for (int cell : new int[]{vent - 1, vent + 1}) {
+            if (grubFloor(cell)) {
+                ReactorGrub grub = new ReactorGrub();
+                grub.pos = cell;
+                mobs.add(grub);
+            }
+        }
+    }
+
+    private boolean grubFloor(int cell) {
+        return (map[cell] == Terrain.EMPTY || map[cell] == Terrain.EMPTY_DECO) && findMob(cell) == null;
     }
 
     @Override

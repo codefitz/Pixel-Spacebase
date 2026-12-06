@@ -33,7 +33,7 @@ public class BurningFistSprite extends MobSprite {
 
         texture(Assets.BURNING);
 
-        TextureFilm frames = new TextureFilm(texture, 24, 17);
+        TextureFilm frames = new TextureFilm(texture, 26, 26);
 
         idle = new Animation(2, true);
         idle.frames(frames, 0, 0, 1);
@@ -63,7 +63,7 @@ public class BurningFistSprite extends MobSprite {
         if (anim == attack) {
 
             Sample.INSTANCE.play(Assets.SND_ZAP);
-            EnergyBeam.shadow(parent, ch.pos, posToShoot,
+            EnergyBeam.fire(parent, ch.pos, posToShoot,
                     new Callback() {
                         @Override
                         public void call() {

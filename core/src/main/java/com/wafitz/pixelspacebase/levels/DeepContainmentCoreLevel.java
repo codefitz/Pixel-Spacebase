@@ -257,7 +257,7 @@ public class DeepContainmentCoreLevel extends Level {
                             isPlasmaCell(boss.pos) ||
                             SpacebaseRun.visible[boss.pos]);
             GameScene.add(boss);
-            boss.spawnFists();
+            boss.spawnAngels();
 
             stairs = entrance;
             entrance = -1;

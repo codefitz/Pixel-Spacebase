@@ -18,14 +18,16 @@ Use the `1.0.7-dev` debug build for invulnerable exploration with a charged Port
   - [ ] Verify route and hazard legibility in game on Command decks and at the core, including in low light and on restored saves.
 - [x] Simplify the Predator and Hunter suit sprites with flatter armour colours and clearer helmets at the existing sprite sizes.
   - [ ] Check both sprites at normal game scale, including the Predator's attack and the Hunter suit's flight animation.
-- [ ] Make Yog Duza hands into giant angels. The Yog Duza eye can be like the star child from 2001. The grubs can be replaced by some other mechanic I haven't thought of yet.
-- [ ] The very first level where the exit triggers a dialogue looking at the escape pod. Let's actaully make that entrance go right to the Yog Duza boss fight - a kind of fun challenge/easter egg. Rather than blocking the hero, it's like you have the option of going right into the final fight!
+- [x] Replace Yog Duza with the Breach Child, a child suspended inside a breach in the light. The Verdigris and Cinder Angels shield it while alive. An adjacent hit can trigger a repulsion pulse in place of spawning grubs; previously saved grubs can still load.
+  - [x] Place one or two reactor grubs beside an inactive vent on newly generated Command decks 22–24. A wounded grub flees to the nearest reachable inactive vent.
+  - [x] Add fragile Breach Motes to the final fight. The Child starts shedding them after it comes into view, one every five turns with at most two alive. Motes disappear after a hit or when the Child dies.
+  - [ ] Verify the angels' size, attack animations and shielding, the Breach Child's repulsion and mote cadence, and grub escapes in game. Check a restored encounter and confirm victory opens the escape route.
+- [ ] The very first level where the exit triggers a dialogue looking at the escape pod. Let's actaully make that entrance go right to the Breach Child boss fight - a kind of fun challenge/easter egg. Rather than blocking the hero, it's like you have the option of going right into the final fight!
   - [ ] Let's make sure that door exists on the boss level, but if you exit back to level 1, then something happens (like one of the angels melts it) So you can't go back through again to the boss level (unless you fully defeated the angels first).
 - [ ] Allow the hero to upgrade and combine different weapon classes (like the sabers). The most powerful weapon is the one that persists with a strenght bonus. We can add some new suprise weapons from combining certain types. Melee > Melee, Blaster > Blaster.
 
 ## Decisions and Features to Scope
 
-- [ ] **Choose a replacement for Yog Duza.** A giant angel is one suggestion; settle the concept, name, artwork and any encounter changes before implementation.
 - [ ] **Define the blind enemy.** It should take 50% of the hero's health when it finds them. Decide whether that means current or maximum HP, how it detects the hero, and where it belongs before implementing or balancing it.
 - [ ] **Scope the pixel-art overhaul.** List the assets to replace, agree the style and frame conventions, and split the work into reviewable batches using the sprite-direction map. Retain the original tribute artwork already archived for possible Easter eggs.
 - [ ] **Resolve the biological detector icon assignment.** The v1.0.5 artwork includes a biological icon, but there is no separate bio-detector item. Decide where it belongs before assigning it; item and trap module icons are already implemented.

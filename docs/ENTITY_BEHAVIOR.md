@@ -41,12 +41,14 @@ boss detours still enter the encounter through their dedicated arena landing.
 | Masked Prisoner | 10 | Mobile assassin boss. Uses floor lighting systems, deception, repositioning, and precise attacks. Represents security containment failure. |
 | DM-300 | 15 | Heavy station defense/construction platform with an emotionally unstable command module. Detects unauthorized personnel, babbles about protection and anger, repairs itself, and drops the boss key. Unlocks DM-3000 class progression. |
 | Holodeck Monarch | 20 | Rogue hard-light training sim. Summons hologram retainers, parries, and speaks as a corrupted monarch program. |
-| Containment Mass | 25 | Final major boss. Bio-containment parasite fused around the evacuation spine, with appendages and larvae defending the escape route. |
+| Breach Child | 25 | Final boss, suspended in a breach across the evacuation spine. Each surviving angel halves the Child's incoming damage. Adjacent hits can push the attacker back. The Verdigris Angel uses acid and regenerates in coolant, and the Cinder Angel attacks at range and ignites nearby tiles. Once seen, the Child sheds one Breach Mote every five turns if there is room and fewer than two are alive. |
 
 ## Standard Enemies
 
 | Enemy | Current behavior |
 | --- | --- |
+| Reactor grub | Command scavenger. Wounded grubs head for the nearest reachable inactive vent and escape when they reach it. |
+| Breach mote | Fragile flying shard in the final fight. It chases a target, deals a small hit, and dissipates. Any surviving motes also dissipate when the Child dies. |
 | Xenomorph | Early hostile creature. Also spawned by alien egg infection. Current lore: imported pet species breeding violently due to a queen. |
 | Albino | Rare xenomorph variant. Stronger/special mutation of the base xenomorph. |
 | Tough Xeno | Tougher xenomorph variant with stench/ooze flavor. |

@@ -33,7 +33,7 @@ public class RottingFistSprite extends MobSprite {
 
         texture(Assets.ROTTING);
 
-        TextureFilm frames = new TextureFilm(texture, 24, 17);
+        TextureFilm frames = new TextureFilm(texture, 26, 26);
 
         idle = new Animation(2, true);
         idle.frames(frames, 0, 0, 1);
@@ -41,8 +41,8 @@ public class RottingFistSprite extends MobSprite {
         run = new Animation(3, true);
         run.frames(frames, 0, 1);
 
-        attack = new Animation(2, false);
-        attack.frames(frames, 0);
+        attack = new Animation(4, false);
+        attack.frames(frames, 5, 6);
 
         die = new Animation(10, false);
         die.frames(frames, 0, 2, 3, 4);

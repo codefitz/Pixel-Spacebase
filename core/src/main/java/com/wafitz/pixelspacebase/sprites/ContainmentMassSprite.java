@@ -31,7 +31,7 @@ public class ContainmentMassSprite extends MobSprite {
 
         texture(Assets.CONTAINMENT_MASS);
 
-        TextureFilm frames = new TextureFilm(texture, 20, 19);
+        TextureFilm frames = new TextureFilm(texture, 22, 24);
 
         idle = new Animation(10, true);
         idle.frames(frames, 0, 1, 2, 2, 1, 0, 3, 4, 4, 3, 0, 5, 6, 6, 5);
@@ -46,6 +46,11 @@ public class ContainmentMassSprite extends MobSprite {
         die.frames(frames, 0, 7, 8, 9);
 
         play(idle);
+    }
+
+    @Override
+    public int blood() {
+        return 0xc5edff;
     }
 
     @Override

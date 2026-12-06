@@ -36,9 +36,10 @@ import com.wafitz.pixelspacebase.actors.buffs.Poison;
 import com.wafitz.pixelspacebase.actors.buffs.Sleep;
 import com.wafitz.pixelspacebase.actors.buffs.Terror;
 import com.wafitz.pixelspacebase.actors.buffs.Vertigo;
-import com.wafitz.pixelspacebase.effects.Pushing;
+import com.wafitz.pixelspacebase.effects.particles.ElmoParticle;
 import com.wafitz.pixelspacebase.effects.particles.ShadowParticle;
 import com.wafitz.pixelspacebase.items.PetCarrier;
+import com.wafitz.pixelspacebase.items.blasters.WaveBlaster;
 import com.wafitz.pixelspacebase.items.keys.MasterKeycard;
 import com.wafitz.pixelspacebase.items.upgrades.PsionicBlastUpgrade;
 import com.wafitz.pixelspacebase.items.weapon.enhancements.Grim;
@@ -46,6 +47,7 @@ import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.sprites.BreachMoteSprite;
 import com.wafitz.pixelspacebase.sprites.BurningFistSprite;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.LarvaSprite;
@@ -61,6 +63,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 public class ContainmentMass extends Mob {
+
+    private static final int MOTE_INTERVAL = 5;
+    private static final int MOTE_LIMIT = 2;
+    private static final String MOTE_TURNS = "moteTurns";
+    private int moteTurns = -1;
 
     {
         spriteClass = ContainmentMassSprite.class;
@@ -80,18 +87,18 @@ public class ContainmentMass extends Mob {
         super();
     }
 
-    public void spawnFists() {
-        RottingFist fist1 = new RottingFist();
-        BurningFist fist2 = new BurningFist();
+    public void spawnAngels() {
+        RottingFist verdigris = new RottingFist();
+        BurningFist cinder = new BurningFist();
 
         do {
-            fist1.pos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
-            fist2.pos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+            verdigris.pos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+            cinder.pos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
         }
-        while (!Level.passable[fist1.pos] || !Level.passable[fist2.pos] || fist1.pos == fist2.pos);
+        while (!Level.passable[verdigris.pos] || !Level.passable[cinder.pos] || verdigris.pos == cinder.pos);
 
-        GameScene.add(fist1);
-        GameScene.add(fist2);
+        GameScene.add(verdigris);
+        GameScene.add(cinder);
 
         notice();
     }
@@ -101,7 +108,37 @@ public class ContainmentMass extends Mob {
         //heals 1 health per turn
         HP = Math.min(HT, HP + 1);
 
+        if (moteTurns == -1) {
+            if (SpacebaseRun.visible[pos]) moteTurns = MOTE_INTERVAL;
+        } else if (--moteTurns == 0) {
+            moteTurns = MOTE_INTERVAL;
+            shedMote();
+        }
+
         return super.act();
+    }
+
+    private void shedMote() {
+        Level level = SpacebaseRun.level;
+        int livingMotes = 0;
+        for (Mob mob : level.mobs) {
+            if (mob instanceof BreachMote && ++livingMotes >= MOTE_LIMIT) return;
+        }
+
+        ArrayList<Integer> cells = new ArrayList<>();
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            int cell = pos + offset;
+            if (Level.passable[cell] && !level.isPlasmaCell(cell) && Actor.findChar(cell) == null) {
+                cells.add(cell);
+            }
+        }
+        if (cells.isEmpty()) return;
+
+        BreachMote mote = new BreachMote();
+        mote.pos = Random.element(cells);
+        mote.aggro(SpacebaseRun.hero);
+        mote.target = SpacebaseRun.hero.pos;
+        GameScene.add(mote, TICK);
     }
 
     @Override
@@ -128,22 +165,11 @@ public class ContainmentMass extends Mob {
 
     @Override
     public int defenseProc(Char enemy, int damage) {
-
-        ArrayList<Integer> spawnPoints = new ArrayList<>();
-
-        for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
-            int p = pos + PathFinder.NEIGHBOURS8[i];
-            if (Actor.findChar(p) == null && (Level.passable[p] || Level.avoid[p])) {
-                spawnPoints.add(p);
-            }
-        }
-
-        if (spawnPoints.size() > 0) {
-            Larva larva = new Larva();
-            larva.pos = Random.element(spawnPoints);
-
-            GameScene.add(larva);
-            Actor.addDelayed(new Pushing(larva, pos, larva.pos), -1);
+        if (damage > 0 && SpacebaseRun.level.adjacent(pos, enemy.pos)) {
+            sprite.emitter().burst(ElmoParticle.FACTORY, 8);
+            int outward = enemy.pos + (enemy.pos - pos);
+            Ballistica trajectory = new Ballistica(enemy.pos, outward, Ballistica.MAGIC_BOLT);
+            WaveBlaster.throwChar(enemy, trajectory, 1);
         }
 
         for (Mob mob : SpacebaseRun.level.mobs) {
@@ -166,6 +192,8 @@ public class ContainmentMass extends Mob {
         for (Mob mob : (Iterable<Mob>) SpacebaseRun.level.mobs.clone()) {
             if (mob instanceof BurningFist || mob instanceof RottingFist) {
                 mob.die(cause);
+            } else if (mob instanceof BreachMote) {
+                ((BreachMote) mob).dissipate();
             }
         }
 
@@ -206,12 +234,55 @@ public class ContainmentMass extends Mob {
     }
 
     @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(MOTE_TURNS, moteTurns);
+    }
+
+    @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        if (bundle.contains(MOTE_TURNS)) moteTurns = bundle.getInt(MOTE_TURNS);
         BossHealthBar.assignBoss(this);
     }
 
-    private static class RottingFist extends Mob {
+    public static class BreachMote extends Mob {
+
+        {
+            spriteClass = BreachMoteSprite.class;
+            HP = HT = 5;
+            defenseSkill = 5;
+            EXP = 0;
+            state = HUNTING;
+            flying = true;
+        }
+
+        @Override
+        public int attackSkill(Char target) {
+            return 32;
+        }
+
+        @Override
+        public int damageRoll() {
+            return Random.IntRange(3, 6);
+        }
+
+        @Override
+        public boolean attack(Char target) {
+            boolean hit = super.attack(target);
+            if (hit && isAlive()) dissipate();
+            return hit;
+        }
+
+        private void dissipate() {
+            hostile = false;
+            destroy();
+            sprite.die();
+        }
+    }
+
+    // These nested names are embedded in saved encounters and rankings.
+    public static class RottingFist extends Mob {
 
         private static final int REGENERATION = 4;
 
@@ -414,7 +485,8 @@ public class ContainmentMass extends Mob {
         }
     }
 
-    private static class Larva extends Mob {
+    // Only encounters saved before the redesign can still contain larvae.
+    public static class Larva extends Mob {
 
         {
             spriteClass = LarvaSprite.class;
