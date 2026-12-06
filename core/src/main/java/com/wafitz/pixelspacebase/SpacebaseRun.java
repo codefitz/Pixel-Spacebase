@@ -46,6 +46,7 @@ import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.EngineeringBossLevel;
@@ -63,6 +64,7 @@ import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
 import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
 import com.wafitz.pixelspacebase.levels.Room;
+import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -353,6 +355,26 @@ public class SpacebaseRun {
         }
     }
 
+    static void placeBiologicalDetector(Level deck) {
+        if (isRescueSideLevel() || depth != Statistics.firstHunterSuitDeck
+                || Statistics.biologicalDetectorFound) return;
+
+        for (Heap heap : deck.heaps.values()) {
+            for (Item item : heap.items) {
+                if (item instanceof BiologicalDetector) return;
+            }
+        }
+
+        for (int offset : PathFinder.NEIGHBOURS4) {
+            int cell = deck.entrance + offset;
+            if (deck.insideMap(cell) && deck.map[cell] == Terrain.EMPTY && deck.heaps.get(cell) == null) {
+                deck.drop(new BiologicalDetector(), cell);
+                return;
+            }
+        }
+        deck.drop(new BiologicalDetector(), deck.entrance);
+    }
+
     /** Empty for station decks; future side journeys use a separate save namespace. */
     private static String rescueLevelIdentity = "";
     private static Level restoredRescueLevel;
@@ -523,6 +545,7 @@ public class SpacebaseRun {
 
         PathFinder.setMapSize(level.width(), level.height());
         resetVisibilityForLevel(level);
+        placeBiologicalDetector(level);
 
         Actor respawner = level.respawner();
         if (respawner != null) {

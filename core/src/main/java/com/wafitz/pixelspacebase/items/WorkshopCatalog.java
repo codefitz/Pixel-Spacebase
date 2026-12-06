@@ -1,5 +1,6 @@
 package com.wafitz.pixelspacebase.items;
 
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
@@ -8,6 +9,7 @@ import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
@@ -79,6 +81,9 @@ public final class WorkshopCatalog {
         add(recipes, 6, 8, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
         add(recipes, 11, 15, Powercell.class, DroneController.class, WeaponTuner.class,
                 HunterItemScanner.class, HunterTrapScanner.class);
+        if (Statistics.biologicalDetectorFound) {
+            add(recipes, Math.max(1, Statistics.firstHunterSuitDeck), 15, BiologicalDetector.class);
+        }
         add(recipes, 16, 25, Clone.class, EnhancementChip.class);
         Collections.sort(recipes, (first, second) -> {
             if (first.deck != second.deck) return first.deck - second.deck;

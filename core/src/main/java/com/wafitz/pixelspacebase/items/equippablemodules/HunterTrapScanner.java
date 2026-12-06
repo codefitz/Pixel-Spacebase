@@ -25,11 +25,6 @@ public class HunterTrapScanner extends HunterScanner {
         image = ItemSpriteSheet.HUNTER_TRAP_DETECTOR;
     }
 
-    @Override
-    protected ModuleBuff passiveBuff() {
-        return new ScannerLink();
-    }
-
     public static boolean active() {
         Hero hero = SpacebaseRun.hero;
         if (hero == null || !HunterSpaceSuit.signatureScannerActive()) return false;
@@ -39,13 +34,5 @@ public class HunterTrapScanner extends HunterScanner {
 
     private static boolean equippedAndWorking(EquipableItem item) {
         return item instanceof HunterTrapScanner && !((HunterTrapScanner) item).malfunctioning;
-    }
-
-    public class ScannerLink extends ModuleBuff {
-        @Override
-        public boolean act() {
-            spend(TICK);
-            return true;
-        }
     }
 }

@@ -3,16 +3,21 @@ package com.wafitz.pixelspacebase;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
-import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.SparseArray;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -59,6 +64,44 @@ public class SpacebaseRunVisibilityTest {
         SpacebaseRun.hero.heroClass = HeroClass.COMMANDER;
         maze.updateFieldOfView(SpacebaseRun.hero, sight);
         assertFalse(sight[maze.entrance + 1]);
+    }
+
+    @Test
+    public void biologicalDetectorAppearsOnceOnTheFirstHunterSuitDeck() {
+        int previousDepth = SpacebaseRun.depth;
+        int previousSuitDeck = Statistics.firstHunterSuitDeck;
+        boolean previouslyFound = Statistics.biologicalDetectorFound;
+        Level previousLevel = SpacebaseRun.level;
+        try {
+            SpacebaseRun.level = null;
+            Statistics.firstHunterSuitDeck = 0;
+            Statistics.biologicalDetectorFound = false;
+            TestLevel deck = new TestLevel(12, 12);
+            deck.openRoom();
+            SpacebaseRun.resetVisibilityForLevel(deck);
+            SpacebaseRun.depth = 7;
+            SpacebaseRun.placeBiologicalDetector(deck);
+            assertTrue(deck.heaps.values().isEmpty());
+
+            deck.drop(new HunterSpaceSuit(), deck.exit);
+            SpacebaseRun.recordHunterSuitPlacement(deck);
+            assertEquals(7, Statistics.firstHunterSuitDeck);
+            SpacebaseRun.placeBiologicalDetector(deck);
+            SpacebaseRun.placeBiologicalDetector(deck);
+            assertEquals(2, deck.heaps.values().size());
+            assertTrue(deck.heaps.values().stream().anyMatch(heap -> heap.peek() instanceof BiologicalDetector));
+
+            SpacebaseRun.depth = 8;
+            TestLevel nextDeck = new TestLevel(12, 12);
+            nextDeck.openRoom();
+            SpacebaseRun.placeBiologicalDetector(nextDeck);
+            assertTrue(nextDeck.heaps.values().isEmpty());
+        } finally {
+            SpacebaseRun.depth = previousDepth;
+            SpacebaseRun.level = previousLevel;
+            Statistics.firstHunterSuitDeck = previousSuitDeck;
+            Statistics.biologicalDetectorFound = previouslyFound;
+        }
     }
 
     @Test
@@ -114,7 +157,11 @@ public class SpacebaseRunVisibilityTest {
             passable = new boolean[length];
             mobs = new HashSet<>();
             heaps = new SparseArray<Heap>() {
-                @Override public Heap get(int cell) { return null; }
+                private final LinkedHashMap<Integer, Heap> cells = new LinkedHashMap<>();
+
+                @Override public Heap get(int cell) { return cells.get(cell); }
+                @Override public void put(int cell, Heap heap) { cells.put(cell, heap); }
+                @Override public List<Heap> values() { return new ArrayList<>(cells.values()); }
             };
             PathFinder.setMapSize(width, height);
             for (int cell = 0; cell < length; cell++) {

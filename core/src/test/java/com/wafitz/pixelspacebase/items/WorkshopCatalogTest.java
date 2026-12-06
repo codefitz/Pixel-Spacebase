@@ -1,5 +1,9 @@
 package com.wafitz.pixelspacebase.items;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.plasmids.FireGrenade;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
@@ -48,5 +52,38 @@ public class WorkshopCatalogTest {
 
     private WorkshopCatalog.Recipe recipe(List<WorkshopCatalog.Recipe> recipes, Class<?> type) {
         return recipes.stream().filter(recipe -> recipe.item.getClass() == type).findFirst().get();
+    }
+
+    @Test
+    public void biologicalDetectorPickupUnlocksTheReplacementRecipe() {
+        Plasmid.initColors();
+        Upgrade.initLabels();
+        Module.initGems();
+        Generator.reset();
+
+        Hero previousHero = SpacebaseRun.hero;
+        int previousSuitDeck = Statistics.firstHunterSuitDeck;
+        boolean previouslyFound = Statistics.biologicalDetectorFound;
+        try {
+            SpacebaseRun.hero = null;
+            Statistics.biologicalDetectorFound = false;
+            Statistics.firstHunterSuitDeck = 7;
+            assertFalse(WorkshopCatalog.recipes().stream().anyMatch(r -> r.item instanceof BiologicalDetector));
+
+            Hero hero = new Hero();
+            BiologicalDetector detector = new BiologicalDetector();
+            assertTrue(detector.collect(hero.belongings.backpack));
+            WorkshopCatalog.Recipe detectorRecipe = recipe(WorkshopCatalog.recipes(), BiologicalDetector.class);
+            assertEquals(7, detectorRecipe.deck);
+            assertEquals(3000, detectorRecipe.price);
+            assertTrue(detectorRecipe.alreadyOwned(hero));
+            detector.detachAll(hero.belongings.backpack);
+            assertFalse(detectorRecipe.alreadyOwned(hero));
+            assertFalse(detectorRecipe.alreadyGenerated());
+        } finally {
+            Statistics.firstHunterSuitDeck = previousSuitDeck;
+            Statistics.biologicalDetectorFound = previouslyFound;
+            SpacebaseRun.hero = previousHero;
+        }
     }
 }

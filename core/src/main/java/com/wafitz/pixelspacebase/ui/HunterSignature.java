@@ -3,8 +3,12 @@ package com.wafitz.pixelspacebase.ui;
 import android.graphics.RectF;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Hologram;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.watabou.noosa.Image;
 
@@ -31,8 +35,9 @@ public class HunterSignature extends Image {
             return;
         }
 
-        visible = !(SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel)
-                && HunterSpaceSuit.signatureScannerActive() && !SpacebaseRun.visible[mob.pos];
+        visible = !(SpacebaseRun.level instanceof DarkMazeLevel)
+                && (HunterSpaceSuit.signatureScannerActive() || detectsLifeSign(mob))
+                && !SpacebaseRun.visible[mob.pos];
         if (!visible) return;
 
         RectF sourceFrame = source.frame();
@@ -50,5 +55,10 @@ public class HunterSignature extends Image {
         scale.set(source.scale);
         origin.set(source.origin);
         angle = source.angle;
+    }
+
+    private static boolean detectsLifeSign(Mob mob) {
+        return BiologicalDetector.active() && !(mob instanceof Hologram)
+                && !mob.properties().contains(Char.Property.MACHINE);
     }
 }

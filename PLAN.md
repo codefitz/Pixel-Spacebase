@@ -29,11 +29,12 @@ Use the `1.0.7-dev` debug build for invulnerable exploration with a charged Port
   - [ ] Playtest mixed melee and blaster merges, cancellation, equipped weapons, holster and quickslot updates, and save/reload. Check balance when feeding low-tier weapons into a stronger weapon.
 - [x] Add the Hull Listener, a blind enemy that tracks vibrations and marks a tile before a potentially lethal strike for 50% of maximum HP, rounded up. Eligible station decks can spawn one, capped at two appearances per run. Durability and evasion scale at spawn, with faster recovery on deeper decks.
   - [ ] Playtest hearing, the warning and dodge window, lethal damage, recovery, placement across depths, and save/reload during the wind-up.
+- [x] Add the Biological Detector with its green icon. Find one near the entrance on the first deck where the Hunter suit is available. Picking it up unlocks workshop crafting for 3,000 parts.
+  - [ ] Playtest the drop, recipe unlock and green life signs with the detector equipped in darkness.
 
 ## Decisions and Features to Scope
 
 - [ ] **Scope the pixel-art overhaul.** List the assets to replace, agree the style and frame conventions, and split the work into reviewable batches using the sprite-direction map. Retain the original tribute artwork already archived for possible Easter eggs.
-- [ ] **Resolve the biological detector icon assignment.** The v1.0.5 artwork includes a biological icon, but there is no separate bio-detector item. Decide where it belongs before assigning it; item and trap module icons are already implemented.
 
 ## Carried-over In-game Verification
 

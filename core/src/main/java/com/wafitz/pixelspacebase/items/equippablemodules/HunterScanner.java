@@ -10,6 +10,19 @@ public abstract class HunterScanner extends EquippableModule {
     private int purchasePrice;
 
     @Override
+    protected ModuleBuff passiveBuff() {
+        return new ScannerLink();
+    }
+
+    public class ScannerLink extends ModuleBuff {
+        @Override
+        public boolean act() {
+            spend(TICK);
+            return true;
+        }
+    }
+
+    @Override
     public int cost() {
         // Workshop fabrication multiplies this base price by floor progression.
         return 200;
