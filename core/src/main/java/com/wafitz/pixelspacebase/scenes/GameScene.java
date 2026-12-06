@@ -32,6 +32,7 @@ import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.BannerSprites;
 import com.wafitz.pixelspacebase.effects.BlobEmitter;
@@ -253,6 +254,10 @@ public class GameScene extends PixelScene {
         add(hunterSensorMarkers);
 
         add(hunterSignatures);
+
+        for (Mob mob : SpacebaseRun.level.mobs) {
+            if (mob instanceof HullListener) addHullStrikeWarning((HullListener) mob);
+        }
 
         spells = new Group();
         add(spells);
@@ -863,6 +868,27 @@ public class GameScene extends PixelScene {
         SpacebaseRun.level.mobs.add(mob);
         Actor.add(mob);
         scene.addMobSprite(mob);
+    }
+
+    private void addHullStrikeWarning(HullListener listener) {
+        ColorBlock warning = new ColorBlock(14, 14, 0xFFFF5929) {
+            @Override
+            public void update() {
+                super.update();
+                int cell = listener.markedCell();
+                visible = listener.isAlive() && cell >= 0
+                        && (SpacebaseRun.hero.pos == cell || SpacebaseRun.visible[cell]);
+                if (visible) {
+                    point(SpacebaseTilemap.tileToWorld(cell));
+                    x += 1;
+                    y += 1;
+                }
+            }
+        };
+        warning.alpha(0.45f);
+        warning.visible = false;
+        // The mark remains visible even when the hero's tile is in darkness.
+        add(warning);
     }
 
     public static void addTemporarySprite(Mob mob) {

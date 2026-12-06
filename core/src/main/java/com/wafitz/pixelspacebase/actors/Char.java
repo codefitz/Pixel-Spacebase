@@ -261,6 +261,10 @@ public abstract class Char extends Actor {
     }
 
     public void damage(int dmg, Object src) {
+        damage(dmg, src, false);
+    }
+
+    protected void damage(int dmg, Object src, boolean bypassShield) {
 
         if (!isAlive() || dmg < 0) {
             return;
@@ -288,8 +292,7 @@ public abstract class Char extends Actor {
             }
         }
 
-        //FIXME: when I add proper damage properties, should add an IGNORES_SHIELDS property to use here.
-        if (src instanceof Hunger || SHLD == 0) {
+        if (bypassShield || src instanceof Hunger || SHLD == 0) {
             HP -= dmg;
         } else if (SHLD >= dmg) {
             SHLD -= dmg;

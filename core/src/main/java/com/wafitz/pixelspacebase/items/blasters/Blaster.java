@@ -24,6 +24,7 @@ import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
@@ -458,6 +459,7 @@ public abstract class Blaster extends Item {
         if (curBlaster.curCharges >= (curBlaster.malfunctioning ? 1 : curBlaster.chargesPerCast())) {
 
             curUser.busy();
+            HullListener.hearHero(curUser);
 
             Ballistica bolt = curBlaster.malfunctioning
                     ? new Ballistica(user.pos, target, Ballistica.MAGIC_BOLT) : shot;

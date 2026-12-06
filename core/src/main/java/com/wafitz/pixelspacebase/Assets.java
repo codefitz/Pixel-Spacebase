@@ -104,6 +104,7 @@ public class Assets {
     public static final String ROTTING = "rotting_fist.png";
     public static final String BURNING = "burning_fist.png";
     public static final String CONTAINMENT_MASS = "containment_mass.png";
+    public static final String HULL_LISTENER = "hull_listener.png";
     public static final String BREACH_MOTE = "breach_mote.png";
     public static final String LARVA = "larva.png";
     public static final String HOLOGRAM = "hologram.png";

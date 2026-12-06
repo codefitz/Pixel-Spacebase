@@ -32,6 +32,7 @@ import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Quartermaster;
@@ -160,6 +161,8 @@ public class SpacebaseRun {
 
     public static long seed;
     private static boolean allowLegacyDecks;
+    private static final String HULL_LISTENER_DECKS = "hullListenerDecks";
+    private static int hullListenerDecks;
 
     public static void init() {
 
@@ -170,6 +173,7 @@ public class SpacebaseRun {
 
         seed = SpacebaseSeed.randomSeed();
         allowLegacyDecks = false;
+        hullListenerDecks = 0;
 
         Actor.clear();
         Actor.resetNextID();
@@ -302,10 +306,23 @@ public class SpacebaseRun {
         resetVisibilityForLevel(level);
         level.create();
 
-        if (!isRescueSideLevel()) recordHunterSuitPlacement(level);
+        if (!isRescueSideLevel()) {
+            recordHunterSuitPlacement(level);
+            hullListenerDecks = placeHullListener(level, hullListenerDecks);
+        }
         Statistics.qualifiedForNoKilling = !bossLevel();
 
         return level;
+    }
+
+    static int placeHullListener(Level generated, int occupiedDecks) {
+        int deck = 1 << depth;
+        if (!(generated instanceof DeadEndLevel) && Integer.bitCount(occupiedDecks) < 2
+                && (occupiedDecks & deck) == 0
+                && HullListener.place(generated, hero, depth, seed) != null) {
+            return occupiedDecks | deck;
+        }
+        return occupiedDecks;
     }
 
     static void recordHunterSuitPlacement(Level generated) {
@@ -714,6 +731,7 @@ public class SpacebaseRun {
             version = Game.versionCode;
             bundle.put(VERSION, version);
             bundle.put(SEED, seed);
+            bundle.put(HULL_LISTENER_DECKS, hullListenerDecks);
             bundle.put("allowLegacyDecks", allowLegacyDecks);
             bundle.put(CHALLENGES, challenges);
             bundle.put(HERO, hero);
@@ -821,6 +839,7 @@ public class SpacebaseRun {
         Bundle bundle = gameBundle(fileName);
 
         version = bundle.getInt(VERSION);
+        hullListenerDecks = bundle.getInt(HULL_LISTENER_DECKS);
 
         seed = bundle.contains(SEED) ? bundle.getLong(SEED) : SpacebaseSeed.randomSeed();
         // Only games predating run ownership may load unmarked deck files.

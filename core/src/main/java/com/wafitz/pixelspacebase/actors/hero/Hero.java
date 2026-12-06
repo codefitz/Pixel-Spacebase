@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.GamesInProgress;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.blobs.Fire;
 import com.wafitz.pixelspacebase.actors.blobs.ConfusionGas;
 import com.wafitz.pixelspacebase.actors.blobs.ParalyticGas;
@@ -312,6 +313,13 @@ public class Hero extends Char {
         return belongings.armor == null ? 0 : belongings.armor.tier;
     }
 
+    @Override
+    public boolean attack(Char enemy) {
+        boolean hit = super.attack(enemy);
+        if (hit) HullListener.hearHero(this);
+        return hit;
+    }
+
     public boolean shoot(Char enemy, MissileWeapon wep) {
 
         rangedWeapon = wep;
@@ -511,6 +519,7 @@ public class Hero extends Char {
         TimeFolder.timeFreeze buff = buff(TimeFolder.timeFreeze.class);
         if (!(buff != null && buff.processTime(time))) {
             super.spend(time);
+            if (time > 0) HullListener.heroSpentTime(this);
             recoverInWater(time);
             if (time > 0
                     && !preserveShapeshift
@@ -1235,7 +1244,8 @@ public class Hero extends Char {
             return;
 
         HoverPod pod = HoverPod.equipped(this);
-        if (dmg > 0 && pod != null && HoverPod.blocksImpact(src)) {
+        boolean hullStrike = src instanceof HullListener;
+        if (dmg > 0 && pod != null && !hullStrike && HoverPod.blocksImpact(src)) {
             pod.absorbHit(this);
             return;
         }
@@ -1265,26 +1275,28 @@ public class Hero extends Char {
             GLog.w(Messages.get(this, "pain_resist"));
         }
 
-        StrongForcefield.Shield shield = buff(StrongForcefield.Shield.class);
-        if (shield != null) {
-            dmg = shield.proc(dmg, (src instanceof Char ? (Char) src : null), this);
-        }
+        if (!hullStrike) {
+            StrongForcefield.Shield shield = buff(StrongForcefield.Shield.class);
+            if (shield != null) {
+                dmg = shield.proc(dmg, (src instanceof Char ? (Char) src : null), this);
+            }
 
-        int tenacity = SteelModule.getBonus(this, SteelModule.Tenacity.class);
-        if (tenacity != 0) //(HT - HP)/HT = heroes current % missing health.
-            dmg = (int) Math.ceil((float) dmg * Math.pow(0.85, tenacity * ((float) (HT - HP) / HT)));
+            int tenacity = SteelModule.getBonus(this, SteelModule.Tenacity.class);
+            if (tenacity != 0) //(HT - HP)/HT = heroes current % missing health.
+                dmg = (int) Math.ceil((float) dmg * Math.pow(0.85, tenacity * ((float) (HT - HP) / HT)));
 
-        //TODO improve this when I have proper damage source logic
-        if (belongings.armor != null && belongings.armor.hasEnhancement(EMP.class)
-                && ElementsModule.FULL.contains(src.getClass())) {
-            dmg -= Random.NormalIntRange(belongings.armor.DRMin(), belongings.armor.DRMax()) / 2;
+            //TODO improve this when I have proper damage source logic
+            if (belongings.armor != null && belongings.armor.hasEnhancement(EMP.class)
+                    && ElementsModule.FULL.contains(src.getClass())) {
+                dmg -= Random.NormalIntRange(belongings.armor.DRMin(), belongings.armor.DRMax()) / 2;
+            }
         }
 
         if (subClass == HeroSubClass.BERSERKER && berserk == null) {
             berserk = Buff.affect(this, Berserk.class);
         }
 
-        super.damage(dmg, src);
+        super.damage(dmg, src, hullStrike);
 
         if (!emergencyEating && heroClass != HeroClass.DM3000 && isAlive() && HP > 0 && HP * 4 <= HT) {
             emergencyEat();
@@ -1472,8 +1484,10 @@ public class Hero extends Char {
                             || SpacebaseRun.level.map[step] == Terrain.OPEN_DOOR)) {
                 moveTime *= 2;
             }
+            boolean running = !SpacebaseRun.level.adjacent(pos, target);
             sprite.move(pos, step);
             move(step);
+            if (running && !flying) HullListener.hearHero(this);
 
             // Unarmored movement is faster, but attacks and other timed actions are unchanged.
             spend(moveTime / (speed() * (belongings.armor == null ? 1.5f : 1f)));
