@@ -45,6 +45,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.MedigelContainer;
+import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
@@ -159,6 +160,8 @@ public class GameScene extends PixelScene {
     private ActionIndicator action;
     private ResumeIndicator resume;
     private RedButton emergencyMedigel;
+    private RedButton equipmentToggle;
+    private String equipmentToggleAction;
 
     @Override
     public void create() {
@@ -329,6 +332,23 @@ public class GameScene extends PixelScene {
         emergencyMedigel.camera = uiCamera;
         emergencyMedigel.visible = emergencyMedigel.active = false;
         add(emergencyMedigel);
+
+        equipmentToggle = new RedButton("", 8) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                Armor armor = hero.belongings.armor;
+                String toggle = armor == null ? null : armor.toggleAction(hero);
+                if (toggle != null && hero.ready && hero.isAlive() && hero.paralysed == 0) {
+                    GameScene.ready();
+                    armor.execute(hero, toggle);
+                }
+            }
+        };
+        equipmentToggle.setSize(54, 24);
+        equipmentToggle.camera = uiCamera;
+        equipmentToggle.visible = equipmentToggle.active = false;
+        add(equipmentToggle);
 
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
             mazeMovement =
@@ -636,6 +656,20 @@ public class GameScene extends PixelScene {
         boolean enableEmergency = showEmergency && currentHero.ready && currentHero.paralysed == 0;
         if (emergencyMedigel.active != enableEmergency) emergencyMedigel.enable(enableEmergency);
 
+        Armor armor = currentHero.belongings.armor;
+        String toggle = armor == null ? null : armor.toggleAction(currentHero);
+        boolean showToggle = toggle != null && currentHero.isAlive();
+        if (showToggle && !toggle.equals(equipmentToggleAction)) {
+            equipmentToggle.text(Messages.get(armor, "ac_" + toggle));
+        }
+        equipmentToggleAction = toggle;
+        if (showToggle != equipmentToggle.visible) {
+            equipmentToggle.visible = showToggle;
+            layoutTags();
+        }
+        boolean enableToggle = showToggle && currentHero.ready && currentHero.paralysed == 0;
+        if (equipmentToggle.active != enableToggle) equipmentToggle.enable(enableToggle);
+
         cellSelector.enable(currentHero.ready);
     }
 
@@ -657,11 +691,18 @@ public class GameScene extends PixelScene {
 
         float logLeft = tagLeft == 0 ? scene.attack.width() : 0;
         float logWidth = uiCamera.width - scene.attack.width();
+        float right = tagLeft == 0 ? uiCamera.width : tagLeft;
+        float buttonBottom = pos;
         if (scene.emergencyMedigel.visible) {
-            float right = tagLeft == 0 ? uiCamera.width : tagLeft;
-            scene.emergencyMedigel.setPos(right - scene.emergencyMedigel.width(),
-                    pos - scene.emergencyMedigel.height());
-            logWidth -= scene.emergencyMedigel.width();
+            buttonBottom -= scene.emergencyMedigel.height();
+            scene.emergencyMedigel.setPos(right - scene.emergencyMedigel.width(), buttonBottom);
+        }
+        if (scene.equipmentToggle.visible) {
+            scene.equipmentToggle.setPos(right - scene.equipmentToggle.width(),
+                    buttonBottom - scene.equipmentToggle.height());
+        }
+        if (scene.emergencyMedigel.visible || scene.equipmentToggle.visible) {
+            logWidth -= scene.equipmentToggle.width();
         }
         scene.log.setRect(logLeft, pos, logWidth, 0);
 

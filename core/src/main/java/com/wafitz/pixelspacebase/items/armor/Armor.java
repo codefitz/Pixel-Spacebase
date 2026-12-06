@@ -67,6 +67,9 @@ public class Armor extends EquipableItem {
 
     static final String AC_DISARM = "DISARM";
 
+    static final String AC_JETPACK_ON = "JETPACK_ON";
+    static final String AC_JETPACK_OFF = "JETPACK_OFF";
+
     public int tier;
 
     /** Whether this armor provides a sealed life-support system in vacuum and harmful gas. */
@@ -87,6 +90,12 @@ public class Armor extends EquipableItem {
     /** Whether the Hunter jetpack is currently enabled. */
     public boolean hunterJetpackOn() {
         return false;
+    }
+
+    /** The available on/off action for this equipped armor, if any. */
+    public String toggleAction(Hero hero) {
+        if (!hasHunterJetpack() || !isEquipped(hero)) return null;
+        return hunterJetpackOn() ? AC_JETPACK_OFF : AC_JETPACK_ON;
     }
 
     private int hitsToKnow = HITS_TO_KNOW;

@@ -89,9 +89,16 @@ public class HoverPod extends Armor {
     }
 
     @Override
+    public String toggleAction(Hero hero) {
+        if (!isEquipped(hero) || integrity <= 0) return null;
+        return torchOn ? AC_TORCH_OFF : AC_TORCH_ON;
+    }
+
+    @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (isEquipped(hero) && integrity > 0) actions.add(torchOn ? AC_TORCH_OFF : AC_TORCH_ON);
+        String toggle = toggleAction(hero);
+        if (toggle != null) actions.add(toggle);
         return actions;
     }
 

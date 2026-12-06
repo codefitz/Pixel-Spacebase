@@ -33,8 +33,6 @@ import java.util.ArrayList;
 abstract public class ClassArmor extends Armor {
 
     private static final String AC_SPECIAL = "SPECIAL";
-    private static final String AC_JETPACK_ON = "JETPACK_ON";
-    private static final String AC_JETPACK_OFF = "JETPACK_OFF";
     private static final float TIME_TO_SWITCH_JETPACK = 1f;
     private static final String HUNTER_JETPACK = "hunterJetpack";
     private static final String JETPACK_ON = "jetpackOn";
@@ -139,9 +137,8 @@ abstract public class ClassArmor extends Armor {
         if (hero.HP >= 3 && isEquipped(hero)) {
             actions.add(AC_SPECIAL);
         }
-        if (hunterJetpack && isEquipped(hero)) {
-            actions.add(jetpackOn ? AC_JETPACK_OFF : AC_JETPACK_ON);
-        }
+        String toggle = toggleAction(hero);
+        if (toggle != null) actions.add(toggle);
         return actions;
     }
 
