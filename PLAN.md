@@ -16,7 +16,8 @@ Use the `1.0.7-dev` debug build for invulnerable exploration with a charged Port
   - [ ] Verify both services in game, including cancellation, insufficient parts and repeat visits on a restored colony save.
 - [x] Restyle Command with dark graphite plating, recessed red-alert lighting, status-coded doors and quieter plasma. The Command Core and final corridor share the updated palette.
   - [ ] Verify route and hazard legibility in game on Command decks and at the core, including in low light and on restored saves.
-- [ ] Predator enemy needs a bit of polish and smoothing - it's too bitty.
+- [x] Simplify the Predator and Hunter suit sprites with flatter armour colours and clearer helmets at the existing sprite sizes.
+  - [ ] Check both sprites at normal game scale, including the Predator's attack and the Hunter suit's flight animation.
 - [ ] Make Yog Duza hands into giant angels. The Yog Duza eye can be like the star child from 2001. The grubs can be replaced by some other mechanic I haven't thought of yet.
 - [ ] The very first level where the exit triggers a dialogue looking at the escape pod. Let's actaully make that entrance go right to the Yog Duza boss fight - a kind of fun challenge/easter egg. Rather than blocking the hero, it's like you have the option of going right into the final fight!
   - [ ] Let's make sure that door exists on the boss level, but if you exit back to level 1, then something happens (like one of the angels melts it) So you can't go back through again to the boss level (unless you fully defeated the angels first).
