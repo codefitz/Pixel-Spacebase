@@ -22,6 +22,7 @@ Still open are broader legacy save variants and later-rescue playthroughs, plane
 
 ## Agreed behaviour
 
+- After the first fall into a sealed room, Y appears after five player turns. Each later fall into a sealed room adds one turn to the wait.
 - The first rescue in each run always uses the existing random ordinary station-level journey. The destination varies; the rescue format stays the same.
 - Later rescues can send the hero to a rare encounter with the next boss, a somewhat more likely alien planet, a dark maze, or a very rare Pixel Dungeon first-floor visit.
 - Every special journey returns to the level the hero occupied before the fall that required rescue. Preserve this origin throughout the detour. This follows the current saved fall-origin ticket; do not substitute the sealed landing chamber or the destination.

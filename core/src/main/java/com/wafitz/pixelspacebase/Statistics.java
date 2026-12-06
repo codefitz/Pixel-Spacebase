@@ -42,6 +42,7 @@ public class Statistics {
     public static boolean amuletObtained = false;
     public static int rescueCradleDepths = 0;
     public static int yRescueDepartures = 0;
+    public static int sealedRoomFalls = 0;
     public static boolean yPunishedZap;
 
     public static void reset() {
@@ -63,6 +64,7 @@ public class Statistics {
         amuletObtained = false;
         rescueCradleDepths = 0;
         yRescueDepartures = 0;
+        sealedRoomFalls = 0;
         yPunishedZap = false;
 
     }
@@ -78,6 +80,7 @@ public class Statistics {
     private static final String DURATION = "duration";
     private static final String ESCAPE_POD_OVERRIDE = "amuletObtained";
     private static final String RESCUE_CRADLES = "rescueCradleDepths";
+    static final String SEALED_ROOM_FALLS = "sealedRoomFalls";
 
     public static void storeInBundle(Bundle bundle) {
         bundle.put(PARTS, partsCollected);
@@ -93,6 +96,7 @@ public class Statistics {
         bundle.put(ESCAPE_POD_OVERRIDE, amuletObtained);
         bundle.put(RESCUE_CRADLES, rescueCradleDepths);
         bundle.put("yRescueDepartures", yRescueDepartures);
+        bundle.put(SEALED_ROOM_FALLS, sealedRoomFalls);
         bundle.put("yPunishedZap", yPunishedZap);
     }
 
@@ -110,6 +114,7 @@ public class Statistics {
         amuletObtained = bundle.getBoolean(ESCAPE_POD_OVERRIDE);
         rescueCradleDepths = bundle.getInt(RESCUE_CRADLES);
         yRescueDepartures = Math.max(0, bundle.getInt("yRescueDepartures"));
+        sealedRoomFalls = Math.max(0, bundle.getInt(SEALED_ROOM_FALLS));
         yPunishedZap = bundle.getBoolean("yPunishedZap");
     }
 

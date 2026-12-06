@@ -897,6 +897,10 @@ public class SpacebaseRun {
         if (journey != null && !journey.isPunishment() && journey.rescueDepth > 0) {
             Statistics.yRescueDepartures = Math.max(1, Math.max(Statistics.yRescueDepartures, journey.journeyId));
         }
+        if (!bundle.contains(Statistics.SEALED_ROOM_FALLS)) {
+            Statistics.sealedRoomFalls = Statistics.yRescueDepartures;
+            if (hero.buff(StrandedRoomRescue.class) != null) Statistics.sealedRoomFalls++;
+        }
         if (fullLoad && !isRescueSideLevel()) {
             Y.Quest.reconcileHolodeckState(hero, depth, Statistics.deepestFloor);
         }

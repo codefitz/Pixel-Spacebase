@@ -265,6 +265,9 @@ public class InterlevelScene extends PixelScene {
             Workshop.deliverStorageTo(level);
         }
         int landingCell = level.fallLandingCell(fallIntoDoorlessRoom);
+        if (level.isDoorlessRoomCell(landingCell)) {
+            Statistics.sealedRoomFalls++;
+        }
         Buff.detach(SpacebaseRun.hero, StrandedRoomRescue.class);
         SpacebaseRun.switchLevel(level, landingCell);
         fallIntoDoorlessRoom = false;

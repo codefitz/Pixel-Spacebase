@@ -82,6 +82,25 @@ public class YRescueTest {
         }
     }
 
+    @Test public void sealedRoomFallsPersistIndependentlyOfRescueDepartures() {
+        IntBundle original = new IntBundle();
+        Statistics.storeInBundle(original);
+        try {
+            Statistics.sealedRoomFalls = 3;
+            Statistics.yRescueDepartures = 1;
+            IntBundle saved = new IntBundle();
+            Statistics.storeInBundle(saved);
+
+            Statistics.reset();
+            assertEquals(0, Statistics.sealedRoomFalls);
+            Statistics.restoreFromBundle(saved);
+            assertEquals(3, Statistics.sealedRoomFalls);
+            assertEquals(1, Statistics.yRescueDepartures);
+        } finally {
+            Statistics.restoreFromBundle(original);
+        }
+    }
+
     @Test public void punishmentReturnKeepsExactOriginAndSuspendedSideJourney() {
         YRescueJourney previous = new YRescueJourney();
         previous.recordFall(12, 19);
