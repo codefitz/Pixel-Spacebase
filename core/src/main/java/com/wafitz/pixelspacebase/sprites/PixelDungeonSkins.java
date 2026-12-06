@@ -20,17 +20,12 @@ public final class PixelDungeonSkins {
         }
     }
     public static String itemSheet(int image) {
-        return usesDungeonItemArt(image) ? Assets.PD_ITEMS : Assets.ITEMS;
-    }
-
-    private static boolean usesDungeonItemArt(int image) {
-        boolean usesSpacebaseContainer = image >= ItemSpriteSheet.AIRTANK
-                && image <= ItemSpriteSheet.SEALED_STORAGE && image != ItemSpriteSheet.BLASTER_HOLSTER;
-        return active() && !usesSpacebaseContainer;
+        return active() && ITEMS.indexOfKey(image) >= 0 ? Assets.PD_ITEMS : Assets.ITEMS;
     }
     private static final SparseIntArray ITEMS = new SparseIntArray();
     private static void map(int source, int target) { ITEMS.put(source, target); }
     static {
+        map(ItemSpriteSheet.SOMETHING, 127);
         map(ItemSpriteSheet.WEAPON_HOLDER, 5); map(ItemSpriteSheet.ARMOR_HOLDER, 6); map(ItemSpriteSheet.MODULE_HOLDER, 7);
         map(ItemSpriteSheet.PARTS, 14); map(ItemSpriteSheet.DEWDROP, 81);
         map(ItemSpriteSheet.REMAINS, 0); map(ItemSpriteSheet.DISCARDEDSUIT, 0);
@@ -67,6 +62,6 @@ public final class PixelDungeonSkins {
         map(ItemSpriteSheet.BLASTER_HOLSTER, 111);
     }
     public static int itemFrame(int spacebaseImage) {
-        return usesDungeonItemArt(spacebaseImage) ? ITEMS.get(spacebaseImage, 127) : spacebaseImage;
+        return active() ? ITEMS.get(spacebaseImage, spacebaseImage) : spacebaseImage;
     }
 }
