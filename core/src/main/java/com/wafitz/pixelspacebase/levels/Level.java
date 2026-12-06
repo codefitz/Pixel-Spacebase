@@ -55,7 +55,6 @@ import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
-import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.equippablemodules.HoloPad;
 import com.wafitz.pixelspacebase.items.equippablemodules.TechToolkit;
@@ -282,9 +281,6 @@ public abstract class Level implements Bundlable {
                         break;
                     case 3:
                         feeling = Feeling.DARK;
-                        if (SpacebaseRun.hero.belongings.getItem(Torch.class) == null) {
-                            addItemToSpawn(new Torch());
-                        }
                         addItemToSpawn(new TorchBattery());
                         viewDistance = darkViewDistance(litViewDistance);
                         break;

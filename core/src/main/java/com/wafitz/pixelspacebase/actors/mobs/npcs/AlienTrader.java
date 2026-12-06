@@ -17,6 +17,7 @@ import com.wafitz.pixelspacebase.items.weapon.missiles.Shuriken;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.watabou.utils.Bundle;
@@ -103,14 +104,16 @@ public class AlienTrader extends AlienResident {
     private void browse(Shelf shelf) {
         ArrayList<Item> offered = offers(shelf);
         String[] options = new String[offered.size() + 1];
+        ItemSprite[] icons = new ItemSprite[offered.size()];
         for (int i = 0; i < offered.size(); i++) {
             Item item = offered.get(i);
+            icons[i] = ItemSprite.forShop(item);
             options[i] = item.quantity() > 1
                     ? Messages.get(this, "offer_stack", item.trueName(), item.quantity(), price(item))
                     : Messages.get(this, "offer", item.trueName(), price(item));
         }
         options[offered.size()] = Messages.get(this, "back");
-        GameScene.show(new WndOptions(name, Messages.get(this, "greeting", SpacebaseRun.parts), options) {
+        GameScene.show(new WndOptions(name, Messages.get(this, "greeting", SpacebaseRun.parts), icons, options) {
             @Override protected void onSelect(int index) {
                 if (index < offered.size()) confirm(offered.get(index));
                 else interact();

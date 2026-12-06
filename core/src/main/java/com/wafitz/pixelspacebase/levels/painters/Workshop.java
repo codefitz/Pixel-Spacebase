@@ -88,13 +88,15 @@ public class Workshop extends Painter {
         int upgradePos = upgradeBenchPosition(level, workshop);
         ArrayList<Integer> itemCells = itemCells(level, workshop, makerPos, upgradePos, storageCells);
         int pos = itemStartIndex(level, itemCells, room.entrance());
-        Item[] supplies = {
-                new SynthesizedFood(),
-                new TorchBattery().quantity(SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? 2 : 1),
-                Random.Int(12) == 0 ? new EnhancementChip() : new Torch()
-        };
-        for (Item item : supplies) {
-            level.drop(item, itemCells.get(pos++ % itemCells.size()));
+        boolean hasChip = Random.Int(12) == 0;
+        level.drop(new SynthesizedFood(), itemCells.get(pos++ % itemCells.size()));
+        level.drop(new TorchBattery().quantity(SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? 2 : 1),
+                itemCells.get(pos++ % itemCells.size()));
+        if (hasChip) {
+            level.drop(new EnhancementChip(), itemCells.get(pos++ % itemCells.size()));
+        }
+        if (SpacebaseRun.depth == 1 || SpacebaseRun.depth == 22) {
+            level.drop(new Torch(), itemCells.get(pos % itemCells.size()));
         }
 
         placeStorageChests(level, storageCells);

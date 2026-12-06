@@ -4,6 +4,7 @@ import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
@@ -76,7 +77,8 @@ public final class WorkshopCatalog {
         add(recipes, Generator.Category.UPGRADE, 1, 5, false);
         add(recipes, Generator.Category.FOOD, 1, 5, false);
 
-        add(recipes, 1, 5, SynthesizedFood.class, Torch.class, TorchBattery.class,
+        add(recipes, 1, 3, Torch.class);
+        add(recipes, 1, 5, SynthesizedFood.class, TorchBattery.class,
                 PortableRender.class, OrdnanceKit.class);
         add(recipes, 6, 8, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
         add(recipes, 11, 15, Powercell.class, DroneController.class, WeaponTuner.class,
@@ -101,8 +103,12 @@ public final class WorkshopCatalog {
             // Armour tiers use array position instead of drop weights.
             // Include legitimate upgrades and plasmids normally distributed as fixed rewards.
             if (armour) {
-                int unlock = category.classes[i] == HunterSpaceSuit.class ? HUNTER_SUIT_DECK : 1 + i * 5;
-                add(recipes, unlock, 5 + i * 3, category.classes[i]);
+                Class<?> type = category.classes[i];
+                int unlock = deck + i * 5;
+                // Basic life support is needed as soon as exterior platforms can appear.
+                if (type == SpaceSuit.class) unlock = deck;
+                if (type == HunterSpaceSuit.class) unlock = HUNTER_SUIT_DECK;
+                add(recipes, unlock, 5 + i * 3, type);
             } else if (weight > 0 || category == Generator.Category.PLASMID
                     || category == Generator.Category.UPGRADE) {
                 boolean rare = weight < 5 && (category == Generator.Category.PLASMID

@@ -26,7 +26,6 @@ import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.actors.mobs.ReactorGrub;
-import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.levels.vents.BlazingVent;
 import com.wafitz.pixelspacebase.levels.vents.DisarmingVent;
 import com.wafitz.pixelspacebase.levels.vents.DisintegrationVent;
@@ -68,12 +67,6 @@ public class DeepContainmentDeckLevel extends RegularLevel {
 
         color1 = 0x801500;
         color2 = 0xa68521;
-    }
-
-    @Override
-    public void create() {
-        addItemToSpawn(new Torch());
-        super.create();
     }
 
     @Override

@@ -30,6 +30,8 @@ import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -85,6 +87,14 @@ public class ItemSprite extends MovieClip {
         }
 
         view(image, glowing);
+    }
+
+    public static ItemSprite forShop(Item item) {
+        int image;
+        if (item instanceof Plasmid) image = ((Plasmid) item).unsealedImage();
+        else if (item instanceof Upgrade) image = ((Upgrade) item).unsealedImage();
+        else image = item.image();
+        return new ItemSprite(image, null);
     }
 
     protected void originToCenter() {

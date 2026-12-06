@@ -14,8 +14,6 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.WorkshopCatalog.Recipe;
 import com.wafitz.pixelspacebase.items.WorkshopCatalog.Section;
-import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
-import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -113,7 +111,7 @@ public class WndWorkshop extends Window {
             content.add(divider);
 
             Item item = recipe.item;
-            ItemSprite icon = recipeIcon(item);
+            ItemSprite icon = ItemSprite.forShop(item);
             icon.x = 2;
             icon.y = y + (ROW_HEIGHT - icon.height) / 2f;
             content.add(icon);
@@ -154,7 +152,7 @@ public class WndWorkshop extends Window {
         String name = Messages.titleCase(recipe.item.trueName());
         String details = status(recipe) + "\n\n" + recipe.item.desc();
         if (!canBuild(recipe)) {
-            GameScene.show(new WndTitledMessage(recipeIcon(recipe.item), name, details));
+            GameScene.show(new WndTitledMessage(ItemSprite.forShop(recipe.item), name, details));
             return;
         }
         GameScene.show(new WndOptions(name, details, label("build"), label("cancel")) {
@@ -184,12 +182,6 @@ public class WndWorkshop extends Window {
     private void switchTo(Section category) {
         hide();
         GameScene.show(new WndWorkshop(bench, category));
-    }
-
-    private static ItemSprite recipeIcon(Item item) {
-        int image = item instanceof Plasmid ? ((Plasmid) item).unsealedImage()
-                : item instanceof Upgrade ? ((Upgrade) item).unsealedImage() : item.image();
-        return new ItemSprite(image, null);
     }
 
     private String categoryName(Section category) {
