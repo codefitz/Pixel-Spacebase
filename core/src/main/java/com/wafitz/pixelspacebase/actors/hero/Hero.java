@@ -105,6 +105,7 @@ import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.Flail;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -1063,13 +1064,30 @@ public class Hero extends Char {
 
     private boolean actAscend(HeroAction.Ascend action) {
         int stairs = action.dst;
+        if (pos == stairs && isBreachShortcutDoor(stairs)) {
+            travelThroughBreachShortcut();
+            return false;
+        }
         if (pos == stairs && pos == SpacebaseRun.level.entrance) {
 
             if (SpacebaseRun.depth == 1) {
 
                 if (belongings.getItem(EscapePodOverride.class) == null) {
-                    GameScene.show(new WndMessage(Messages.get(this, "leave")));
                     ready();
+                    if (Statistics.breachShortcutMelted) {
+                        GameScene.show(new WndMessage(Messages.get(this, "breach_shortcut_melted")));
+                    } else {
+                        GameScene.show(new WndOptions(
+                                Messages.get(this, "breach_shortcut_title"),
+                                Messages.get(this, "breach_shortcut_warning"),
+                                Messages.get(this, "breach_shortcut_proceed"),
+                                Messages.get(this, "breach_shortcut_cancel")) {
+                            @Override
+                            protected void onSelect(int index) {
+                                if (index == 0) travelThroughBreachShortcut();
+                            }
+                        });
+                    }
                 } else {
                     SpacebaseRun.win(EscapePodOverride.victoryCause());
                     SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
@@ -1104,6 +1122,21 @@ public class Hero extends Char {
             ready();
             return false;
         }
+    }
+
+    private boolean isBreachShortcutDoor(int cell) {
+        return !SpacebaseRun.isRescueSideLevel()
+                && SpacebaseRun.level instanceof DeepContainmentCoreLevel
+                && ((DeepContainmentCoreLevel) SpacebaseRun.level).isShortcutDoor(cell);
+    }
+
+    private void travelThroughBreachShortcut() {
+        curAction = null;
+        Buff.detach(this, TimeFolder.timeFreeze.class);
+        for (Mob mob : SpacebaseRun.level.mobs.toArray(new Mob[0])) {
+            if (mob instanceof HoloPad.HologramHero) mob.destroy();
+        }
+        GameScene.travelByPad(InterlevelScene.Mode.BREACH_SHORTCUT);
     }
 
     private boolean actAttack(HeroAction.Attack action) {
@@ -1536,7 +1569,8 @@ public class Hero extends Char {
 
             curAction = new HeroAction.Descend(cell);
 
-        } else if (!SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.entrance) {
+        } else if (isBreachShortcutDoor(cell)
+                || (!SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.entrance)) {
 
             curAction = new HeroAction.Ascend(cell);
 

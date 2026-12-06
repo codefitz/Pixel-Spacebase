@@ -27,6 +27,7 @@ import com.wafitz.pixelspacebase.actors.buffs.IntruderAlert;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.buffs.Paranoid;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
 import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
@@ -512,6 +513,9 @@ public class SpacebaseRun {
         }
 
         hero.pos = pos != -1 ? pos : level.exit;
+        if (level instanceof DeepContainmentCoreLevel && level.locked) {
+            Buff.affect(hero, LockedFloor.class);
+        }
         YRescueJourney journey = hero.buff(YRescueJourney.class);
         if (journey != null) {
             journey.arrived(depth);

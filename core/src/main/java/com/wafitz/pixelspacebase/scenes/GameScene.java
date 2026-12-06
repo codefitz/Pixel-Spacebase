@@ -357,6 +357,11 @@ public class GameScene extends PixelScene {
             case FALL:
                 Chasm.heroLand();
                 break;
+            case BREACH_SHORTCUT:
+                if (SpacebaseRun.depth == 1 && Statistics.breachShortcutMelted) {
+                    GLog.w(Messages.get(this, "breach_shortcut_melted"));
+                }
+                break;
             case DESCEND:
                 switch (SpacebaseRun.depth) {
                     case 1:

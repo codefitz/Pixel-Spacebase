@@ -44,6 +44,7 @@ public class Statistics {
     public static int yRescueDepartures = 0;
     public static int sealedRoomFalls = 0;
     public static boolean yPunishedZap;
+    public static boolean breachShortcutMelted;
 
     public static void reset() {
 
@@ -66,6 +67,7 @@ public class Statistics {
         yRescueDepartures = 0;
         sealedRoomFalls = 0;
         yPunishedZap = false;
+        breachShortcutMelted = false;
 
     }
 
@@ -98,6 +100,7 @@ public class Statistics {
         bundle.put("yRescueDepartures", yRescueDepartures);
         bundle.put(SEALED_ROOM_FALLS, sealedRoomFalls);
         bundle.put("yPunishedZap", yPunishedZap);
+        bundle.put("breachShortcutMelted", breachShortcutMelted);
     }
 
     public static void restoreFromBundle(Bundle bundle) {
@@ -116,6 +119,7 @@ public class Statistics {
         yRescueDepartures = Math.max(0, bundle.getInt("yRescueDepartures"));
         sealedRoomFalls = Math.max(0, bundle.getInt(SEALED_ROOM_FALLS));
         yPunishedZap = bundle.getBoolean("yPunishedZap");
+        breachShortcutMelted = bundle.getBoolean("breachShortcutMelted");
     }
 
 }

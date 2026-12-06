@@ -22,8 +22,9 @@ Use the `1.0.7-dev` debug build for invulnerable exploration with a charged Port
   - [x] Place one or two reactor grubs beside an inactive vent on newly generated Command decks 22–24. A wounded grub flees to the nearest reachable inactive vent.
   - [x] Add fragile Breach Motes to the final fight. The Child starts shedding them after it comes into view, one every five turns with at most two alive. Motes disappear after a hit or when the Child dies.
   - [ ] Verify the angels' size, attack animations and shielding, the Breach Child's repulsion and mote cadence, and grub escapes in game. Check a restored encounter and confirm victory opens the escape route.
-- [ ] The very first level where the exit triggers a dialogue looking at the escape pod. Let's actaully make that entrance go right to the Breach Child boss fight - a kind of fun challenge/easter egg. Rather than blocking the hero, it's like you have the option of going right into the final fight!
-  - [ ] Let's make sure that door exists on the boss level, but if you exit back to level 1, then something happens (like one of the angels melts it) So you can't go back through again to the boss level (unless you fully defeated the angels first).
+- [x] Add an optional Deck 1 escape-pod airlock shortcut into the Breach Child arena, with a warning and a choice to turn back.
+  - [x] Add a return door inside the arena. Retreating to Deck 1 while either angel survives melts the airlock shut for that run.
+  - [ ] Playtest both dialogue choices, the return door, retreat before and after defeating the angels, and save/reload on both decks.
 - [ ] Allow the hero to upgrade and combine different weapon classes (like the sabers). The most powerful weapon is the one that persists with a strenght bonus. We can add some new suprise weapons from combining certain types. Melee > Melee, Blaster > Blaster.
 
 ## Decisions and Features to Scope

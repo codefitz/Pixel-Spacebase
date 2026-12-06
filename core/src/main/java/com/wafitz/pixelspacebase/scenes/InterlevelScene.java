@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.effects.TeleportTransition;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -54,7 +55,7 @@ public class InterlevelScene extends PixelScene {
     private static final float TIME_TO_FADE = 0.3f;
 
     public enum Mode {
-        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, NONE
+        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, BREACH_SHORTCUT, NONE
     }
 
     public static Mode mode;
@@ -117,6 +118,9 @@ public class InterlevelScene extends PixelScene {
                             break;
                         case ASCEND:
                             ascend();
+                            break;
+                        case BREACH_SHORTCUT:
+                            breachShortcut();
                             break;
                         case CONTINUE:
                             restore();
@@ -243,7 +247,9 @@ public class InterlevelScene extends PixelScene {
             level = SpacebaseRun.loadOrCreateLevel(SpacebaseRun.depth);
             Workshop.deliverStorageTo(level);
         }
-        SpacebaseRun.switchLevel(level, level.entrance);
+        int landing = level instanceof DeepContainmentCoreLevel
+                ? ((DeepContainmentCoreLevel) level).campaignEntrance() : level.entrance;
+        SpacebaseRun.switchLevel(level, landing);
     }
 
     private void fall() throws IOException {
@@ -287,6 +293,23 @@ public class InterlevelScene extends PixelScene {
         // Enter undefeated arenas through their normal approach from either direction.
         int landing = SpacebaseRun.bossLevel() && !level.rescueBossDefeated
                 ? level.entrance > 0 ? level.entrance : level.rescueBossLandingCell() : level.exit;
+        SpacebaseRun.switchLevel(level, landing);
+    }
+
+    private void breachShortcut() throws IOException {
+        Actor.fixTime();
+        boolean entering = SpacebaseRun.depth == 1;
+        boolean melts = !entering
+                && ((DeepContainmentCoreLevel) SpacebaseRun.level).shortcutMeltsOnRetreat();
+
+        Workshop.carryStockFrom(SpacebaseRun.level);
+        StationCat.carryFollowerFrom(SpacebaseRun.level);
+        SpacebaseRun.saveAll();
+
+        Level level = SpacebaseRun.loadOrCreateLevel(entering ? 25 : 1);
+        Workshop.deliverStorageTo(level);
+        Statistics.breachShortcutMelted |= melts;
+        int landing = entering ? ((DeepContainmentCoreLevel) level).openShortcutDoor() : level.entrance;
         SpacebaseRun.switchLevel(level, landing);
     }
 
