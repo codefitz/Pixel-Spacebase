@@ -47,6 +47,7 @@ import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.MedigelContainer;
 import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
@@ -64,9 +65,11 @@ import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.DiscardedItemSprite;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
+import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.ui.ActionIndicator;
 import com.wafitz.pixelspacebase.ui.AttackIndicator;
 import com.wafitz.pixelspacebase.ui.Banner;
+import com.wafitz.pixelspacebase.ui.BuffIndicator;
 import com.wafitz.pixelspacebase.ui.BusyIndicator;
 import com.wafitz.pixelspacebase.ui.CustomTileVisual;
 import com.wafitz.pixelspacebase.ui.GameLog;
@@ -76,10 +79,10 @@ import com.wafitz.pixelspacebase.ui.HunterSensorMarkers;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.ui.LootIndicator;
 import com.wafitz.pixelspacebase.ui.QuickSlotButton;
-import com.wafitz.pixelspacebase.ui.RedButton;
 import com.wafitz.pixelspacebase.ui.ResumeIndicator;
 import com.wafitz.pixelspacebase.ui.StatusPane;
 import com.wafitz.pixelspacebase.ui.SpacebaseBackdrop;
+import com.wafitz.pixelspacebase.ui.Tag;
 import com.wafitz.pixelspacebase.ui.TerrainFeaturesTilemap;
 import com.wafitz.pixelspacebase.ui.WaterLayer;
 import com.wafitz.pixelspacebase.ui.Toast;
@@ -103,6 +106,8 @@ import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
@@ -160,9 +165,9 @@ public class GameScene extends PixelScene {
     private LootIndicator loot;
     private ActionIndicator action;
     private ResumeIndicator resume;
-    private RedButton emergencyMedigel;
-    private RedButton equipmentToggle;
-    private String equipmentToggleAction;
+    private ItemActionTag emergencyMedigel;
+    private ItemActionTag equipmentToggle;
+    private TextureFilm equipmentIcons;
 
     @Override
     public void create() {
@@ -321,38 +326,34 @@ public class GameScene extends PixelScene {
         log.camera = uiCamera;
         add(log);
 
-        emergencyMedigel = new RedButton("", 8) {
+        emergencyMedigel = new ItemActionTag(0x72CC9C, new ItemSprite(ItemSpriteSheet.AIRTANK, null)) {
             @Override
             protected void onClick() {
                 Hero hero = SpacebaseRun.hero;
                 MedigelContainer gel = hero.belongings.getItem(MedigelContainer.class);
                 String action = gel == null ? null : gel.emergencyAction(hero);
-                if (action != null && hero.ready && hero.isAlive() && hero.paralysed == 0) {
+                if (action != null && canUseItemActions(hero)) {
                     GameScene.ready();
                     gel.execute(hero, action);
                 }
             }
         };
-        emergencyMedigel.setSize(54, 24);
-        emergencyMedigel.camera = uiCamera;
-        emergencyMedigel.visible = emergencyMedigel.active = false;
         add(emergencyMedigel);
 
-        equipmentToggle = new RedButton("", 8) {
+        Image equipmentIcon = new Image(Assets.BUFFS_LARGE);
+        equipmentIcons = new TextureFilm(equipmentIcon.texture, 16, 16);
+        equipmentToggle = new ItemActionTag(0xCDD5C0, equipmentIcon) {
             @Override
             protected void onClick() {
                 Hero hero = SpacebaseRun.hero;
                 Armor armor = hero.belongings.armor;
                 String toggle = armor == null ? null : armor.toggleAction(hero);
-                if (toggle != null && hero.ready && hero.isAlive() && hero.paralysed == 0) {
+                if (toggle != null && canUseItemActions(hero)) {
                     GameScene.ready();
                     armor.execute(hero, toggle);
                 }
             }
         };
-        equipmentToggle.setSize(54, 24);
-        equipmentToggle.camera = uiCamera;
-        equipmentToggle.visible = equipmentToggle.active = false;
         add(equipmentToggle);
 
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
@@ -628,13 +629,14 @@ public class GameScene extends PixelScene {
             log.newLine();
         }
 
+        boolean layoutChanged = false;
         if (tagAttack != attack.active ||
                 tagLoot != loot.visible ||
                 tagAction != action.visible ||
                 tagResume != resume.visible) {
 
             //we only want to change the layout when new tags pop in, not when existing ones leave.
-            boolean tagAppearing = (attack.active && !tagAttack) ||
+            layoutChanged = (attack.active && !tagAttack) ||
                     (loot.visible && !tagLoot) ||
                     (action.visible && !tagAction) ||
                     (resume.visible && !tagResume);
@@ -643,39 +645,61 @@ public class GameScene extends PixelScene {
             tagLoot = loot.visible;
             tagAction = action.visible;
             tagResume = resume.visible;
-
-            if (tagAppearing) layoutTags();
         }
 
         Hero currentHero = SpacebaseRun.hero;
+        boolean canUseItems = canUseItemActions(currentHero);
         MedigelContainer gel = currentHero.belongings.getItem(MedigelContainer.class);
-        String emergencyAction = gel == null ? null : gel.emergencyAction(currentHero);
-        boolean showEmergency = emergencyAction != null && currentHero.isAlive();
-        if (showEmergency != emergencyMedigel.visible) {
-            emergencyMedigel.visible = showEmergency;
-            if (showEmergency) {
-                emergencyMedigel.text(Messages.get(gel, "ac_" + emergencyAction));
-            }
-            layoutTags();
-        }
-        boolean enableEmergency = showEmergency && currentHero.ready && currentHero.paralysed == 0;
-        if (emergencyMedigel.active != enableEmergency) emergencyMedigel.enable(enableEmergency);
+        boolean hasEmergencyAction = gel != null && gel.emergencyAction(currentHero) != null;
+        boolean showEmergency = currentHero.isAlive() && gel != null
+                && (gel.isEquipped(currentHero) || hasEmergencyAction);
+        layoutChanged |= emergencyMedigel.setState(showEmergency, canUseItems && hasEmergencyAction, true);
 
         Armor armor = currentHero.belongings.armor;
-        String toggle = armor == null ? null : armor.toggleAction(currentHero);
-        boolean showToggle = toggle != null && currentHero.isAlive();
-        if (showToggle && !toggle.equals(equipmentToggleAction)) {
-            equipmentToggle.text(Messages.get(armor, "ac_" + toggle));
+        boolean showToggle = currentHero.isAlive() && armor != null && armor.toggleAction(currentHero) != null;
+        boolean toggleOn = false;
+        if (showToggle) {
+            boolean jetpack = armor.hasHunterJetpack();
+            equipmentToggle.icon.frame(equipmentIcons.get(jetpack ? BuffIndicator.JETPACK : BuffIndicator.LIGHT));
+            toggleOn = jetpack ? armor.hunterJetpackOn() : HoverPod.torchActive(currentHero);
         }
-        equipmentToggleAction = toggle;
-        if (showToggle != equipmentToggle.visible) {
-            equipmentToggle.visible = showToggle;
-            layoutTags();
-        }
-        boolean enableToggle = showToggle && currentHero.ready && currentHero.paralysed == 0;
-        if (equipmentToggle.active != enableToggle) equipmentToggle.enable(enableToggle);
+        layoutChanged |= equipmentToggle.setState(showToggle, canUseItems, toggleOn);
 
+        if (layoutChanged) layoutTags();
         cellSelector.enable(currentHero.ready);
+    }
+
+    private static boolean canUseItemActions(Hero hero) {
+        return hero.ready && hero.isAlive() && hero.paralysed == 0;
+    }
+
+    private static class ItemActionTag extends Tag {
+        private final Image icon;
+
+        ItemActionTag(int color, Image icon) {
+            super(color);
+            this.icon = icon;
+            add(icon);
+            setSize(24, 24);
+            camera = uiCamera;
+            bg.hardlight(color);
+            visible = hotArea.active = false;
+        }
+
+        boolean setState(boolean show, boolean enabled, boolean highlighted) {
+            boolean changed = visible != show;
+            visible = hotArea.active = show;
+            icon.alpha(enabled ? (highlighted ? 1f : 0.6f) : 0.3f);
+            return changed;
+        }
+
+        @Override
+        protected void layout() {
+            super.layout();
+            icon.x = centerX() - icon.width() / 2;
+            icon.y = centerY() - icon.height() / 2;
+            align(icon);
+        }
     }
 
     private com.wafitz.pixelspacebase.ui.MazeNavigationFeedback mazeMovement;
@@ -696,42 +720,23 @@ public class GameScene extends PixelScene {
 
         float logLeft = tagLeft == 0 ? scene.attack.width() : 0;
         float logWidth = uiCamera.width - scene.attack.width();
-        float right = tagLeft == 0 ? uiCamera.width : tagLeft;
-        float buttonBottom = pos;
-        if (scene.emergencyMedigel.visible) {
-            buttonBottom -= scene.emergencyMedigel.height();
-            scene.emergencyMedigel.setPos(right - scene.emergencyMedigel.width(), buttonBottom);
-        }
-        if (scene.equipmentToggle.visible) {
-            scene.equipmentToggle.setPos(right - scene.equipmentToggle.width(),
-                    buttonBottom - scene.equipmentToggle.height());
-        }
-        if (scene.emergencyMedigel.visible || scene.equipmentToggle.visible) {
-            logWidth -= scene.equipmentToggle.width();
-        }
         scene.log.setRect(logLeft, pos, logWidth, 0);
 
-        if (scene.tagAttack) {
-            scene.attack.setPos(tagLeft, pos - scene.attack.height());
-            scene.attack.flip(tagLeft == 0);
-            pos = scene.attack.top();
-        }
+        ArrayList<Tag> tags = new ArrayList<>(6);
+        if (scene.equipmentToggle.visible) tags.add(scene.equipmentToggle);
+        if (scene.emergencyMedigel.visible) tags.add(scene.emergencyMedigel);
+        if (scene.tagAttack) tags.add(scene.attack);
+        if (scene.tagLoot) tags.add(scene.loot);
+        if (scene.tagAction) tags.add(scene.action);
+        if (scene.tagResume) tags.add(scene.resume);
 
-        if (scene.tagLoot) {
-            scene.loot.setPos(tagLeft, pos - scene.loot.height());
-            scene.loot.flip(tagLeft == 0);
-            pos = scene.loot.top();
-        }
-
-        if (scene.tagAction) {
-            scene.action.setPos(tagLeft, pos - scene.action.height());
-            scene.action.flip(tagLeft == 0);
-            pos = scene.action.top();
-        }
-
-        if (scene.tagResume) {
-            scene.resume.setPos(tagLeft, pos - scene.resume.height());
-            scene.resume.flip(tagLeft == 0);
+        if (!tags.isEmpty()) {
+            float tagHeight = Math.min(24, (float) Math.floor((pos - scene.pane.bottom()) / tags.size()));
+            for (Tag tag : tags) {
+                pos -= tagHeight;
+                tag.setRect(tagLeft, pos, tag.width(), tagHeight);
+                tag.flip(tagLeft == 0);
+            }
         }
     }
 
