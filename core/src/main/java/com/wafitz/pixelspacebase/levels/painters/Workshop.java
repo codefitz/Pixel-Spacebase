@@ -21,6 +21,7 @@
 package com.wafitz.pixelspacebase.levels.painters;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.blobs.RepairBay;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
@@ -97,6 +98,9 @@ public class Workshop extends Painter {
         }
         if (SpacebaseRun.depth == 1 || SpacebaseRun.depth == 22) {
             level.drop(new Torch(), itemCells.get(pos % itemCells.size()));
+        }
+        if (SpacebaseRun.depth % 5 == 3) {
+            RepairBay.place(level, itemCells.get(pos % itemCells.size()));
         }
 
         placeStorageChests(level, storageCells);

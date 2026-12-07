@@ -58,6 +58,8 @@ public class WellWater extends Blob {
         if (SpacebaseRun.visible[pos]) {
             if (this instanceof KnowledgebaseTerminal) {
                 Journal.add(Feature.KNOWLEDGE_TERMINAL);
+            } else if (this instanceof RepairBay) {
+                Journal.add(Feature.REPAIR_BAY);
             } else if (this instanceof MedicalTerminal) {
                 Journal.add(Feature.HEALTH_TERMINAL);
             } else if (this instanceof DiffusionalTerminal) {
@@ -147,7 +149,8 @@ public class WellWater extends Blob {
 
     public static void affectCell(int cell) {
 
-        Class<?>[] waters = {MedicalTerminal.class, HealingTank.class, KnowledgebaseTerminal.class, DiffusionalTerminal.class};
+        Class<?>[] waters = {MedicalTerminal.class, HealingTank.class, RepairBay.class,
+                KnowledgebaseTerminal.class, DiffusionalTerminal.class};
 
         for (Class<?> waterClass : waters) {
             WellWater water = (WellWater) SpacebaseRun.level.blobs.get(waterClass);

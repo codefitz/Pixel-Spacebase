@@ -50,6 +50,7 @@ import com.wafitz.pixelspacebase.items.armor.malfunctions.Displacement;
 import com.wafitz.pixelspacebase.items.armor.malfunctions.Gas;
 import com.wafitz.pixelspacebase.items.armor.malfunctions.Metabolism;
 import com.wafitz.pixelspacebase.items.armor.malfunctions.Multiplicity;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
@@ -166,6 +167,11 @@ public class Armor extends EquipableItem {
 
     @Override
     public boolean doEquip(Hero hero) {
+
+        if (hasHunterTracking() && !BiologicalDetector.isInstalled(hero)) {
+            GLog.w(Messages.get(HunterSpaceSuit.class, "detector_required"));
+            return false;
+        }
 
         detach(hero.belongings.backpack);
 

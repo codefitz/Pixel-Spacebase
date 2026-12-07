@@ -57,6 +57,7 @@ public class Terrain {
     public static final int HEALING_TANK = 30;
     public static final int TRAMPLED_OFFVENT = 31;
     public static final int SPENT_MINE = 32;
+    public static final int REPAIR_BAY = 33;
 
     // wafitz.v4 Changed to default, doesn't affect game tiles though...
     public static final int WATER = 63;
@@ -111,6 +112,7 @@ public class Terrain {
         flags[CRAFTING] = PASSABLE;
         flags[BREAKER] = PASSABLE;
         flags[HEALING_TANK] = AVOID;
+        flags[REPAIR_BAY] = AVOID;
         flags[STABILIZED_PLASMA] = flags[EMPTY];
 
     }

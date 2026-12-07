@@ -1,14 +1,19 @@
 package com.wafitz.pixelspacebase.levels.painters;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.blobs.RepairBay;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
 import com.wafitz.pixelspacebase.levels.Room;
+import com.wafitz.pixelspacebase.levels.Terrain;
 import com.watabou.utils.SparseArray;
 import org.junit.Test;
+
+import java.util.Arrays;
+import java.util.HashMap;
 
 import static org.junit.Assert.assertEquals;
 
@@ -31,6 +36,9 @@ public class WorkshopSuppliesTest {
                 workshop.connected.put(new Room(), new Room.Door(4, 1));
                 Workshop.paint(level, workshop);
                 assertEquals("Deck " + deck, deck == 1 || deck == 22 ? 1 : 0, level.torches);
+                assertEquals(deck % 5 == 3 ? 1 : 0,
+                        Arrays.stream(level.map).filter(tile -> tile == Terrain.REPAIR_BAY).count());
+                assertEquals(deck % 5 == 3, level.blobs.containsKey(RepairBay.class));
             }
         } finally {
             SpacebaseRun.depth = previousDepth;
@@ -44,7 +52,9 @@ public class WorkshopSuppliesTest {
 
         TestLevel() {
             width = height = 10;
-            map = new int[width * height];
+            length = width * height;
+            map = new int[length];
+            blobs = new HashMap<>();
             heaps = new SparseArray<Heap>() {
                 @Override public Heap get(int key) { return null; }
                 @Override public void put(int key, Heap heap) { }

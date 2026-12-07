@@ -4,7 +4,9 @@ import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -79,19 +81,27 @@ public class SpacebaseRunVisibilityTest {
             TestLevel deck = new TestLevel(12, 12);
             deck.openRoom();
             SpacebaseRun.resetVisibilityForLevel(deck);
-            SpacebaseRun.depth = 7;
-            SpacebaseRun.placeBiologicalDetector(deck);
-            assertTrue(deck.heaps.values().isEmpty());
-
-            deck.drop(new HunterSpaceSuit(), deck.exit);
+            SpacebaseRun.depth = WorkshopCatalog.HUNTER_SUIT_DECK;
+            Heap workshop = new Heap();
+            workshop.type = Heap.Type.WORKSHOP_UPGRADE;
+            workshop.pos = deck.entrance;
+            deck.heaps.put(workshop.pos, workshop);
             SpacebaseRun.recordHunterSuitPlacement(deck);
-            assertEquals(7, Statistics.firstHunterSuitDeck);
             SpacebaseRun.placeBiologicalDetector(deck);
-            SpacebaseRun.placeBiologicalDetector(deck);
-            assertEquals(2, deck.heaps.values().size());
-            assertTrue(deck.heaps.values().stream().anyMatch(heap -> heap.peek() instanceof BiologicalDetector));
+            assertEquals(0, Statistics.firstHunterSuitDeck);
+            assertEquals(1, deck.heaps.values().size());
 
-            SpacebaseRun.depth = 8;
+            SpacebaseRun.depth++;
+            deck.drop(new HunterSpaceSuit(), deck.exit).type = Heap.Type.LOCKED_CHEST;
+            SpacebaseRun.recordHunterSuitPlacement(deck);
+            assertEquals(SpacebaseRun.depth, Statistics.firstHunterSuitDeck);
+            SpacebaseRun.placeBiologicalDetector(deck);
+            SpacebaseRun.placeBiologicalDetector(deck);
+            assertEquals(3, deck.heaps.values().size());
+            assertTrue(deck.heaps.values().stream().anyMatch(heap ->
+                    heap.type == Heap.Type.HEAP && heap.peek() instanceof BiologicalDetector));
+
+            SpacebaseRun.depth++;
             TestLevel nextDeck = new TestLevel(12, 12);
             nextDeck.openRoom();
             SpacebaseRun.placeBiologicalDetector(nextDeck);
@@ -101,6 +111,35 @@ public class SpacebaseRunVisibilityTest {
             SpacebaseRun.level = previousLevel;
             Statistics.firstHunterSuitDeck = previousSuitDeck;
             Statistics.biologicalDetectorFound = previouslyFound;
+        }
+    }
+
+    @Test
+    public void hunterSuitRequiresItsDetectorAndOnlyHunterArmorCanUseIt() {
+        Hero previousHero = SpacebaseRun.hero;
+        Level previousLevel = SpacebaseRun.level;
+        try {
+            Hero hero = SpacebaseRun.hero = new Hero();
+            SpacebaseRun.level = new TestLevel(10, 10);
+            SpacebaseRun.level.floorBreakerOn = false;
+            HunterSpaceSuit suit = new HunterSpaceSuit();
+            BiologicalDetector detector = new BiologicalDetector();
+
+            hero.belongings.armor = new SpaceSuit();
+            assertFalse(suit.doEquip(hero));
+            assertTrue(hero.belongings.armor instanceof SpaceSuit);
+            hero.belongings.misc2 = detector;
+            assertFalse(HunterSpaceSuit.signatureScannerActive());
+
+            hero.belongings.armor = suit;
+            assertTrue(HunterSpaceSuit.signatureScannerActive());
+            assertFalse(detector.doUnequip(hero, true));
+            detector.malfunctioning = true;
+            assertFalse(HunterSpaceSuit.signatureScannerActive());
+            assertFalse(suit.doEquip(hero));
+        } finally {
+            SpacebaseRun.hero = previousHero;
+            SpacebaseRun.level = previousLevel;
         }
     }
 

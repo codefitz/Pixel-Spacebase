@@ -63,7 +63,7 @@ public abstract class Blaster extends Item {
 
     private static final int USAGES_TO_KNOW = 20;
 
-    private static final String AC_SHOOT = "SHOOT";
+    protected static final String AC_SHOOT = "SHOOT";
 
     private static final float TIME_TO_ZAP = 1f;
 
@@ -87,7 +87,7 @@ public abstract class Blaster extends Item {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (hero.heroClass != HeroClass.SHAPESHIFTER && (curCharges > 0 || !curChargeKnown)) {
+        if (canShoot(hero) && (curCharges > 0 || !curChargeKnown)) {
             actions.add(AC_SHOOT);
         }
 
@@ -100,7 +100,7 @@ public abstract class Blaster extends Item {
         super.execute(hero, action);
 
         if (action.equals(AC_SHOOT)) {
-            if (hero.heroClass == HeroClass.SHAPESHIFTER) {
+            if (!canShoot(hero)) {
                 GLog.w(Messages.get(this, "shapeshifter_no_blaster"));
                 return;
             }
@@ -110,6 +110,14 @@ public abstract class Blaster extends Item {
             GameScene.selectCell(zapper);
 
         }
+    }
+
+    protected boolean canShoot(Hero hero) {
+        return hero.heroClass != HeroClass.SHAPESHIFTER;
+    }
+
+    protected boolean onSelfTarget(Hero hero) {
+        return false;
     }
 
     public int targetPos(Hero user, int dst) {
@@ -311,7 +319,7 @@ public abstract class Blaster extends Item {
     }
 
     protected void fx(Ballistica bolt, Callback callback) {
-        EnergyBeam.whiteLight(curUser.sprite.parent, bolt.sourcePos, bolt.collisionPos, callback);
+        EnergyBeam.whiteLight(curUser.sprite.parent, bolt.sourcePos, bolt.path.get(zapDistance(bolt)), callback);
         Sample.INSTANCE.play(Assets.SND_ZAP);
     }
 
@@ -416,10 +424,12 @@ public abstract class Blaster extends Item {
 
                 final Blaster curBlaster = (Blaster) Blaster.curItem;
 
-                final Ballistica shot = new Ballistica(curUser.pos, target, curBlaster.collisionProperties);
-                int cell = shot.collisionPos;
+                if (!curBlaster.canShoot(curUser)) return;
 
-                if (target == curUser.pos || cell == curUser.pos) {
+                if (target == curUser.pos && curBlaster.onSelfTarget(curUser)) return;
+
+                final Ballistica shot = new Ballistica(curUser.pos, target, curBlaster.collisionProperties);
+                if (target == curUser.pos || curBlaster.zapDistance(shot) == 0) {
                     GLog.i(Messages.get(Blaster.class, "self_target"));
                     return;
                 }
@@ -447,6 +457,7 @@ public abstract class Blaster extends Item {
     };
 
     private static void zapSelectedTarget(Blaster curBlaster, Hero user, int target, Ballistica shot) {
+        if (!curBlaster.canShoot(user)) return;
         curUser = user;
         curItem = curBlaster;
         int cell = shot.collisionPos;

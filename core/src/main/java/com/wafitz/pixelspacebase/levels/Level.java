@@ -1441,6 +1441,7 @@ public abstract class Level implements Bundlable {
             case Terrain.OFFVENT:
             case Terrain.WELL:
             case Terrain.HEALING_TANK:
+            case Terrain.REPAIR_BAY:
             case Terrain.DOOR:
                 return true;
             default:
@@ -1479,6 +1480,7 @@ public abstract class Level implements Bundlable {
 
             case Terrain.WELL:
             case Terrain.HEALING_TANK:
+            case Terrain.REPAIR_BAY:
                 WellWater.affectCell(cell);
                 break;
 
@@ -1718,6 +1720,8 @@ public abstract class Level implements Bundlable {
                 return Messages.get(Level.class, "well_name");
             case Terrain.HEALING_TANK:
                 return Messages.get(Level.class, "healing_tank_name");
+            case Terrain.REPAIR_BAY:
+                return Messages.get(Level.class, "repair_bay_name");
             case Terrain.EMPTY_WELL:
                 return Messages.get(Level.class, "empty_well_name");
             case Terrain.STATUE:
@@ -1775,6 +1779,8 @@ public abstract class Level implements Bundlable {
                         : Messages.get(Level.class, "breaker_desc_off");
             case Terrain.HEALING_TANK:
                 return Messages.get(Level.class, "healing_tank_desc");
+            case Terrain.REPAIR_BAY:
+                return Messages.get(Level.class, "repair_bay_desc");
             case Terrain.EMPTY_WELL:
                 return Messages.get(Level.class, "empty_well_desc");
             default:

@@ -89,6 +89,7 @@ public class SpacebaseTilemap extends Tilemap {
         defaultVisuals.put(Terrain.CRAFTING, 24);
         defaultVisuals.put(Terrain.BREAKER, 25);
         defaultVisuals.put(Terrain.HEALING_TANK, 27);
+        defaultVisuals.put(Terrain.REPAIR_BAY, 27);
 
         defaultVisuals.put(Terrain.WATER, 63);
         // A dark, worn floor tile used for newly stabilised plasma.
@@ -126,7 +127,7 @@ public class SpacebaseTilemap extends Tilemap {
             Terrain.SPENT_MINE, Terrain.EMPTY_DECO,
             Terrain.STABILIZED_PLASMA,
             Terrain.SIGN, Terrain.WELL, Terrain.STATUE, Terrain.CRAFTING,
-            Terrain.BREAKER, Terrain.HEALING_TANK
+            Terrain.BREAKER, Terrain.HEALING_TANK, Terrain.REPAIR_BAY
     );
 
     //tiles that can stitch with chasms (from above), and which visual represents the stitching
@@ -147,6 +148,7 @@ public class SpacebaseTilemap extends Tilemap {
         chasmStitcheable.put(Terrain.STATUE, 32);
         chasmStitcheable.put(Terrain.BREAKER, 32);
         chasmStitcheable.put(Terrain.HEALING_TANK, 32);
+        chasmStitcheable.put(Terrain.REPAIR_BAY, 32);
 
         //special floor
         chasmStitcheable.put(Terrain.EMPTY_SP, 33);

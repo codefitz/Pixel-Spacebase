@@ -27,6 +27,7 @@ import com.wafitz.pixelspacebase.actors.buffs.JetPack;
 import com.wafitz.pixelspacebase.actors.buffs.LockedDown;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.StartScene;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
@@ -179,12 +180,10 @@ public class HunterSpaceSuit extends Armor {
     }
 
     public static boolean signatureScannerActive() {
-        return SpacebaseRun.hero != null && SpacebaseRun.level != null
-                && signatureScannerActive(SpacebaseRun.hero.belongings.armor, SpacebaseRun.level.floorBreakerOn);
-    }
-
-    static boolean signatureScannerActive(Armor armor, boolean floorBreakerOn) {
-        return armor != null && armor.hasHunterTracking() && !floorBreakerOn;
+        Hero hero = SpacebaseRun.hero;
+        return hero != null && SpacebaseRun.level != null && !SpacebaseRun.level.floorBreakerOn
+                && hero.belongings.armor != null && hero.belongings.armor.hasHunterTracking()
+                && BiologicalDetector.isInstalled(hero);
     }
 
 }

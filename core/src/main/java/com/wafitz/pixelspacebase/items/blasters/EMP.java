@@ -26,7 +26,6 @@ import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.EnergyBeam;
 import com.wafitz.pixelspacebase.items.Heap;
@@ -71,31 +70,43 @@ public class EMP extends Blaster {
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
         HoverPod pod = HoverPod.equipped(hero);
-        if (hero.heroClass != HeroClass.SHAPESHIFTER && pod != null
-                && pod.integrity() < pod.maxIntegrity()) actions.add(AC_REPAIR_POD);
+        if (pod != null && pod.integrity() < pod.maxIntegrity()) actions.add(AC_REPAIR_POD);
         return actions;
     }
 
     @Override
     public void execute(Hero hero, String action) {
         super.execute(hero, action);
-        if (!AC_REPAIR_POD.equals(action)) return;
+        if (AC_REPAIR_POD.equals(action)) repairPod(hero);
+    }
 
+    @Override
+    protected boolean onSelfTarget(Hero hero) {
+        return repairPod(hero);
+    }
+
+    private boolean repairPod(Hero hero) {
         HoverPod pod = HoverPod.equipped(hero);
-        if (hero.heroClass == HeroClass.SHAPESHIFTER || pod == null
-                || pod.integrity() >= pod.maxIntegrity()) return;
+        if (pod == null) return false;
+        if (pod.integrity() >= pod.maxIntegrity()) {
+            GLog.i(Messages.get(this, "pod_full"));
+            return true;
+        }
         if (curCharges < (malfunctioning ? 1 : chargesPerCast())) {
             GLog.w(Messages.get(Blaster.class, "fizzles"));
-            return;
+            return true;
         }
 
         if (pod.repair()) {
-            hero.sprite.operate(hero.pos);
-            hero.sprite.emitter().burst(Speck.factory(Speck.STEAM), 3);
-            Sample.INSTANCE.play(Assets.SND_ZAP);
+            if (hero.sprite != null) {
+                hero.sprite.operate(hero.pos);
+                hero.sprite.emitter().burst(Speck.factory(Speck.STEAM), 3);
+                Sample.INSTANCE.play(Assets.SND_ZAP);
+            }
             GLog.p(Messages.get(this, "pod_repaired"));
             blasterUsed();
         }
+        return true;
     }
 
     @Override

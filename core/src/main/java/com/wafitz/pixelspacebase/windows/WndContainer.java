@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
@@ -117,7 +118,9 @@ public class WndContainer extends WndTabbed {
         lastContainer = container;
 
         nCols = PixelSpacebase.landscape() ? COLS_L : COLS_P;
-        nRows = (Belongings.BACKPACK_SIZE + 4 + 1) / nCols + ((Belongings.BACKPACK_SIZE + 4 + 1) % nCols > 0 ? 1 : 0);
+        Item podBlaster = podBlaster(container);
+        int slots = Belongings.BACKPACK_SIZE + 4 + 1 + (podBlaster == null ? 0 : 1);
+        nRows = (slots + nCols - 1) / nCols;
 
         int slotsWidth = SLOT_SIZE * nCols + SLOT_MARGIN * (nCols - 1);
         int slotsHeight = SLOT_SIZE * nRows + SLOT_MARGIN * (nRows - 1);
@@ -132,7 +135,7 @@ public class WndContainer extends WndTabbed {
         txtTitle.y = (int) (TITLE_HEIGHT - txtTitle.height()) / 2;
         add(txtTitle);
 
-        placeItems(container);
+        placeItems(container, podBlaster);
 
         resize(slotsWidth, slotsHeight + TITLE_HEIGHT);
 
@@ -176,7 +179,16 @@ public class WndContainer extends WndTabbed {
                 lastContainer(listener, mode, title);
     }
 
-    protected void placeItems(Container container) {
+    private Item podBlaster(Container container) {
+        Hero hero = SpacebaseRun.hero;
+        if (container == hero.belongings.backpack
+                && (mode == Mode.UPGRADEABLE || mode == Mode.QUICKSLOT || mode == Mode.ALL && listener == null)) {
+            return HoverPod.equippedBlaster(hero);
+        }
+        return null;
+    }
+
+    private void placeItems(Container container, Item podBlaster) {
 
         // Equipped items
         Belongings stuff = SpacebaseRun.hero.belongings;
@@ -192,13 +204,16 @@ public class WndContainer extends WndTabbed {
             row = 1;
         }
 
+        if (podBlaster != null) placeItem(podBlaster);
+
         // Items in the container
         for (Item item : container.items) {
             placeItem(item);
         }
 
         // Free Space
-        while (count - (backpack ? 4 : nCols) < container.size) {
+        int firstSlot = backpack ? 4 : nCols;
+        while (count - firstSlot < container.size + (podBlaster == null ? 0 : 1)) {
             placeItem(null);
         }
 
@@ -417,7 +432,9 @@ public class WndContainer extends WndTabbed {
 
         @Override
         protected void onClick() {
-            if (!lastContainer.contains(item) && !item.isEquipped(SpacebaseRun.hero)) {
+            if (item == null) return;
+            if (!lastContainer.contains(item) && !item.isEquipped(SpacebaseRun.hero)
+                    && item != podBlaster(lastContainer)) {
 
                 hide();
 
