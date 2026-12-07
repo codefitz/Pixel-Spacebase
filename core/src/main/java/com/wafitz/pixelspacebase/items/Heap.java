@@ -58,6 +58,7 @@ import com.wafitz.pixelspacebase.mines.Mine.Device;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
+import com.wafitz.pixelspacebase.windows.WndLeonard;
 import com.wafitz.pixelspacebase.windows.WndQuantumStorage;
 import com.wafitz.pixelspacebase.windows.WndWorkshop;
 import com.watabou.noosa.audio.Sample;
@@ -145,6 +146,9 @@ public class Heap implements Bundlable {
                 showWorkshopStorage(hero);
                 return;
             case WORKSHOP_UPGRADE:
+                GameScene.show(new WndLeonard(new ItemSprite(image(), null),
+                        Messages.get(WndLeonard.class, "merge_equipment"), hero, false));
+                return;
             case MAKER_BENCH:
                 WndWorkshop.open(this);
                 return;

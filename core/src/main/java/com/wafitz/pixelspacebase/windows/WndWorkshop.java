@@ -18,7 +18,6 @@ import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
-import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.ui.RedButton;
 import com.wafitz.pixelspacebase.ui.RenderedTextMultiline;
 import com.wafitz.pixelspacebase.ui.ScriptPane;
@@ -67,8 +66,7 @@ public class WndWorkshop extends Window {
                 add(button);
                 y += rowHeight;
             }
-            boolean makerBench = bench.type == Heap.Type.MAKER_BENCH;
-            String lastAction = section == Section.BACKPACK ? "back" : makerBench ? "recycle" : "merge";
+            String lastAction = section == Section.BACKPACK ? "back" : "recycle";
             RedButton action = new RedButton(label(lastAction)) {
                 @Override
                 protected void onClick() {
@@ -77,9 +75,7 @@ public class WndWorkshop extends Window {
                         return;
                     }
                     hide();
-                    if (makerBench) MakerBot.render();
-                    else GameScene.show(new WndLeonard(new ItemSprite(ItemSpriteSheet.UPGRADE_BENCH, null),
-                            label("merge"), SpacebaseRun.hero, false));
+                    MakerBot.render();
                 }
             };
             action.setRect(0, y, width, rowHeight - 2);
