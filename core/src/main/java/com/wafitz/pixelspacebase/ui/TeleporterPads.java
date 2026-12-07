@@ -2,6 +2,7 @@ package com.wafitz.pixelspacebase.ui;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
@@ -40,6 +41,11 @@ public class TeleporterPads extends Group {
                 || terrain == Terrain.LOCKED_EXIT || terrain == Terrain.UNLOCKED_EXIT);
     }
 
+    public static boolean showsPad(Level level, int cell, int terrain) {
+        return isPad(level, terrain) && !(level instanceof DeepContainmentCoreLevel
+                && ((DeepContainmentCoreLevel) level).isEscapePodHatch(cell, terrain));
+    }
+
     public static int color(int terrain) {
         return terrain == Terrain.ENTRANCE ? ORANGE : BLUE;
     }
@@ -70,14 +76,14 @@ public class TeleporterPads extends Group {
         Iterator<Map.Entry<Integer, Pad>> iterator = pads.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Integer, Pad> entry = iterator.next();
-            if (!isPad(level, level.map[entry.getKey()])) {
+            if (!showsPad(level, entry.getKey(), level.map[entry.getKey()])) {
                 entry.getValue().killAndErase();
                 iterator.remove();
             }
         }
         if (!enabled(level)) return;
         for (int cell = 0; cell < level.length(); cell++) {
-            if (isPad(level, level.map[cell]) && !pads.containsKey(cell)) {
+            if (showsPad(level, cell, level.map[cell]) && !pads.containsKey(cell)) {
                 Pad pad = new Pad(cell);
                 pads.put(cell, pad);
                 add(pad);
@@ -112,7 +118,7 @@ public class TeleporterPads extends Group {
                 terrain = level.map[cell];
                 frame(film.get(padFrame(level, terrain)));
             }
-            visible = isPad(level, terrain) && Level.discoverable[cell];
+            visible = showsPad(level, cell, terrain) && Level.discoverable[cell];
             alpha(terrain == Terrain.LOCKED_EXIT ? .35f : .88f + .12f * (float) Math.sin(time * 2.5f));
         }
     }

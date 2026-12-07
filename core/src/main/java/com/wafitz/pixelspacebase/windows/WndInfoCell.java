@@ -82,7 +82,7 @@ public class WndInfoCell extends Window {
             } else {*/
                 titlebar.icon(SpacebaseTilemap.tile(cell, tile));
             //}
-            if (TeleporterPads.isPad(SpacebaseRun.level, tile)) {
+            if (TeleporterPads.showsPad(SpacebaseRun.level, cell, tile)) {
                 boolean entrance = tile == Terrain.ENTRANCE;
                 boolean locked = tile == Terrain.LOCKED_EXIT;
                 boolean returnPad = SpacebaseRun.isRescueSideLevel() && !locked;

@@ -315,9 +315,18 @@ public class DeepContainmentCoreLevel extends Level {
         return super.drop(item, cell);
     }
 
+    public boolean isEscapePodHatch(int cell, int tile) {
+        return cell == exit && (tile == Terrain.LOCKED_EXIT || tile == Terrain.UNLOCKED_EXIT
+                || tile == Terrain.EXIT);
+    }
+
     @Override
     public String tileName(int tile) {
         switch (tile) {
+            case Terrain.LOCKED_EXIT:
+            case Terrain.UNLOCKED_EXIT:
+            case Terrain.EXIT:
+                return Messages.get(this, "escape_hatch_name");
             case Terrain.WATER:
                 return Messages.get(DeepContainmentDeckLevel.class, "plasma_name");
             case Terrain.LIGHTEDVENT:
@@ -335,6 +344,11 @@ public class DeepContainmentCoreLevel extends Level {
     @Override
     public String tileDesc(int tile) {
         switch (tile) {
+            case Terrain.LOCKED_EXIT:
+                return Messages.get(this, "escape_hatch_locked");
+            case Terrain.UNLOCKED_EXIT:
+            case Terrain.EXIT:
+                return Messages.get(this, "escape_hatch_open");
             case Terrain.WATER:
                 return Messages.get(DeepContainmentDeckLevel.class, "plasma_desc");
             case Terrain.STATUE:

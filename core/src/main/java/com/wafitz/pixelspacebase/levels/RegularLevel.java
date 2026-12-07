@@ -1069,13 +1069,7 @@ public abstract class RegularLevel extends Level {
         cleanWalls();
     }
 
-    @Override
-    void cleanWalls() {
-        if (rooms == null) {
-            super.cleanWalls();
-            return;
-        }
-
+    boolean[] stationRoomFootprint() {
         boolean[] footprint = new boolean[length()];
         for (Room room : rooms) {
             if (room.type == Type.NULL) continue;
@@ -1085,7 +1079,17 @@ public abstract class RegularLevel extends Level {
                 }
             }
         }
+        return footprint;
+    }
 
+    @Override
+    void cleanWalls() {
+        if (rooms == null) {
+            super.cleanWalls();
+            return;
+        }
+
+        boolean[] footprint = stationRoomFootprint();
         boolean changed = false;
         for (int cell = 0; cell < length(); cell++) {
             // Preserve the intentional sealed fall chamber and its wall ring.

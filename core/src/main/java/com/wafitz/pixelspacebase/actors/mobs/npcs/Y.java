@@ -68,7 +68,8 @@ public class Y extends NPC {
         y.pos = center;
         for (int offset : new int[]{1, -1, level.width(), -level.width()}) {
             int cell = center + offset;
-            if (level.isDoorlessRoomCell(cell) && Actor.findChar(cell) == null && cell != hero.pos) {
+            if (level.isDoorlessRoomCell(cell) && Level.passable[cell]
+                    && Actor.findChar(cell) == null && cell != hero.pos) {
                 y.pos = cell;
                 break;
             }
