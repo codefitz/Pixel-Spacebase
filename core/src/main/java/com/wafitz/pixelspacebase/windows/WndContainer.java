@@ -124,6 +124,10 @@ public class WndContainer extends WndTabbed {
 
         RenderedText txtTitle = PixelScene.renderText(title != null ? title : Messages.titleCase(container.name()), 9);
         txtTitle.hardlight(TITLE_COLOR);
+        int maxTitleWidth = slotsWidth - 4;
+        if (txtTitle.width() > maxTitleWidth) {
+            txtTitle.scale.set(txtTitle.scale.x * maxTitleWidth / txtTitle.width());
+        }
         txtTitle.x = (int) (slotsWidth - txtTitle.width()) / 2;
         txtTitle.y = (int) (TITLE_HEIGHT - txtTitle.height()) / 2;
         add(txtTitle);
