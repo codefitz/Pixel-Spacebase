@@ -120,8 +120,6 @@ public class Workshop extends Painter {
             storedItems.clear();
         }
 
-        boolean[] workshopCells = workshopCells(level);
-
         for (int key : level.heaps.keyArray()) {
             Heap heap = level.heaps.get(key);
             if (heap == null || heap.items == null) {
@@ -134,9 +132,6 @@ public class Workshop extends Painter {
                 if (heap.sprite != null) {
                     heap.sprite.view(heap.image(), heap.glowing());
                 }
-            } else if (heap.type == Heap.Type.HEAP && workshopCells[key]) {
-                storedItems.addAll(heap.items);
-                heap.destroy();
             }
         }
     }
