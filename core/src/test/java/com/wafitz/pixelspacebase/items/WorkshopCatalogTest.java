@@ -5,6 +5,10 @@ import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
+import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
+import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
+import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.items.plasmids.FireGrenade;
@@ -43,7 +47,7 @@ public class WorkshopCatalogTest {
             sections.add(recipe.section);
         }
 
-        assertEquals(EnumSet.allOf(WorkshopCatalog.Section.class), sections);
+        assertEquals(EnumSet.complementOf(EnumSet.of(WorkshopCatalog.Section.BACKPACK)), sections);
         assertFalse(classes.contains(DM3000Launcher.class));
         WorkshopCatalog.Recipe grenade = recipe(recipes, FireGrenade.class);
         assertEquals(WorkshopCatalog.Section.ORDNANCE, grenade.section);
@@ -52,17 +56,23 @@ public class WorkshopCatalogTest {
         assertEquals(90, recipe(recipes, Torch.class).price);
         assertEquals(1, recipe(recipes, TorchBattery.class).deck);
         assertEquals(1, recipe(recipes, SynthesizedFood.class).deck);
+        assertEquals(WorkshopCatalog.Section.EVERYTHING_ELSE, recipe(recipes, SynthesizedFood.class).section);
         assertEquals(1, recipe(recipes, HealingPlasmid.class).deck);
         assertEquals(1, recipe(recipes, GravLiftPlasmid.class).deck);
         WorkshopCatalog.Recipe spaceSuit = recipe(recipes, SpaceSuit.class);
-        assertEquals(WorkshopCatalog.Section.BACKPACK, spaceSuit.section);
+        assertEquals(WorkshopCatalog.Section.ARMOR, spaceSuit.section);
         assertEquals(1, spaceSuit.deck);
         assertEquals(320, spaceSuit.price);
         assertTrue(((SpaceSuit) spaceSuit.item).providesLifeSupport());
         assertEquals(11, recipe(recipes, HunterSpaceSuit.class).deck);
         assertEquals(11, recipe(recipes, Powercell.class).deck);
         assertEquals(3000, recipe(recipes, Powercell.class).price);
+        for (Class<?> extension : new Class<?>[]{OrdnanceKit.class, UtilityKit.class,
+                PlasmidKit.class, BlasterHolster.class}) {
+            assertEquals(WorkshopCatalog.Section.BACKPACK_EXTENSIONS, recipe(recipes, extension).section);
+        }
         assertEquals(21, recipe(recipes, BrightHammer.class).deck);
+        assertEquals(WorkshopCatalog.Section.WEAPONS, recipe(recipes, BrightHammer.class).section);
         assertTrue(recipe(recipes, BrightHammer.class).price > recipe(recipes, Torch.class).price);
     }
 

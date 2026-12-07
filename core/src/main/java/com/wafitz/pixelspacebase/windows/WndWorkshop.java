@@ -49,40 +49,48 @@ public class WndWorkshop extends Window {
         int height = Math.min(152, PixelScene.uiCamera.height - 20);
         resize(width, height);
 
-        if (section == null) {
-            float y = 0;
+        if (section == null || section == Section.BACKPACK) {
+            List<Section> categories = new ArrayList<>();
             for (Section category : Section.values()) {
+                if (category.parent == section) categories.add(category);
+            }
+            float rowHeight = (float) height / (categories.size() + 1);
+            float y = 0;
+            for (Section category : categories) {
                 RedButton button = new RedButton(categoryName(category)) {
                     @Override
                     protected void onClick() {
                         switchTo(category);
                     }
                 };
-                button.setRect(0, y, width, height / 6f - 2);
+                button.setRect(0, y, width, rowHeight - 2);
                 add(button);
-                y += height / 6f;
+                y += rowHeight;
             }
-            RedButton tools = new RedButton(label(bench.type == Heap.Type.MAKER_BENCH ? "recycle" : "merge")) {
+            boolean makerBench = bench.type == Heap.Type.MAKER_BENCH;
+            String lastAction = section == Section.BACKPACK ? "back" : makerBench ? "recycle" : "merge";
+            RedButton action = new RedButton(label(lastAction)) {
                 @Override
                 protected void onClick() {
-                    hide();
-                    if (bench.type == Heap.Type.MAKER_BENCH) {
-                        MakerBot.render();
-                    } else {
-                        GameScene.show(new WndLeonard(new ItemSprite(ItemSpriteSheet.UPGRADE_BENCH, null),
-                                label("merge"), SpacebaseRun.hero, false));
+                    if (section == Section.BACKPACK) {
+                        switchTo(null);
+                        return;
                     }
+                    hide();
+                    if (makerBench) MakerBot.render();
+                    else GameScene.show(new WndLeonard(new ItemSprite(ItemSpriteSheet.UPGRADE_BENCH, null),
+                            label("merge"), SpacebaseRun.hero, false));
                 }
             };
-            tools.setRect(0, y, width, height / 6f - 2);
-            add(tools);
+            action.setRect(0, y, width, rowHeight - 2);
+            add(action);
             return;
         }
 
         RedButton back = new RedButton(label("back")) {
             @Override
             protected void onClick() {
-                switchTo(null);
+                switchTo(section.parent);
             }
         };
         back.setRect(0, 0, back.reqWidth() + 4, HEADER_HEIGHT - 2);

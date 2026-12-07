@@ -3,6 +3,7 @@ package com.wafitz.pixelspacebase.items;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
@@ -18,6 +19,7 @@ import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
+import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
 import com.wafitz.pixelspacebase.mines.Mine;
 import com.wafitz.pixelspacebase.PixelSpacebase;
@@ -30,7 +32,18 @@ public final class WorkshopCatalog {
     public static final int HUNTER_SUIT_DECK = 11;
 
     public enum Section {
-        BACKPACK, ORDNANCE, UTILITY, PLASMIDS, BLASTERS
+        BACKPACK, ORDNANCE, UTILITY, PLASMIDS, BLASTERS,
+        ARMOR(BACKPACK), BACKPACK_EXTENSIONS(BACKPACK), WEAPONS(BACKPACK), EVERYTHING_ELSE(BACKPACK);
+
+        public final Section parent;
+
+        Section() {
+            this(null);
+        }
+
+        Section(Section parent) {
+            this.parent = parent;
+        }
     }
 
     public static final class Recipe {
@@ -140,6 +153,9 @@ public final class WorkshopCatalog {
             return Section.ORDNANCE;
         }
         if (item.goesInUtilityKit() || item instanceof Upgrade) return Section.UTILITY;
-        return Section.BACKPACK;
+        if (item instanceof Armor) return Section.ARMOR;
+        if (item instanceof Container) return Section.BACKPACK_EXTENSIONS;
+        if (item instanceof Weapon) return Section.WEAPONS;
+        return Section.EVERYTHING_ELSE;
     }
 }
