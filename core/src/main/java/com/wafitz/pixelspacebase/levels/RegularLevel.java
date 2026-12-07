@@ -1082,6 +1082,39 @@ public abstract class RegularLevel extends Level {
         return footprint;
     }
 
+    private void markExteriorVacuum(Room platform) {
+        int width = width();
+        boolean[] queued = new boolean[length()];
+        int[] queue = new int[length()];
+        int head = 0, tail = 0;
+        for (int y = platform.top + 1; y < platform.bottom; y++) {
+            for (int x = platform.left + 1; x < platform.right; x++) {
+                int cell = x + y * width;
+                if (map[cell] == Terrain.EMPTY_SP) {
+                    queued[cell] = true;
+                    queue[tail++] = cell;
+                }
+            }
+        }
+
+        // Open floor shares the platform's vacuum. Doorways remain pressure boundaries.
+        int[] offsets = {-width, -1, 1, width};
+        while (head < tail) {
+            int cell = queue[head++];
+            setVacuum(cell);
+            for (int offset : offsets) {
+                int next = cell + offset;
+                if (!insideMap(next) || queued[next]) continue;
+                int terrain = map[next];
+                if (terrain == Terrain.OPEN_DOOR || (Terrain.flags[terrain] & (Terrain.SOLID | Terrain.PIT)) != 0) {
+                    continue;
+                }
+                queued[next] = true;
+                queue[tail++] = next;
+            }
+        }
+    }
+
     @Override
     void cleanWalls() {
         if (rooms == null) {
@@ -1105,6 +1138,9 @@ public abstract class RegularLevel extends Level {
         }
         if (changed) buildFlagMaps();
         discoverable = footprint;
+        for (Room room : rooms) {
+            if (room.type == Type.EXTERIOR_PLATFORM) markExteriorVacuum(room);
+        }
         revealHull();
     }
 

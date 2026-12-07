@@ -2,6 +2,7 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.levels.painters.ExteriorPlatformPainter;
 import org.junit.Test;
+import java.util.ArrayList;
 import java.util.Arrays;
 import static org.junit.Assert.*;
 
@@ -74,6 +75,46 @@ public class ExteriorPlatformTest {
                 }
             }
             assertEquals(Terrain.CHASM, level.map[room.left + room.top * level.width()]);
+        }
+    }
+
+    @Test public void mergedRoomSharesPlatformVacuumUpToTheNextDoor() {
+        RegularLevel level = new EngineeringLevel();
+        level.width = level.height = 16;
+        level.length = level.width * level.height;
+        level.map = new int[level.length];
+        level.vacuum = new boolean[level.length];
+        level.pressurized = new boolean[level.length];
+
+        Room platform = room(1, 1, 7, 7, Room.Type.EXTERIOR_PLATFORM);
+        Room merged = room(7, 3, 14, 7, Room.Type.STANDARD);
+        Room sealed = room(7, 7, 14, 13, Room.Type.STANDARD);
+        level.rooms = new ArrayList<>(Arrays.asList(platform, merged, sealed));
+        Room.Door platformDoor = new Room.Door(1, 5);
+        platform.connected.put(new Room(), platformDoor);
+        ExteriorPlatformPainter.paint(level, platform);
+
+        int opening = 7 + 5 * level.width;
+        int roomFloor = 8 + 5 * level.width;
+        int roomGrating = 9 + 5 * level.width;
+        int doorway = 9 + 7 * level.width;
+        int sealedGrating = 9 + 8 * level.width;
+        level.map[roomFloor] = Terrain.EMPTY;
+        level.map[roomGrating] = Terrain.EMPTY_SP;
+        level.map[roomGrating + level.width] = Terrain.VENT;
+        level.map[sealedGrating] = Terrain.EMPTY_SP;
+        level.setPressurized(roomGrating);
+        level.setPressurized(sealedGrating);
+
+        for (int door : new int[]{Terrain.DOOR, Terrain.OPEN_DOOR}) {
+            level.map[doorway] = door;
+            level.cleanWalls();
+            assertTrue(level.isVacuum(opening));
+            assertTrue(level.isVacuum(roomFloor));
+            assertTrue(level.isVacuum(roomGrating));
+            assertTrue(level.isVacuum(roomGrating + level.width));
+            assertFalse(level.isVacuum(doorway));
+            assertFalse(level.isVacuum(sealedGrating));
         }
     }
 
