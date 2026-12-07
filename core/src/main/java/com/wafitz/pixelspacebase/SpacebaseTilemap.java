@@ -327,7 +327,7 @@ public class SpacebaseTilemap extends Tilemap {
     }
 
     public static Image tile(int pos, int tile) {
-        if (TeleporterPads.isPad(SpacebaseRun.level, tile)) return TeleporterPads.icon(tile);
+        if (TeleporterPads.isPad(SpacebaseRun.level, tile)) return TeleporterPads.icon(SpacebaseRun.level, tile);
         Image img = new Image(instance.texture);
         img.frame(instance.tileset.get(instance.getTileVisual(pos, tile)));
         return img;

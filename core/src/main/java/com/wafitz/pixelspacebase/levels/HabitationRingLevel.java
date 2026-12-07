@@ -50,6 +50,7 @@ import com.wafitz.pixelspacebase.ui.CustomTileVisual;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.PixelParticle;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
@@ -61,6 +62,10 @@ public class HabitationRingLevel extends RegularLevel {
     public static final int TRANSPORTER_FLOOR_VISUAL = 64;
     public static final int CHANGING_ROOM_FLOOR_VISUAL = 66;
     public static final int TRANSPORTER_WALL_VISUAL = 65;
+    private static final int HABITAT_BAY_FLOOR = 70;
+    private static final int HABITAT_BAY_WALL = 71;
+    private static final int HABITAT_BAY_LIGHT_WALL = 72;
+    private static final int HABITAT_BAY_PLATFORM = 73;
 
     /** Keep the bathroom floor independent of the deck floor and its random variants. */
     public int changingRoomFloorVisual(int pos, int terrain) {
@@ -80,8 +85,33 @@ public class HabitationRingLevel extends RegularLevel {
         RegularLevel regular = (RegularLevel) level;
         int x = pos % level.width();
         int y = pos / level.width();
-        if (!containsRoomCell(regular.roomEntrance, x, y)
-                && !containsRoomCell(regular.roomExit, x, y)) return -1;
+        Room room = containsRoomCell(regular.roomEntrance, x, y) ? regular.roomEntrance
+                : containsRoomCell(regular.roomExit, x, y) ? regular.roomExit : null;
+        if (room == null) return -1;
+
+        if (level instanceof HabitationRingLevel) {
+            switch (terrain) {
+                case Terrain.EMPTY:
+                case Terrain.EMPTY_DECO:
+                case Terrain.EMPTY_SP:
+                case Terrain.HIDDEN_VENT:
+                case Terrain.VENT:
+                case Terrain.EMBERS:
+                case Terrain.SPENT_MINE:
+                    int pad = room == regular.roomEntrance ? level.entrance : level.exit;
+                    HabitationRingLevel habitat = (HabitationRingLevel) level;
+                    int quadrant = habitat.platformQuadrant(pos, habitat.platformOrigin(room, pad));
+                    if (quadrant >= 0) return HABITAT_BAY_PLATFORM + quadrant;
+                    return terrain == Terrain.EMBERS || terrain == Terrain.SPENT_MINE ? -1 : HABITAT_BAY_FLOOR;
+                case Terrain.WALL:
+                case Terrain.WALL_DECO:
+                case Terrain.SECRET_DOOR:
+                    return y == room.top && x > room.left && x < room.right
+                            ? HABITAT_BAY_LIGHT_WALL : HABITAT_BAY_WALL;
+                default:
+                    return -1;
+            }
+        }
 
         switch (terrain) {
             case Terrain.EMPTY:
@@ -121,6 +151,99 @@ public class HabitationRingLevel extends RegularLevel {
         // Habitat decks are no longer flooded, including the flooded-deck announcement.
         if (feeling == Feeling.WATER) feeling = Feeling.NONE;
         return super.build();
+    }
+
+    @Override
+    protected void paint() {
+        super.paint();
+        entrance = placeTransporterPad(roomEntrance, entrance);
+        exit = placeTransporterPad(roomExit, exit);
+    }
+
+    private int placeTransporterPad(Room room, int pad) {
+        int x = (room.left + room.right - 1) / 2;
+        int y = (room.top + room.bottom - 1) / 2;
+        int cell = x + y * width();
+        if (map[cell] != Terrain.EMPTY) return pad;
+        map[cell] = map[pad];
+        map[pad] = Terrain.EMPTY;
+        return cell;
+    }
+
+    // Grow the platform inward from the pad so it also fits around older saved pad positions.
+    private int platformOrigin(Room room, int pad) {
+        int x = pad % width();
+        int y = pad / width();
+        if (x > (room.left + room.right) / 2) x--;
+        if (y > (room.top + room.bottom) / 2) y--;
+        return x + y * width();
+    }
+
+    private int platformQuadrant(int cell, int origin) {
+        int dx = cell % width() - origin % width();
+        int dy = cell / width() - origin / width();
+        return dx >= 0 && dx < 2 && dy >= 0 && dy < 2 ? dx + 2 * dy : -1;
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        if (prepareTransporterRooms()) buildFlagMaps();
+    }
+
+    boolean prepareTransporterRooms() {
+        // Run both repairs even if the arrival room was already prepared.
+        return prepareTransporterRoom(roomEntrance, entrance) | prepareTransporterRoom(roomExit, exit);
+    }
+
+    private boolean prepareTransporterRoom(Room room, int pad) {
+        if (room == null) return false;
+        int origin = platformOrigin(room, pad);
+        int panels = 0;
+        boolean changed = false;
+        for (int y = room.top + 1; y < room.bottom; y++) {
+            for (int x = room.left + 1; x < room.right; x++) {
+                int cell = x + y * width();
+                switch (map[cell]) {
+                    case Terrain.LIGHTEDVENT:
+                    case Terrain.OFFVENT:
+                    case Terrain.TRAMPLED_OFFVENT:
+                    case Terrain.HIDDEN_VENT:
+                    case Terrain.VENT:
+                    case Terrain.INACTIVE_VENT:
+                        if (platformQuadrant(cell, origin) >= 0 || ++panels > 2) {
+                            map[cell] = Terrain.EMPTY;
+                            vents.remove(cell);
+                            changed = true;
+                        }
+                        break;
+                }
+            }
+        }
+        for (int offset : new int[]{0, 1, width(), width() + 1}) {
+            int cell = origin + offset;
+            if (map[cell] == Terrain.SIGN || map[cell] == Terrain.BREAKER) {
+                changed |= moveBayFixture(room, origin, cell);
+            }
+        }
+        return changed;
+    }
+
+    private boolean moveBayFixture(Room room, int origin, int fixture) {
+        for (int y = room.top + 1; y < room.bottom; y++) {
+            for (int x = room.left + 1; x < room.right; x++) {
+                int cell = x + y * width();
+                int terrain = map[cell];
+                if (platformQuadrant(cell, origin) < 0
+                        && (terrain == Terrain.EMPTY || terrain == Terrain.EMPTY_SP || terrain == Terrain.EMPTY_DECO)
+                        && heaps.get(cell) == null && mines.get(cell) == null && findMob(cell) == null) {
+                    map[cell] = map[fixture];
+                    map[fixture] = Terrain.EMPTY;
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     protected boolean[] water() {
@@ -202,6 +325,7 @@ public class HabitationRingLevel extends RegularLevel {
         }
 
         placeSign();
+        prepareTransporterRooms();
     }
 
     @Override
