@@ -35,8 +35,7 @@ public class QuickSlot {
      * which can happen for a stackable item that has been 'used up', these are refered to a placeholders.
      */
 
-    //note that the current max size is coded at 4, due to UI constraints, but it could be much much bigger with no issue.
-    public static final int SIZE = 5;
+    public static final int SIZE = 6;
     private Item[] slots = new Item[SIZE];
 
 

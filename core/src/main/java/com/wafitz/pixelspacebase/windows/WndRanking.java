@@ -248,7 +248,10 @@ public class WndRanking extends WndTabbed {
             }
 
             pos = 0;
-            int shownSlots = SpacebaseRun.quickslot.getItem(QuickSlot.SIZE - 1) == null ? 4 : QuickSlot.SIZE;
+            int shownSlots = QuickSlot.SIZE;
+            while (shownSlots > 4 && SpacebaseRun.quickslot.getItem(shownSlots - 1) == null) {
+                shownSlots--;
+            }
             int slotWidth = (WIDTH + 1) / shownSlots - 1;
             for (int i = 0; i < shownSlots; i++) {
                 if (SpacebaseRun.quickslot.getItem(i) != null) {
@@ -396,6 +399,7 @@ public class WndRanking extends WndTabbed {
         protected void layout() {
             bg.x = x;
             bg.y = y;
+            bg.size(width, height);
 
             super.layout();
         }

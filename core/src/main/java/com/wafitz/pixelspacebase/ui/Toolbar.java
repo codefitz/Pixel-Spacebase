@@ -144,16 +144,18 @@ public class Toolbar extends Component {
     protected void layout() {
 
         int slots = PixelSpacebase.quickSlots();
-        int rowSlots = wrapsQuickslot() ? slots - 1 : slots;
+        boolean flipped = PixelSpacebase.flipToolbar();
+        float controlsWidth = btnWait.width() + btnSearch.width() + btnInventory.width();
+        float quickslotsWidth = 0;
 
         for (int i = 0; i < btnQuick.length; i++) {
             btnQuick[i].visible = slots > i;
             btnQuick[i].enable(lastEnabled && btnQuick[i].visible);
-            //decides on quickslot layout, depending on available screen size.
-            if (rowSlots == 4 && i < rowSlots && width < 150) {
+            if (slots == 4 && i < slots && width < controlsWidth + slots * QUICKSLOT_WIDTH) {
+                int first = flipped ? 3 : 0;
+                int last = flipped ? 0 : 3;
                 if (width < 139) {
-                    if ((PixelSpacebase.flipToolbar() && i == 3) ||
-                            (!PixelSpacebase.flipToolbar() && i == 0)) {
+                    if (i == first) {
                         btnQuick[i].border(0, 0);
                         btnQuick[i].frame(88, 0, 17, 24);
                     } else {
@@ -161,12 +163,10 @@ public class Toolbar extends Component {
                         btnQuick[i].frame(88, 0, 18, 24);
                     }
                 } else {
-                    if (i == 0 && !PixelSpacebase.flipToolbar() ||
-                            i == 3 && PixelSpacebase.flipToolbar()) {
+                    if (i == first) {
                         btnQuick[i].border(0, 2);
                         btnQuick[i].frame(106, 0, 19, 24);
-                    } else if (i == 0 && PixelSpacebase.flipToolbar() ||
-                            i == 3 && !PixelSpacebase.flipToolbar()) {
+                    } else if (i == last) {
                         btnQuick[i].border(2, 1);
                         btnQuick[i].frame(86, 0, 20, 24);
                     } else {
@@ -179,71 +179,65 @@ public class Toolbar extends Component {
                 btnQuick[i].frame(64, 0, QUICKSLOT_WIDTH, 24);
             }
 
+            if (i < slots) quickslotsWidth += btnQuick[i].width();
         }
 
+        // Leave the quickslots along the bottom when the action buttons need their own row.
+        boolean separateRows = controlsWidth + quickslotsWidth > width;
+        float actionY = separateRows ? y - height : y;
+        Mode mode = Mode.valueOf(PixelSpacebase.toolbarMode());
         float right = width;
-        switch (Mode.valueOf(PixelSpacebase.toolbarMode())) {
+        switch (mode) {
             case SPLIT:
-                btnWait.setPos(x, y);
-                btnSearch.setPos(btnWait.right(), y);
+                btnWait.setPos(x, actionY);
+                btnSearch.setPos(btnWait.right(), actionY);
 
-                btnInventory.setPos(right - btnInventory.width(), y);
+                btnInventory.setPos(right - btnInventory.width(), actionY);
 
                 break;
 
             //center = group but.. well.. centered, so all we need to do is pre-emptively set the right side further in.
             case CENTER:
-                float toolbarWidth = btnWait.width() + btnSearch.width() + btnInventory.width();
-                for (int i = 0; i < rowSlots; i++) {
-                    toolbarWidth += btnQuick[i].width();
-                }
+                float toolbarWidth = controlsWidth + (separateRows ? 0 : quickslotsWidth);
                 right = (width + toolbarWidth) / 2;
 
             case GROUP:
-                btnWait.setPos(right - btnWait.width(), y);
-                btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
-                btnInventory.setPos(btnSearch.left() - btnInventory.width(), y);
+                btnWait.setPos(right - btnWait.width(), actionY);
+                btnSearch.setPos(btnWait.left() - btnSearch.width(), actionY);
+                btnInventory.setPos(btnSearch.left() - btnInventory.width(), actionY);
 
                 break;
         }
 
         float slotRight = btnInventory.left();
-        for (int i = 0; i < rowSlots; i++) {
+        if (separateRows) {
+            slotRight = mode == Mode.CENTER ? (width + quickslotsWidth) / 2 : width;
+        }
+        for (int i = 0; i < slots; i++) {
             btnQuick[i].setPos(slotRight - btnQuick[i].width(), y + 2);
             slotRight = btnQuick[i].left();
-        }
-        if (rowSlots < slots) {
-            QuickslotTool extra = btnQuick[rowSlots];
-            extra.setPos(slotRight, controlsTop());
         }
 
         for (int i = slots; i < btnQuick.length; i++) {
             btnQuick[i].setPos(x, bottom());
         }
 
-        right = width;
+        if (flipped) {
 
-        if (PixelSpacebase.flipToolbar()) {
-
-            btnWait.setPos((right - btnWait.right()), y);
-            btnSearch.setPos((right - btnSearch.right()), y);
-            btnInventory.setPos((right - btnInventory.right()), y);
+            btnWait.setPos(width - btnWait.right(), actionY);
+            btnSearch.setPos(width - btnSearch.right(), actionY);
+            btnInventory.setPos(width - btnInventory.right(), actionY);
 
             for (int i = 0; i < slots; i++) {
-                btnQuick[i].setPos(right - btnQuick[i].right(), btnQuick[i].top());
+                btnQuick[i].setPos(width - btnQuick[i].right(), btnQuick[i].top());
             }
 
         }
 
     }
 
-    private boolean wrapsQuickslot() {
-        float fullWidth = btnWait.width() + btnSearch.width() + btnInventory.width() + QUICKSLOT_WIDTH * btnQuick.length;
-        return PixelSpacebase.quickSlots() == btnQuick.length && width < fullWidth;
-    }
-
     public float controlsTop() {
-        return wrapsQuickslot() ? y - btnQuick[btnQuick.length - 1].height() + 2 : y;
+        return btnInventory.top();
     }
 
     public static void updateLayout() {

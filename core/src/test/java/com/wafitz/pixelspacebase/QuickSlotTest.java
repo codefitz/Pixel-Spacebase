@@ -8,14 +8,13 @@ import org.junit.Test;
 import java.util.Collection;
 import java.util.Collections;
 
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 public class QuickSlotTest {
     @Test
-    public void restoresPlaceholdersFromFourAndFiveSlotSaves() {
+    public void restoresPlaceholdersFromFourFiveAndSixSlotSaves() {
         Item placeholder = new Item().quantity(0);
-        for (int savedSize : new int[]{4, 5}) {
+        for (int savedSize : new int[]{4, 5, 6}) {
             boolean[] placements = new boolean[savedSize];
             placements[savedSize - 1] = true;
             Bundle saved = new Bundle() {
@@ -33,8 +32,9 @@ public class QuickSlotTest {
             QuickSlot slots = new QuickSlot();
             slots.restorePlaceholders(saved);
 
-            assertSame(placeholder, slots.getItem(savedSize - 1));
-            assertNull(slots.getItem(savedSize == 4 ? 4 : 3));
+            for (int i = 0; i < QuickSlot.SIZE; i++) {
+                assertSame(i == savedSize - 1 ? placeholder : null, slots.getItem(i));
+            }
         }
     }
 }
