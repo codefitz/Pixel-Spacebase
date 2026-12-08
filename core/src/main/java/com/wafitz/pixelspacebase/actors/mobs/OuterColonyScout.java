@@ -25,7 +25,7 @@ import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.sprites.OuterColonyScoutSprite;
 import com.watabou.utils.Random;
 
-class OuterColonyScout extends Mob {
+public class OuterColonyScout extends Mob {
 
     {
         spriteClass = OuterColonyScoutSprite.class;

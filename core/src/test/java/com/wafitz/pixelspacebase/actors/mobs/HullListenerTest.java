@@ -1,5 +1,6 @@
 package com.wafitz.pixelspacebase.actors.mobs;
 
+import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -9,6 +10,9 @@ import com.watabou.utils.SparseArray;
 
 import org.junit.Test;
 
+import java.io.DataInputStream;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Random;
 
@@ -18,6 +22,17 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class HullListenerTest {
+    @Test
+    public void spriteSheetFitsSevenFramesAtFourTimesScale() throws IOException {
+        try (DataInputStream png = new DataInputStream(new FileInputStream("src/main/assets/" + Assets.HULL_LISTENER))) {
+            assertEquals(0x89504E470D0A1A0AL, png.readLong());
+            assertEquals(13, png.readInt());
+            assertEquals(0x49484452, png.readInt());
+            assertEquals(7 * 16 * 4, png.readInt());
+            assertEquals(16 * 4, png.readInt());
+        }
+    }
+
     @Test
     public void placementRequiresReachableOpenFloorAndScalesAtSpawn() {
         OpenLevel level = new OpenLevel();
