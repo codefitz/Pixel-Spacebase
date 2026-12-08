@@ -33,7 +33,7 @@ import com.watabou.utils.Callback;
 
 import java.util.HashMap;
 
-class PowerSuit extends ClassArmor {
+public class PowerSuit extends ClassArmor {
 
 
     {

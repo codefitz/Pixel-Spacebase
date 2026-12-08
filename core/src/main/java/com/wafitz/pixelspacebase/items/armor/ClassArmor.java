@@ -134,12 +134,15 @@ abstract public class ClassArmor extends Armor {
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
         actions.remove(AC_DISARM);
-        if (hero.HP >= 3 && isEquipped(hero)) {
-            actions.add(AC_SPECIAL);
-        }
+        String special = specialAction(hero);
+        if (special != null) actions.add(special);
         String toggle = toggleAction(hero);
         if (toggle != null) actions.add(toggle);
         return actions;
+    }
+
+    public String specialAction(Hero hero) {
+        return hero.HP >= 3 && isEquipped(hero) ? AC_SPECIAL : null;
     }
 
     @Override

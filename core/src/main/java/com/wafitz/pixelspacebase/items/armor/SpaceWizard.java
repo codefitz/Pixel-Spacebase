@@ -36,7 +36,7 @@ import com.watabou.noosa.Camera;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 
-class SpaceWizard extends ClassArmor {
+public class SpaceWizard extends ClassArmor {
 
     private static int LEAP_TIME = 1;
     private static int SHOCK_TIME = 3;

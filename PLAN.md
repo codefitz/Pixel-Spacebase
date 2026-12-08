@@ -53,8 +53,10 @@ Previous build and playthrough results are in the [v1.0.6 release record](docs/P
 - [ ] Confirm Repair Blaster door warnings cover doors along the beam path. Cancel must spend no charge or turn; Fire anyway must remain available.
 - [ ] Confirm the life bar shows current HP only, and level-5 queen eggs/xenomorph spawns stay on walkable ground outside the sealed rescue chamber.
 - [x] Add an optional fifth quickslot in v1.0.7.1. Choose it in Settings. On narrow screens it sits above the fourth slot. Android 37 debug playtesting confirmed assignment, the throw prompt and a cold reload retaining both the fifth slot setting and the assigned item. The save-compatibility test covers four- and five-slot placeholder layouts.
-- [ ] Add buttons for special actions - e.g. jetpack, suit special, extinguish, consume food/battery, equipped items. Add these to the right side of the screen.
-  - [x] Add a contextual Medigel EXTINGUISH/CLEANSE button on the right. Seven focused tests and the debug build passed. A staged DM3000 emulator run cleared acid without healing in portrait and landscape. Portrait save inspection confirmed one charge spent. Verify EXTINGUISH in ordinary play.
+- [x] Finish the contextual side buttons for the jetpack, Hoverpod headlight, suit special, Medigel, food or battery, and equipped items. The food and battery buttons appear when hunger or low power sets in. The equipped-items button opens the existing item actions.
+  - Staged Android 37 runs verified the Commander headlight, jetpack, suit targeting, equipped-item actions, eating and extinguishing, plus DM3000's suit special, Cleanse and Drain in landscape. Save inspection confirmed one Medigel charge per use and one ration or battery consumed.
+  - In mirrored landscape, seven simultaneous controls wrapped to a second column and the wrapped equipped-items button opened normally.
+  - Fixed all four upgraded class suits failing to restore from saves. The Commander suit reloaded with its jetpack still on. All 181 unit tests and both Android builds passed.
 
 ### Travel, Rescues and Saved Games
 
