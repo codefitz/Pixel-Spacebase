@@ -25,7 +25,6 @@ import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.items.equippablemodules.McGyvrModule;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
@@ -63,10 +62,6 @@ public class Parts extends Item {
         SpacebaseRun.parts += quantity;
         Statistics.partsCollected += quantity;
         Badges.validatePartsCollected();
-
-        McGyvrModule.Thievery thievery = hero.buff(McGyvrModule.Thievery.class);
-        if (thievery != null)
-            thievery.collect(quantity);
 
         GameScene.pickUp(this);
         hero.sprite.showStatus(CharSprite.NEUTRAL, TXT_VALUE, quantity);

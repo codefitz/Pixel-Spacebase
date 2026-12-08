@@ -22,7 +22,6 @@ package com.wafitz.pixelspacebase.windows;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.DroneController;
@@ -35,11 +34,9 @@ import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.ui.ItemSlot;
-import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.ui.RedButton;
 import com.wafitz.pixelspacebase.ui.RenderedTextMultiline;
 import com.wafitz.pixelspacebase.ui.Window;
-import com.wafitz.pixelspacebase.utils.GLog;
 
 public class WndBotMake extends Window {
 
@@ -139,44 +136,7 @@ public class WndBotMake extends Window {
                 }
             };
 
-            final McGyvrModule.Thievery thievery = SpacebaseRun.hero.buff(McGyvrModule.Thievery.class);
-            if (thievery != null) {
-                final float chance = thievery.stealChance(price);
-                RedButton btnMcgyvr = new RedButton(Messages.get(this, "mcgyvr", Math.min(100, (int) (chance * 100)))) {
-                    @Override
-                    protected void onClick() {
-                        if (thievery.steal(price)) {
-                            Hero hero = SpacebaseRun.hero;
-                            Item item = heap.pickUp();
-                            hide();
-
-                            if (!item.doPickUp(hero)) {
-                                SpacebaseRun.level.drop(item, heap.pos).sprite.drop();
-                            }
-                        } else {
-                            boolean warned = false;
-                            for (Mob mob : SpacebaseRun.level.mobs) {
-                                if (mob instanceof MakerBot) {
-                                    mob.yell(Messages.get(mob, "thief"));
-                                    warned = true;
-                                    break;
-                                }
-                            }
-                            if (!warned) {
-                                GLog.n(Messages.get(MakerBot.class, "thief"));
-                            }
-                            breakFailedBuild(heap);
-                            hide();
-                        }
-                    }
-                };
-                btnMcgyvr.setRect(0, btnBuild.bottom() + GAP, WIDTH, BTN_HEIGHT);
-                add(btnMcgyvr);
-
-                btnCancel.setRect(0, btnMcgyvr.bottom() + GAP, WIDTH, BTN_HEIGHT);
-            } else
-                btnCancel.setRect(0, btnBuild.bottom() + GAP, WIDTH, BTN_HEIGHT);
-
+            btnCancel.setRect(0, btnBuild.bottom() + GAP, WIDTH, BTN_HEIGHT);
             add(btnCancel);
 
             resize(WIDTH, (int) btnCancel.bottom());
@@ -265,8 +225,8 @@ public class WndBotMake extends Window {
     }
 
     private int cost(Item item) {
-        int cost = item.cost() * 5 * (SpacebaseRun.depth / 5 + 1);
-        return cost;
+        int basePrice = item.cost() * 5 * (SpacebaseRun.depth / 5 + 1);
+        return McGyvrModule.craftingPrice(SpacebaseRun.hero, basePrice);
     }
 
     private void build(Heap heap) {
@@ -284,10 +244,5 @@ public class WndBotMake extends Window {
         if (!item.doPickUp(hero)) {
             SpacebaseRun.level.drop(item, heap.pos).sprite.drop();
         }
-    }
-
-    private void breakFailedBuild(Heap heap) {
-        Item item = heap.pickUp();
-        GLog.w(Messages.get(this, "broken", item.toString()));
     }
 }

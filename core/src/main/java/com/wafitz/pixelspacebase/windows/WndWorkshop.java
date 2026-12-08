@@ -8,6 +8,7 @@ import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.McGyvrModule;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.items.Item;
@@ -136,18 +137,23 @@ public class WndWorkshop extends Window {
         list.setRect(0, HEADER_HEIGHT, width, height - HEADER_HEIGHT);
     }
 
+    private int price(Recipe recipe) {
+        return McGyvrModule.craftingPrice(SpacebaseRun.hero, recipe.price);
+    }
+
     private String status(Recipe recipe) {
-        if (recipe.deck > Statistics.deepestFloor) return label("locked", recipe.price, recipe.deck);
-        if (recipe.alreadyOwned(SpacebaseRun.hero)) return label("owned", recipe.price);
-        if (recipe.alreadyGenerated()) return label("unavailable", recipe.price);
-        return label("parts", recipe.price);
+        int price = price(recipe);
+        if (recipe.deck > Statistics.deepestFloor) return label("locked", price, recipe.deck);
+        if (recipe.alreadyOwned(SpacebaseRun.hero)) return label("owned", price);
+        if (recipe.alreadyGenerated()) return label("unavailable", price);
+        return label("parts", price);
     }
 
     private boolean canBuild(Recipe recipe) {
         return SpacebaseRun.hero.isAlive()
                 && SpacebaseRun.level.heaps.get(bench.pos) == bench
                 && (SpacebaseRun.hero.pos == bench.pos || SpacebaseRun.level.adjacent(SpacebaseRun.hero.pos, bench.pos))
-                && Statistics.deepestFloor >= recipe.deck && SpacebaseRun.parts >= recipe.price
+                && Statistics.deepestFloor >= recipe.deck && SpacebaseRun.parts >= price(recipe)
                 && !recipe.alreadyOwned(SpacebaseRun.hero) && !recipe.alreadyGenerated()
                 && !Level.blocksItem(recipe.item);
     }
@@ -165,15 +171,16 @@ public class WndWorkshop extends Window {
                 if (index != 0 || !canBuild(recipe)) return;
                 Hero hero = SpacebaseRun.hero;
                 Item item = recipe.item;
-                SpacebaseRun.parts -= recipe.price;
+                int price = price(recipe);
+                SpacebaseRun.parts -= price;
                 if (!item.doPickUp(hero)) {
-                    SpacebaseRun.parts += recipe.price;
+                    SpacebaseRun.parts += price;
                     GLog.w(label("full"));
                     return;
                 }
                 item.identify();
                 if (item instanceof HunterScanner) {
-                    ((HunterScanner) item).recordPurchasePrice(recipe.price);
+                    ((HunterScanner) item).recordPurchasePrice(price);
                 }
                 if (item instanceof EquippableModule) {
                     Generator.removeEquippableModule((EquippableModule) item);
