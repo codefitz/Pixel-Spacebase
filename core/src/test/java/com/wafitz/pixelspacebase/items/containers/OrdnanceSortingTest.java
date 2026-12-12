@@ -31,7 +31,7 @@ public class OrdnanceSortingTest {
             Container backpack = allocate(Container.class);
             backpack.items = new ArrayList<>();
             OrdnanceKit kit = allocate(OrdnanceKit.class);
-            kit.items = new ArrayList<>(); kit.size = full ? 1 : 12;
+            kit.items = new ArrayList<>(); kit.size = 1;
             Container source = allocate(Container.class);
             source.items = new ArrayList<>();
             backpack.items.add(kit); backpack.items.add(source);

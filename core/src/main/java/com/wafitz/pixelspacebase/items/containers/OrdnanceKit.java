@@ -28,7 +28,7 @@ public class OrdnanceKit extends Container {
     {
         image = ItemSpriteSheet.ORDNANCE_KIT;
 
-        size = 12;
+        size = 18;
     }
 
     @Override
