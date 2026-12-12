@@ -21,10 +21,20 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Badges;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.items.EscapePodOverride;
+import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.levels.painters.Painter;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.EscapePodScene;
+import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.ui.CustomTileVisual;
+import com.wafitz.pixelspacebase.windows.WndMessage;
+import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.watabou.noosa.Group;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
@@ -41,7 +51,12 @@ public class LastLevel extends Level {
         viewDistance = 8;
     }
 
-    private int pedestal;
+    // Clockwise from the upper left. Each nose extends one cell beyond its hatch.
+    private static final int[][] PODS = {
+            {-2, -4, 0, -1}, {2, -4, 0, -1},
+            {4, -2, 1, 0}, {4, 2, 1, 0},
+            {-4, 2, -1, 0}, {-4, -2, -1, 0}
+    };
 
     @Override
     protected void setupSize() {
@@ -118,11 +133,8 @@ public class LastLevel extends Level {
         entrance = (height - 2) * width() + mid;
         map[entrance] = Terrain.ENTRANCE;
 
-        pedestal = 12 * (width()) + mid;
-        map[pedestal] = Terrain.PEDESTAL;
-        map[pedestal - 1 - width()] = map[pedestal + 1 - width()] = map[pedestal - 1 + width()] = map[pedestal + 1 + width()] = Terrain.STATUE_SP;
-
-        exit = pedestal;
+        exit = 12 * width() + mid;
+        installBay();
 
         feeling = Feeling.NONE;
         viewDistance = 8;
@@ -149,7 +161,86 @@ public class LastLevel extends Level {
 
     @Override
     protected void createItems() {
-        drop(new EscapePodOverride(), pedestal);
+        // Boarding is handled at the hatches.
+    }
+
+    private void installBay() {
+        // Keep the old arrival cell walkable for travel and existing saves.
+        map[exit] = Terrain.PEDESTAL;
+        addTile(exit, 0);
+        for (int i = 0; i < PODS.length; i++) {
+            int[] pod = PODS[i];
+            int hatch = exit + pod[0] + pod[1] * width();
+            int nose = hatch + pod[2] + pod[3] * width();
+            map[hatch] = map[nose] = Terrain.STATUE;
+            addTile(hatch, i + 1);
+            addTile(nose, PODS.length + i + 1);
+        }
+    }
+
+    private void addTile(int cell, int frame) {
+        BayTile tile = new BayTile(frame);
+        tile.pos(cell % width(), cell / width());
+        customTiles.add(tile);
+    }
+
+    public static class BayTile extends CustomTileVisual {
+        public BayTile() { } // Restored by Bundle.
+
+        private BayTile(int frame) {
+            ofsX = frame;
+        }
+
+        int number() {
+            return ofsX > PODS.length ? ofsX - PODS.length : ofsX;
+        }
+
+        @Override
+        public CustomTileVisual create() {
+            tx = Assets.ESCAPE_BAY;
+            name = Messages.get(LastLevel.class, number() == 0 ? "receiver" : "pod", number());
+            return super.create();
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(LastLevel.class, number() == 0 ? "offline" : "pod_desc");
+        }
+    }
+
+    private BayTile tileAt(int cell) {
+        for (CustomTileVisual tile : customTiles) {
+            if (tile instanceof BayTile && tile.tileX + tile.tileY * width() == cell) return (BayTile) tile;
+        }
+        return null;
+    }
+
+    public int operationTarget(int cell) {
+        BayTile tile = tileAt(cell);
+        if (tile == null) return -1;
+        if (tile.number() == 0) return exit;
+        int[] pod = PODS[tile.number() - 1];
+        return exit + pod[0] + pod[1] * width();
+    }
+
+    public void operate(int cell) {
+        BayTile tile = tileAt(cell);
+        if (tile == null) return;
+        int number = tile.number();
+        if (number == 0) {
+            GameScene.show(new WndMessage(Messages.get(LastLevel.class, "offline")));
+            return;
+        }
+        GameScene.show(new WndOptions(Messages.get(LastLevel.class, "pod", number),
+                Messages.get(LastLevel.class, StationCat.isCarried() ? "launch_cat" : "launch"),
+                Messages.get(LastLevel.class, "leave"), Messages.get(LastLevel.class, "stay")) {
+            @Override
+            protected void onSelect(int index) {
+                if (index != 0) return;
+                Badges.validateVictory();
+                EscapePodScene.launch(StationCat.isCarried() ? EscapePodOverride.CatRescue.class : LastLevel.class);
+            }
+        });
     }
 
     @Override
@@ -204,9 +295,33 @@ public class LastLevel extends Level {
         return visuals;
     }
 
+    private boolean removeUnclaimedOverride() {
+        if (Statistics.amuletObtained || Statistics.rescueCradleDepths != 0 || tileAt(exit) != null) return false;
+        Heap heap = heaps.get(exit);
+        if (heap == null) return false;
+        for (Item item : heap.items) {
+            if (item instanceof EscapePodOverride) {
+                heap.items.remove(item);
+                if (heap.items.isEmpty()) heaps.remove(exit);
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        // Only convert the original unclaimed pedestal. A picked-up override can
+        // be dropped again, so the heap alone isn't proof of an untouched run.
+        if (removeUnclaimedOverride()) {
+            for (int i = 0; i < length(); i++) {
+                if (map[i] == Terrain.STATUE_SP) map[i] = Terrain.EMPTY;
+            }
+            installBay();
+            buildFlagMaps();
+            cleanWalls();
+        }
         for (int i = 0; i < length(); i++) {
             // Remove the old platform pools while preserving player-created rinse puddles.
             if (map[i] == Terrain.WATER && !isRinseWaterCell(i)) {

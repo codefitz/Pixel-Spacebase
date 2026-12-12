@@ -107,6 +107,7 @@ import com.wafitz.pixelspacebase.items.weapon.melee.Flail;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
 import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
+import com.wafitz.pixelspacebase.levels.LastLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -844,6 +845,8 @@ public class Hero extends Char {
             sprite.operate(dst);
             if (SpacebaseRun.level.map[dst] == Terrain.BREAKER) {
                 FloorBreaker.operate(dst);
+            } else if (SpacebaseRun.level instanceof LastLevel) {
+                ((LastLevel) SpacebaseRun.level).operate(dst);
             }
             return false;
 
@@ -1534,6 +1537,7 @@ public class Hero extends Char {
         Heap heap;
 
         heap = SpacebaseRun.level.heaps.get(cell);
+        int bayTarget;
 
         if (mapTap && cell == pos && canPressFromAbove() && SpacebaseRun.level.canPress(cell)) {
 
@@ -1570,6 +1574,11 @@ public class Hero extends Char {
                 default:
                     curAction = new HeroAction.OpenChest(cell);
             }
+
+        } else if (SpacebaseRun.level instanceof LastLevel
+                && (bayTarget = ((LastLevel) SpacebaseRun.level).operationTarget(cell)) >= 0) {
+
+            curAction = new HeroAction.Operate(bayTarget);
 
         } else if (SpacebaseRun.level.map[cell] == Terrain.BREAKER) {
 

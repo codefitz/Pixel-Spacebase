@@ -5,14 +5,46 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LastLevelTest {
-    @Test
-    public void damagedBridgeHasNoSafeBypassOrHiddenRoom() {
+    private LastLevel buildBay() {
         LastLevel level = new LastLevel();
         level.setupSize();
         level.map = new int[level.length()];
         level.vacuum = new boolean[level.length()];
+        level.customTiles = new java.util.HashSet<>();
         assertTrue(level.build());
         level.decorate();
+        level.createItems();
+        return level;
+    }
+
+    @Test
+    public void podsHaveSolidHullsAndReachableHatchesAroundAWalkableReceiver() {
+        LastLevel level = buildBay();
+        int center = level.exit;
+        int w = level.width();
+        assertEquals(13, level.customTiles.size());
+        assertEquals(center, level.operationTarget(center));
+        assertTrue((Terrain.flags[level.map[center]] & Terrain.PASSABLE) != 0);
+        assertEquals(-1, level.operationTarget(center + w));
+        for (int side : new int[]{-1, 1}) {
+            checkPod(level, center + side * 2 - 4 * w, -w);
+            checkPod(level, center + side * 4 - 2 * w, side);
+            checkPod(level, center + side * 4 + 2 * w, side);
+        }
+    }
+
+    private void checkPod(LastLevel level, int hatch, int outward) {
+        assertEquals(hatch, level.operationTarget(hatch));
+        assertEquals(hatch, level.operationTarget(hatch + outward));
+        assertTrue((Terrain.flags[level.map[hatch]] & Terrain.SOLID) != 0);
+        assertTrue((Terrain.flags[level.map[hatch + outward]] & Terrain.SOLID) != 0);
+        assertTrue((Terrain.flags[level.map[hatch - outward]] & Terrain.PASSABLE) != 0);
+        assertFalse(level.isVacuum(hatch - outward));
+    }
+
+    @Test
+    public void damagedBridgeHasNoSafeBypassOrHiddenRoom() {
+        LastLevel level = buildBay();
 
         assertFalse(level.needsDoorlessRoom());
         assertFalse(level.isVacuum(level.entrance));

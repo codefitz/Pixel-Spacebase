@@ -28,7 +28,7 @@ If a survivor dies, show them as lost and keep the remaining rescues and launch 
 
 ## Four endings
 
-Use a shared, skippable in-engine movie. Open on the selected pod detaching, cut to the cockpit, then follow the descent through clouds to an Earthlike world with oceans and a green shoreline. Show the actual hero and, if carried at launch, the cat beside them. In the full rescue cut, five other pods enter formation and land nearby. Give each outcome its own final shot, ranking caption and permanent badge.
+Use one skippable in-engine sequence for all four endings. Combine the actual hero, cat and survivor sprites with layered pixel-art illustrations. Give each outcome its own final shot, ranking caption and permanent badge.
 
 | Rescued | Cat aboard | Closing shot | Proposed achievement |
 | --- | --- | --- | --- |
@@ -39,6 +39,20 @@ Use a shared, skippable in-engine movie. Open on the selected pod detaching, cut
 
 Proposed partial rescue rule — rescued passengers launch safely even if the hero leaves early. Show their pods peeling away towards a separate landing site and credit the exact number saved. Reserve the reunion and full rescue badges for all five. Award exactly one ending badge per launch. Collecting all four takes separate runs.
 
+## Ending storyboard
+
+Aim for about 25 seconds from confirmed launch to the closing shot. Let movement, music and sound carry the story. Keep any captions short and render them separately from the artwork.
+
+| Time | Presentation | Action |
+| --- | --- | --- |
+| 0–4 s | In-game sprites | The selected hatch seals under flashing bay lights. The clamps release with a heavy clunk and the pod detaches. |
+| 4–9 s | Exterior illustration | The pod clears the damaged station. Move the pod and exhaust across a slowly drifting starfield. Bring in one additional pod per rescued survivor. |
+| 9–13 s | Illustrated cockpit with sprites | Show the player's class at the controls. If carried, the cat climbs onto the dashboard and watches the station recede. |
+| 13–19 s | Illustrated descent with animated pods | Clouds part over an Earthlike world with oceans and a green shoreline. With one to four rescues, show the other pods peeling away. With five, keep the formation together through landing. |
+| 19–25 s | Illustrated beach with sprites | The hatch opens. Play the closing action from the outcome table, then hold on the final composition with the sound of waves. |
+
+Reuse the cockpit and beach backgrounds across all classes. Keep moving objects on separate transparent layers and use the existing engine for fades, sprite animation and sound. Frame the action so the hero, cat and companion pods remain visible in portrait and landscape.
+
 ## Implementation order
 
 - [ ] Build the bay in LastLevel. Route hatch and receiver interactions through the existing hero interaction system. Keep the level arrival coordinate usable for travel. Remove the new-run EscapePodOverride drop and prevent accidental travel beyond Deck 26.
@@ -46,6 +60,8 @@ Proposed partial rescue rule — rescued passengers launch safely even if the he
 - [ ] Add Survivor dialogue and Portal Tunneler checks, journal progress and return travel. Leave ordinary dialogue, normal tunneling and unrelated Y rescue travel intact.
 - [ ] Replace the pickup-driven EscapePodScene flow for new runs. Audit Statistics.amuletObtained effects on respawns, music and bones. Keep the Deck 1 shortcut from becoming a second victory trigger. Retire the five sign-based RescueCradle and core-stabilisation route for new runs, subject to review. Preserve the old route for saves already carrying the override or with cradle progress. Upgrade untouched saved bays without leaving a loose override. Keep legacy ranking and item aliases readable.
 - [ ] Resolve the ending once at confirmed launch using rescued count and StationCat.isCarried(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
+- [ ] Start with the exterior launch illustration. Check its palette, scale and silhouette against the game sprites on a phone before producing the cockpit, descent and beach art.
+- [ ] Build the solo escape sequence first using existing scene and animation code. Add the cat, partial rescue flyaway and full crew reunion as variations driven by the recorded launch result.
 
 ## Acceptance checks
 
@@ -53,3 +69,4 @@ Proposed partial rescue rule — rescued passengers launch safely even if the he
 - [ ] Test no tunneler, unpaired, depleted, dropped, recovered and recharged states. Confirm personal markers survive. Test normal and shortcut runs with ordinary starting inventory.
 - [ ] Reload before and after each transfer, after returning and after a death. Check lost survivors, missing placements, repeat interactions, full inventory, locked travel and early departure with one and four rescued.
 - [ ] Test all four outcomes with and without skipping the movie. Verify the cat at launch, passenger count, badge persistence, ranking, single victory and save cleanup. Check a legacy override save and a partially completed cradle run.
+- [ ] Check each playable class in the cockpit and on the beach in both orientations. Count companion pods for zero, one, four and five rescues. Skip during launch, descent and the final shot and confirm the sequence exits cleanly to rankings without lingering audio.

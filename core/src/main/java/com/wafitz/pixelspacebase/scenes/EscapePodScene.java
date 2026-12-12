@@ -46,6 +46,12 @@ public class EscapePodScene extends PixelScene {
 
     private Image amulet;
 
+    public static void launch(Class<?> cause) {
+        SpacebaseRun.win(cause);
+        SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
+        Game.switchScene(SurfaceScene.class);
+    }
+
     @Override
     public void create() {
         super.create();
@@ -64,9 +70,7 @@ public class EscapePodScene extends PixelScene {
         RedButton btnExit = new RedButton(Messages.get(this, "exit")) {
             @Override
             protected void onClick() {
-                SpacebaseRun.win(EscapePodOverride.victoryCause());
-                SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
-                Game.switchScene(SurfaceScene.class);
+                launch(EscapePodOverride.victoryCause());
             }
         };
         btnExit.setSize(WIDTH, BTN_HEIGHT);
