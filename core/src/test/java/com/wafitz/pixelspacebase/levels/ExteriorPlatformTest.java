@@ -1,5 +1,6 @@
 package com.wafitz.pixelspacebase.levels;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.levels.painters.ExteriorPlatformPainter;
 import org.junit.Test;
 import java.util.ArrayList;
@@ -7,11 +8,19 @@ import java.util.Arrays;
 import static org.junit.Assert.*;
 
 public class ExteriorPlatformTest {
-    @Test public void skipsFirstFloorAndBossLevels() {
-        assertFalse(RegularLevel.shouldAssignExteriorPlatform(1, false));
-        assertFalse(RegularLevel.shouldAssignExteriorPlatform(21, false));
-        assertFalse(RegularLevel.shouldAssignExteriorPlatform(5, true));
-        assertTrue(RegularLevel.shouldAssignExteriorPlatform(2, false));
+    @Test public void platformsUseIndependentSeedBitsOnlyOnEligibleDecks() {
+        long originalSeed = SpacebaseRun.seed;
+        try {
+            SpacebaseRun.seed = 1L << 2;
+            assertTrue(Level.shouldAssignExteriorPlatform(2));
+            assertFalse(Level.shouldAssignExteriorPlatform(3));
+            SpacebaseRun.seed = (1L << 27) - 1;
+            for (int depth : new int[]{1, 5, 10, 15, 20, 21, 25, 26}) {
+                assertFalse(Level.shouldAssignExteriorPlatform(depth));
+            }
+        } finally {
+            SpacebaseRun.seed = originalSeed;
+        }
     }
 
     @Test public void platformFallsAlwaysLandInSealedRoom() {

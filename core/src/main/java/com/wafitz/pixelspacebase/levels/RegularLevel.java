@@ -169,7 +169,7 @@ public abstract class RegularLevel extends Level {
         }
         if (!assignRoomType())
             return false;
-        if (shouldAssignExteriorPlatform(SpacebaseRun.depth, SpacebaseRun.bossLevel())
+        if (shouldAssignExteriorPlatform(SpacebaseRun.depth)
                 && !assignExteriorPlatform(rooms)) return false;
 
         if (SpacebaseRun.depth == 2 && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR)
@@ -297,10 +297,6 @@ public abstract class RegularLevel extends Level {
             }
         }
         return false;
-    }
-
-    static boolean shouldAssignExteriorPlatform(int depth, boolean bossLevel) {
-        return depth > 1 && depth != 21 && !bossLevel;
     }
 
     public boolean isExteriorPlatformJump(int cell) {

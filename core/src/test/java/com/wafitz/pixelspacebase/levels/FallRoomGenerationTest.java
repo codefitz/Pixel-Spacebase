@@ -27,10 +27,26 @@ public class FallRoomGenerationTest {
         rewards.setAccessible(true);
 
         int originalDepth = SpacebaseRun.depth;
+        long originalSeed = SpacebaseRun.seed;
         HashSet<String> shapes = new HashSet<>();
         boolean hole = false, healing = false, explosive = false, airlock = false, rare = false;
         try {
-            SpacebaseRun.depth = 4;
+            SpacebaseRun.seed = (1L << 27) - 1;
+            for (int depth : new int[]{4, 9, 14, 19, 24}) {
+                SpacebaseRun.depth = depth;
+                TestLevel beforeBoss = new TestLevel();
+                create.invoke(beforeBoss);
+                assertEquals(-1, beforeBoss.doorlessRoomLandingCell());
+            }
+
+            SpacebaseRun.depth = 3;
+            SpacebaseRun.seed = 0;
+            TestLevel skipped = new TestLevel();
+            create.invoke(skipped);
+            assertEquals(-1, skipped.doorlessRoomLandingCell());
+
+
+            SpacebaseRun.seed = 1L << 4;
             Random.seed(526);
             for (int sample = 0; sample < 80; sample++) {
                 TestLevel level = new TestLevel();
@@ -85,6 +101,7 @@ public class FallRoomGenerationTest {
             }
         } finally {
             SpacebaseRun.depth = originalDepth;
+            SpacebaseRun.seed = originalSeed;
             Random.seed();
         }
         assertEquals(3, shapes.size());

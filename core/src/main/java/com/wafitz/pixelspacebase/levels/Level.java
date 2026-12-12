@@ -522,9 +522,15 @@ public abstract class Level implements Bundlable {
         return true;
     }
 
+    static boolean shouldAssignExteriorPlatform(int depth) {
+        // One bit per platform deck keeps both ends of a jump in sync across saves and layout retries.
+        return depth > 1 && depth <= 24 && depth != 21 && !SpacebaseRun.bossLevel(depth)
+                && (SpacebaseRun.seed & (1L << depth)) != 0;
+    }
+
     private void createDoorlessRoom() {
-        // Also applies when loading older saves that do not contain a chamber.
-        if (!needsDoorlessRoom()) return;
+        if (!needsDoorlessRoom() || (SpacebaseRun.isRescueSideLevel() && !SpacebaseRun.bossLevel())) return;
+        if (!shouldAssignExteriorPlatform(SpacebaseRun.nextDepth(SpacebaseRun.depth))) return;
         paintDoorlessRoom();
     }
 
