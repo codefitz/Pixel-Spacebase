@@ -31,7 +31,6 @@ import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.effects.EnergyBeam;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
-import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.watabou.noosa.audio.Sample;
@@ -56,8 +55,9 @@ public class FreezeThrower extends DamageBlaster {
     @Override
     protected void onZap(Ballistica bolt) {
 
-        // Freeze Blaster shots convert Command plasma on the impact tile into weak, walkable plating.
-        SpacebaseRun.level.stabilisePlasma(bolt.collisionPos);
+        for (int cell : bolt.subPath(1, bolt.dist)) {
+            SpacebaseRun.level.stabilisePlasma(cell);
+        }
 
         Heap heap = SpacebaseRun.level.heaps.get(bolt.collisionPos);
         if (heap != null) {
@@ -76,7 +76,7 @@ public class FreezeThrower extends DamageBlaster {
                 //7.5% less damage per turn of chill remaining
                 float chill = ch.buff(Chill.class).cooldown();
                 damage = (int) Math.round(damage * Math.pow(0.925f, chill));
-            } else {
+            } else if (ch.sprite != null) {
                 ch.sprite.burst(0xFF99CCFF, level() / 2 + 2);
             }
 
@@ -84,10 +84,8 @@ public class FreezeThrower extends DamageBlaster {
             ch.damage(damage, this);
 
             if (ch.isAlive()) {
-                if (Level.water[ch.pos])
-                    Buff.prolong(ch, Chill.class, 4 + level());
-                else
-                    Buff.prolong(ch, Chill.class, 2 + level());
+                // Frost expires after mobs act, so their next action counts as the first frozen turn.
+                Buff.prolong(ch, Frost.class, ch.cooldown() + Math.max(0, level()) * Actor.TICK);
             }
         }
     }

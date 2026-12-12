@@ -227,6 +227,7 @@ public class StationCatBehaviourTest {
     private static class TestLevel extends Level {
         TestLevel() {
             width = 9; height = 7; length = width * height; map = new int[length]; mobs = new HashSet<>();
+            heaps = new com.wafitz.pixelspacebase.levels.TestCells<>();
             Level.passable = new boolean[length]; Level.avoid = new boolean[length]; Level.fieldOfView = new boolean[length];
             for (int cell = 0; cell < length; cell++) {
                 map[cell] = insideMap(cell) ? Terrain.EMPTY : Terrain.WALL;

@@ -1017,6 +1017,10 @@ public abstract class Level implements Bundlable {
         return 0;
     }
 
+    public boolean isUnoccupied(int cell) {
+        return heaps.get(cell) == null && findMob(cell) == null;
+    }
+
     public Mob findMob(int pos) {
         for (Mob mob : mobs) {
             if (mob.pos == pos) {

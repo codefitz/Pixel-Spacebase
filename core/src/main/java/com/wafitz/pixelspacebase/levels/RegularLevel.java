@@ -776,7 +776,7 @@ public abstract class RegularLevel extends Level {
             Mob mob = Bestiary.mob(SpacebaseRun.depth);
             mob.pos = pointToCell(roomToSpawn.random());
 
-            if (findMob(mob.pos) == null && Level.passable[mob.pos]) {
+            if (Level.passable[mob.pos] && isUnoccupied(mob.pos)) {
                 mobsToSpawn--;
                 mobs.add(mob);
 
@@ -785,7 +785,7 @@ public abstract class RegularLevel extends Level {
                     mob = Bestiary.mob(SpacebaseRun.depth);
                     mob.pos = pointToCell(roomToSpawn.random());
 
-                    if (findMob(mob.pos) == null && Level.passable[mob.pos]) {
+                    if (Level.passable[mob.pos] && isUnoccupied(mob.pos)) {
                         mobsToSpawn--;
                         mobs.add(mob);
                     }
@@ -804,7 +804,7 @@ public abstract class RegularLevel extends Level {
                 if (room == null) continue;
 
                 int cell = pointToCell(room.random());
-                if (findMob(cell) == null && Level.passable[cell]) {
+                if (Level.passable[cell] && isUnoccupied(cell)) {
                     HolodeckLegionary legionary = new HolodeckLegionary();
                     legionary.pos = cell;
                     legionary.state = legionary.WANDERING;
@@ -887,7 +887,7 @@ public abstract class RegularLevel extends Level {
             }
 
             cell = pointToCell(room.random());
-            if (!SpacebaseRun.visible[cell] && Actor.findChar(cell) == null && Level.passable[cell]
+            if (!SpacebaseRun.visible[cell] && Actor.findChar(cell) == null && Level.passable[cell] && isUnoccupied(cell)
                     && !isPlasmaCell(cell)) {
                 return cell;
             }
@@ -1013,7 +1013,7 @@ public abstract class RegularLevel extends Level {
             Room room = randomRoom(Room.Type.STANDARD, rooms.size());
             if (room != null) {
                 int pos = pointToCell(room.random());
-                if (passable[pos] && !isPlasmaCell(pos)) {
+                if (passable[pos] && !isPlasmaCell(pos) && isUnoccupied(pos)) {
                     return pos;
                 }
             }
@@ -1025,13 +1025,15 @@ public abstract class RegularLevel extends Level {
             for (int y = room.top + 1; y < room.bottom; y++) {
                 for (int x = room.left + 1; x < room.right; x++) {
                     int pos = x + y * width();
-                    if (passable[pos] && !isPlasmaCell(pos)) return pos;
+                    if (passable[pos] && !isPlasmaCell(pos) && isUnoccupied(pos)) return pos;
                 }
             }
         }
 
-        int safeCell = super.randomDestination();
-        if (safeCell >= 0) return safeCell;
+        for (int cell = 0; cell < length(); cell++) {
+            if (passable[cell] && !isDoorlessRoomCell(cell) && !isPlasmaCell(cell)
+                    && isUnoccupied(cell)) return cell;
+        }
         throw new IllegalStateException("No safe item spawn cell on level " + SpacebaseRun.depth);
     }
 

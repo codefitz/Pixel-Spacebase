@@ -1,6 +1,12 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.Frost;
+import com.wafitz.pixelspacebase.items.blasters.FreezeThrower;
+import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -22,9 +28,10 @@ public class PlasmaFloorTest {
         boolean[] previousPit = Level.pit;
 
         try {
-            TestPlasmaLevel level = new TestPlasmaLevel(5, 5);
+            TestPlasmaLevel level = new TestPlasmaLevel(6, 5);
+            level.heaps = new TestCells<>();
             int cell = 2 + 2 * level.width();
-            level.map[cell] = Terrain.WATER;
+            level.map[cell] = level.map[cell + 1] = level.map[cell + 2] = Terrain.WATER;
             SpacebaseRun.level = level;
             Level.passable = new boolean[level.length()];
             Level.losBlocking = new boolean[level.length()];
@@ -35,7 +42,9 @@ public class PlasmaFloorTest {
             Level.water = new boolean[level.length()];
             Level.pit = new boolean[level.length()];
 
-            assertTrue(level.stabilisePlasma(cell));
+            new TestFreezeThrower().onZap(new Ballistica(cell - 1, cell + 1, Ballistica.STOP_TARGET));
+            assertEquals(Terrain.STABILIZED_PLASMA, level.map[cell + 1]);
+            assertTrue(level.isPlasmaCell(cell + 2));
             assertEquals(Terrain.STABILIZED_PLASMA, level.map[cell]);
             assertTrue(Level.passable[cell]);
             assertFalse(Level.water[cell]);
@@ -54,6 +63,45 @@ public class PlasmaFloorTest {
             Level.avoid = previousAvoid;
             Level.water = previousWater;
             Level.pit = previousPit;
+        }
+    }
+
+    @Test
+    public void freezeLastsThroughNextActionPlusOnePerUpgrade() {
+        Level previousLevel = SpacebaseRun.level;
+        try {
+            SpacebaseRun.level = new TestPlasmaLevel(6, 5);
+            SpacebaseRun.level.heaps = new TestCells<>();
+            TestFreezeThrower blaster = new TestFreezeThrower() {
+                @Override protected void processSoulMark(Char target, int charges) {}
+            };
+            for (int upgrade : new int[]{0, 1, 3}) {
+                blaster.level(upgrade);
+                Char enemy = new Char() {
+                    @Override public float cooldown() { return 0.5f; }
+                    @Override public void add(Buff buff) { buffs().add(buff); }
+                    @Override public void damage(int damage, Object source) { HP -= damage; }
+                };
+                enemy.pos = 14;
+                enemy.HP = 100;
+                Actor.chars().add(enemy);
+                try {
+                    blaster.onZap(new Ballistica(13, 14, Ballistica.STOP_TARGET));
+                    assertEquals(1, enemy.paralysed);
+                    assertEquals(0.5f + upgrade, enemy.buff(Frost.class).cooldown(), 0f);
+                } finally {
+                    Actor.chars().remove(enemy);
+                }
+            }
+        } finally {
+            SpacebaseRun.level = previousLevel;
+        }
+    }
+
+    private static class TestFreezeThrower extends FreezeThrower {
+        @Override
+        public void onZap(Ballistica bolt) {
+            super.onZap(bolt);
         }
     }
 

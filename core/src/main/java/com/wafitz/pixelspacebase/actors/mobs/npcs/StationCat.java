@@ -595,7 +595,7 @@ public class StationCat extends NPC {
         for (int offset : PathFinder.NEIGHBOURS8) {
             int candidate = anchor + offset;
             if (level.insideMap(candidate) && Level.passable[candidate]
-                    && Actor.findChar(candidate) == null) {
+                    && level.isUnoccupied(candidate) && Actor.findChar(candidate) == null) {
                 cell = candidate;
                 break;
             }
@@ -648,7 +648,7 @@ public class StationCat extends NPC {
     private static int followerCell(Level level) {
         for (int offset : PathFinder.NEIGHBOURS8) {
             int cell = SpacebaseRun.hero.pos + offset;
-            if (level.insideMap(cell) && Level.passable[cell] && Actor.findChar(cell) == null) {
+            if (level.insideMap(cell) && Level.passable[cell] && level.isUnoccupied(cell) && Actor.findChar(cell) == null) {
                 return cell;
             }
         }
@@ -660,7 +660,7 @@ public class StationCat extends NPC {
     private static int carrierReleaseCell(Level level) {
         for (int offset : PathFinder.NEIGHBOURS8) {
             int cell = SpacebaseRun.hero.pos + offset;
-            if (level.insideMap(cell) && Level.passable[cell] && Actor.findChar(cell) == null) {
+            if (level.insideMap(cell) && Level.passable[cell] && level.isUnoccupied(cell) && Actor.findChar(cell) == null) {
                 return cell;
             }
         }

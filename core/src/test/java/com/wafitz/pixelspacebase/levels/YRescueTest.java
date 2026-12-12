@@ -9,6 +9,7 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Bundlable;
+import com.wafitz.pixelspacebase.items.Heap;
 import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -165,10 +166,15 @@ public class YRescueTest {
                     .invoke(field.get(null), TestMob.class);
             enemy.pos = 11;
             level.mobs.add(enemy);
+            Heap chest = new Heap();
+            chest.type = Heap.Type.CHEST;
+            level.heaps.put(21, chest);
+            assertFalse(level.isUnoccupied(11));
+            assertFalse(level.isUnoccupied(21));
             boolean nearEnemy = false;
             for (int attempt = 0; attempt < 200; attempt++) {
                 int cell = YRescuer.randomReachableCell(level, 10);
-                assertTrue(cell == 12 || cell == 19 || cell == 20 || cell == 21);
+                assertTrue(cell == 12 || cell == 19 || cell == 20);
                 if (cell == 12 || cell == 20) nearEnemy = true;
             }
             assertTrue(nearEnemy);
@@ -215,6 +221,7 @@ public class YRescueTest {
             length = width * height;
             map = new int[length];
             mobs = new java.util.HashSet<>();
+            heaps = new TestCells<>();
             entrance = 10;
         }
         @Override protected boolean build() { return true; }

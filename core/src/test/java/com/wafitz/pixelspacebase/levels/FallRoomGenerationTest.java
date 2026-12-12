@@ -9,7 +9,6 @@ import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.levels.vents.ExplosiveVent;
 import com.watabou.utils.Random;
-import com.watabou.utils.SparseArray;
 import org.junit.Test;
 
 import java.lang.reflect.Method;
@@ -17,7 +16,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -136,13 +134,5 @@ public class FallRoomGenerationTest {
                 Arrays.fill(map, y * width + 14, y * width + 21, Terrain.EMPTY);
             }
         }
-    }
-
-    private static class TestCells<T> extends SparseArray<T> {
-        private final HashMap<Integer, T> cells = new HashMap<>();
-
-        @Override public T get(int cell) { return cells.get(cell); }
-        @Override public void put(int cell, T value) { cells.put(cell, value); }
-        @Override public List<T> values() { return new ArrayList<>(cells.values()); }
     }
 }
