@@ -204,7 +204,17 @@ public class Leonard extends NPC {
         return item instanceof MeleeWeapon && !(item instanceof DM3000Launcher) && !(item instanceof LoaderArm);
     }
 
+    public static int reforgeLevel(Item first, Item second) {
+        return Math.max(first.level(), second.level()) + 1;
+    }
+
     public static Item reforgeSurvivor(Item first, Item second) {
+        Hero hero = SpacebaseRun.hero;
+        if (hero != null && isStandaloneMelee(first) && isStandaloneMelee(second)
+                && !EclipseSaber.canCombine(first, second)) {
+            if (first.isEquipped(hero)) return first;
+            if (second.isEquipped(hero)) return second;
+        }
         if (first.level() != second.level()) return first.level() > second.level() ? first : second;
         if (first.getClass() != second.getClass() && isStandaloneMelee(first) && isStandaloneMelee(second)
                 && ((MeleeWeapon) second).tier > ((MeleeWeapon) first).tier) {
@@ -250,7 +260,7 @@ public class Leonard extends NPC {
             }
             Badges.validateItemLevelAquired(result);
         } else {
-            if (first.getClass() == second.getClass() && first.isEquipped(hero)
+            if (!canCombineWeapons(first, second) && first.isEquipped(hero)
                     && !((EquipableItem) first).doUnequip(hero, true, false)) {
                 return false;
             }
@@ -258,7 +268,7 @@ public class Leonard extends NPC {
                 return false;
             }
             second.detachAll(hero.belongings.backpack);
-            first.level(first.level() + 1); //prevents on-upgrade effects like enhance/enhancement removal
+            first.level(reforgeLevel(first, second)); //prevents on-upgrade effects like enhance/enhancement removal
             if (first instanceof HoverPod) ((HoverPod) first).reinforce();
             Badges.validateItemLevelAquired(first);
         }

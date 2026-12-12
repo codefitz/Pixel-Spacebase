@@ -1,5 +1,7 @@
 package com.wafitz.pixelspacebase.items;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
 import com.wafitz.pixelspacebase.items.blasters.LazerGun;
@@ -68,6 +70,23 @@ public class WeaponReforgeTest {
     @Test public void recipeDoesNotTreatFusedWeaponAsAnotherDarkSaber() {
         assertFalse(EclipseSaber.canCombine(new EclipseSaber(), new BrightSaber()));
         assertFalse(EclipseSaber.canCombine(new BrightSaber(), new BrightSaber()));
+    }
+
+    @Test public void equippedWeaponKeepsItsIdentityAndGetsTheHigherLevelPlusOne() {
+        Hero previous = SpacebaseRun.hero;
+        try {
+            SpacebaseRun.hero = new Hero();
+            Dagger equipped = new Dagger();
+            SpacebaseRun.hero.belongings.weapon = equipped;
+            for (Item spare : new Item[]{new BrightSaber(), new Dagger()}) {
+                spare.level(2);
+                assertSame(equipped, Leonard.reforgeSurvivor(spare, equipped));
+                assertSame(equipped, Leonard.reforgeSurvivor(equipped, spare));
+                assertEquals(3, Leonard.reforgeLevel(equipped, spare));
+            }
+        } finally {
+            SpacebaseRun.hero = previous;
+        }
     }
 
     @Test public void differentMeleeWeaponsUseLevelThenTier() {

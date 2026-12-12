@@ -102,7 +102,7 @@ public class WndLeonard extends Window {
                     Item consumed = survivor == first ? second : first;
                     String title = Messages.get(WndLeonard.class, "merge_weapons");
                     String message = Messages.get(WndLeonard.class, "merge_confirm",
-                            survivor.name(), survivor.level() + 1, consumed.toString());
+                            survivor.name(), Leonard.reforgeLevel(first, second), consumed.toString());
                     GameScene.show(new WndOptions(title, message, title, Messages.get(WndLeonard.class, "cancel")) {
                         @Override
                         protected void onSelect(int index) {
