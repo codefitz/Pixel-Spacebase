@@ -28,6 +28,7 @@ import com.wafitz.pixelspacebase.levels.painters.CryptPainter;
 import com.wafitz.pixelspacebase.levels.painters.ChangingRoomPainter;
 import com.wafitz.pixelspacebase.levels.painters.EntrancePainter;
 import com.wafitz.pixelspacebase.levels.painters.ExitPainter;
+import com.wafitz.pixelspacebase.levels.painters.EvaLockerPainter;
 import com.wafitz.pixelspacebase.levels.painters.ExteriorPlatformPainter;
 import com.wafitz.pixelspacebase.levels.painters.LaboratoryPainter;
 import com.wafitz.pixelspacebase.levels.painters.LeonardPainter;
@@ -105,6 +106,7 @@ public class Room extends Rect implements Graph.Node, Bundlable {
         RITUAL_SITE(RitualSitePainter.class),
 
         CHANGING_ROOM(ChangingRoomPainter.class),
+        EVA_LOCKER(EvaLockerPainter.class),
         EXTERIOR_PLATFORM(ExteriorPlatformPainter.class),
         CHASM_ANNEX(null);
 

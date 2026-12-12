@@ -21,7 +21,11 @@
 package com.wafitz.pixelspacebase.windows;
 
 import com.wafitz.pixelspacebase.PixelSpacebase;
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.ui.CustomTileVisual;
+import com.wafitz.pixelspacebase.ui.EvaLockerTile;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -51,7 +55,16 @@ public class WndInfoItem extends Window {
             } else if (item.levelKnown && item.level() < 0) {
                 color = ItemSlot.DEGRADED;
             }
-            fillFields(item.image(), item.glowing(), color, item.toString(), item.info());
+            String info = item.info();
+            if (item instanceof SpaceSuit) {
+                for (CustomTileVisual tile : SpacebaseRun.level.customTiles) {
+                    if (tile instanceof EvaLockerTile && ((EvaLockerTile) tile).isMountAt(heap.pos)) {
+                        info = Messages.get(tile, "working") + "\n\n" + info;
+                        break;
+                    }
+                }
+            }
+            fillFields(item.image(), item.glowing(), color, item.toString(), info);
 
         } else {
 

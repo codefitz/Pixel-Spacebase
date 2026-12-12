@@ -1,0 +1,85 @@
+package com.wafitz.pixelspacebase.levels;
+
+import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.levels.painters.EvaLockerPainter;
+import com.wafitz.pixelspacebase.ui.CustomTileVisual;
+import com.wafitz.pixelspacebase.ui.EvaLockerTile;
+import com.watabou.utils.Random;
+import org.junit.Test;
+
+import java.util.Arrays;
+import java.util.HashSet;
+
+import static org.junit.Assert.*;
+
+public class EvaLockerTest {
+    @Test public void lockerAndPlatformUseSeparateDeadEnds() {
+        Room main = (Room) new Room().set(6, 1, 11, 6);
+        main.type = Room.Type.STANDARD;
+        Room left = (Room) new Room().set(1, 1, 6, 6);
+        Room right = (Room) new Room().set(11, 1, 16, 6);
+        main.addNeigbour(left);
+        main.addNeigbour(right);
+        assertTrue(RegularLevel.assignExteriorPlatform(Arrays.asList(main, left, right)));
+        assertFalse(RegularLevel.assignSideRoom(Arrays.asList(main, left), Room.Type.EVA_LOCKER));
+        assertTrue(RegularLevel.assignSideRoom(Arrays.asList(main, left, right), Room.Type.EVA_LOCKER));
+        assertEquals(Room.Type.EXTERIOR_PLATFORM, left.type);
+        assertEquals(Room.Type.EVA_LOCKER, right.type);
+        assertEquals(1, right.connected.size());
+        assertTrue(right.connected.containsKey(main));
+    }
+
+    @Test public void oneWorkingSuitCanAppearInAnyOfFourBays() {
+        HashSet<Integer> positions = new HashSet<>();
+        Random.seed(42);
+        try {
+            for (int i = 0; i < 64; i++) {
+                TestLevel level = new TestLevel();
+                Room room = (Room) new Room().set(1, 1, 6, 6);
+                Room.Door door = new Room.Door(3, i % 2 == 0 ? 1 : 6);
+                room.connected.put(new Room(), door);
+                EvaLockerPainter.paint(level, room);
+                assertEquals(Room.Door.Type.UNLOCKED, door.type);
+                assertEquals(5, level.customTiles.size());
+                assertEquals(1, level.loot.items.size());
+                assertTrue(level.loot.peek() instanceof SpaceSuit);
+                assertTrue(level.loot.peek().isIdentified());
+                assertFalse(level.loot.peek().malfunctioning);
+                assertEquals(0, level.loot.peek().level());
+                int row = door.y == 1 ? 5 : 2;
+                assertEquals(row, level.loot.pos / level.width());
+                positions.add(level.loot.pos % level.width());
+                int mounts = 0;
+                for (CustomTileVisual tile : level.customTiles) {
+                    assertTrue(tile instanceof EvaLockerTile);
+                    if (tile.tileY == row) {
+                        assertEquals(Terrain.EMPTY_SP, level.map[tile.tileX + row * level.width()]);
+                        mounts++;
+                    }
+                }
+                assertEquals(4, mounts);
+            }
+            assertEquals(new HashSet<>(Arrays.asList(2, 3, 4, 5)), positions);
+        } finally {
+            Random.seed();
+        }
+    }
+
+    private static class TestLevel extends MaintenanceLevel {
+        final Heap loot = new Heap();
+
+        TestLevel() {
+            width = height = 8;
+            map = new int[64];
+            customTiles = new HashSet<>();
+        }
+
+        @Override public Heap drop(Item item, int cell) {
+            loot.pos = cell;
+            loot.drop(item);
+            return loot;
+        }
+    }
+}

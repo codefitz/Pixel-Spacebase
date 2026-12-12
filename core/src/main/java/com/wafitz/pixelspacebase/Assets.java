@@ -129,6 +129,7 @@ public class Assets {
     public static final String TELEPORT_PADS = "teleport_pads.png";
     public static final String TERRAIN_FEATURES = "terrain_features.png";
 
+    public static final String EVA_LOCKER = "eva_locker.png";
     public static final String TILES_MAINTENANCE = "tiles0.png";
     public static final String TILES_SECURITY_BLOCK = "tiles1.png";
     public static final String TILES_ENGINEERING = "tiles2.png";

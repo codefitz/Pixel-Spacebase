@@ -172,6 +172,9 @@ public abstract class RegularLevel extends Level {
         if (shouldAssignExteriorPlatform(SpacebaseRun.depth, SpacebaseRun.bossLevel())
                 && !assignExteriorPlatform(rooms)) return false;
 
+        if (SpacebaseRun.depth == 2 && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR)
+                && !assignSideRoom(rooms, Type.EVA_LOCKER)) return false;
+
         paint();
         if (shouldAddChasmAnnex(SpacebaseRun.depth, Statistics.firstHunterSuitDeck)) {
             addChasmAnnex();
@@ -276,6 +279,10 @@ public abstract class RegularLevel extends Level {
     }
 
     static boolean assignExteriorPlatform(List<Room> rooms) {
+        return assignSideRoom(rooms, Type.EXTERIOR_PLATFORM);
+    }
+
+    static boolean assignSideRoom(List<Room> rooms, Type type) {
         for (Room room : rooms) {
             if (room.type != Type.NULL || !room.connected.isEmpty()
                     || room.width() < 5 || room.height() < 5) continue;
@@ -285,7 +292,7 @@ public abstract class RegularLevel extends Level {
                 Rect border = room.intersect(neighbor);
                 if (Math.max(border.width(), border.height()) < 3) continue;
                 room.connect(neighbor);
-                room.type = Type.EXTERIOR_PLATFORM;
+                room.type = type;
                 return true;
             }
         }
