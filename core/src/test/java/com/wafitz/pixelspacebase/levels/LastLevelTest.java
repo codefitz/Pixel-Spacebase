@@ -17,6 +17,9 @@ public class LastLevelTest {
         assertFalse(level.needsDoorlessRoom());
         assertFalse(level.isVacuum(level.entrance));
         assertFalse(level.isVacuum(level.exit));
+        for (int cell = 9 * level.width(); cell < 16 * level.width(); cell++) {
+            assertNotEquals(Terrain.WATER, level.map[cell]);
+        }
         for (int side : new int[]{-1, 1}) {
             boolean wall = false, breach = false;
             for (int y = 16; y < level.height() - 3; y++) {

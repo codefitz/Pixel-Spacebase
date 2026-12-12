@@ -124,17 +124,6 @@ public class LastLevel extends Level {
 
         exit = pedestal;
 
-        int pos = pedestal;
-
-        map[pos - width()] = map[pos - 1] = map[pos + 1] = map[pos - 2] = map[pos + 2] = Terrain.WATER;
-        pos += width();
-        map[pos] = map[pos - 2] = map[pos + 2] = map[pos - 3] = map[pos + 3] = Terrain.WATER;
-        pos += width();
-        map[pos - 3] = map[pos - 2] = map[pos - 1] = map[pos] = map[pos + 1] = map[pos + 2] = map[pos + 3] = Terrain.WATER;
-        pos += width();
-        map[pos - 2] = map[pos + 2] = Terrain.WATER;
-
-
         feeling = Feeling.NONE;
         viewDistance = 8;
 
@@ -219,6 +208,11 @@ public class LastLevel extends Level {
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         for (int i = 0; i < length(); i++) {
+            // Remove the old platform pools while preserving player-created rinse puddles.
+            if (map[i] == Terrain.WATER && !isRinseWaterCell(i)) {
+                map[i] = Terrain.EMPTY;
+                water[i] = false;
+            }
             int flags = Terrain.flags[map[i]];
             if ((flags & Terrain.PIT) != 0) {
                 passable[i] = avoid[i] = false;

@@ -67,7 +67,7 @@ Previous build and playthrough results are in the [v1.0.6 release record](docs/P
 - [ ] Complete the [staged Y rescue acceptance checks](docs/Y_RESCUE_PLAN.md#android-37-acceptance-pass). The 30 November emulator pass confirmed the deck 5 countdown, first ordinary rescue, origin returns, planet purchase, cat and saved cargo transfer, Sleeper victory and defeat, unlit maze exit and Hunter overlay, and the Commander's Pixel Dungeon visit. The linked pass lists the remaining cases.
 - [ ] Confirm new runs reject unrelated deck files and produce normal loot from level 6 onward. Check legacy unmarked-deck handling, skipped unfinished bosses approached from below and current-run victory requirements for completed legacy boss decks.
 - [ ] Confirm teleport-pad departure/arrival effects, locked departures, colours and travel/save behaviour across deck types, with Maintenance ladders retained. Confirm the implemented v1.0.6 filled centres in game, including dimmed locked pads and both Holodeck phases.
-- [ ] Confirm the escape-pod ending text, cat variant, launch and stay buttons resolve correctly.
+- [ ] Review the [Deck 26 escape and survivor rescue plan](docs/ESCAPE_POD_PLAN.md). Verify the original launch and stay flow for legacy override saves.
 
 ### Rooms and Visuals
 
