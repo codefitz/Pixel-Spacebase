@@ -26,7 +26,11 @@ import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.particles.ElmoParticle;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.YSprite;
+import com.wafitz.pixelspacebase.windows.WndOptions;
+import com.wafitz.pixelspacebase.windows.WndWorkshop;
+import com.watabou.utils.Bundle;
 
 public class YTrader extends MakerBot {
 
@@ -35,6 +39,36 @@ public class YTrader extends MakerBot {
     }
 
     private boolean seenBefore = false;
+    private static final String[] TIPS = {
+            "plasma", "siren", "predator", "grub", "anomaly", "angels", "child"
+    };
+    private int nextTip;
+
+    @Override
+    public boolean interact() {
+        sprite.turnTo(pos, SpacebaseRun.hero.pos);
+        GameScene.show(new WndOptions(name, Messages.get(this, TIPS[nextTip]),
+                Messages.get(WndWorkshop.class, "recycle"), Messages.get(this, "thanks")) {
+            @Override
+            protected void onSelect(int index) {
+                if (index == 0) MakerBot.render();
+            }
+        });
+        nextTip = (nextTip + 1) % TIPS.length;
+        return false;
+    }
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put("nextTip", nextTip);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        nextTip = bundle.getInt("nextTip") % TIPS.length;
+    }
 
     @Override
     protected boolean act() {
