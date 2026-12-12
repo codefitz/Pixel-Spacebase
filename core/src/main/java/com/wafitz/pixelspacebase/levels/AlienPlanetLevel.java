@@ -1,6 +1,12 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Bones;
+import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.plasmids.TitanPlasmid;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhaseCutter;
+import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
@@ -50,6 +56,7 @@ public class AlienPlanetLevel extends Level {
             buildFlagMaps();
             cleanWalls();
             createMobs();
+            createItems();
         } finally { Random.seed(); }
     }
 
@@ -90,10 +97,27 @@ public class AlienPlanetLevel extends Level {
         return Messages.get(this, tile == Terrain.WALL ? "rock_desc" : "ground_desc");
     }
     @Override protected void decorate() { }
-    @Override protected void createItems() { }
+    @Override protected void createItems() {
+        drop(new SpaceSuit().upgrade(2).identify(), 11 + 6 * width);
+        drop(new TitanPlasmid().identify(), 13 + 6 * width);
+        drop(new PhaseCutter().upgrade(2).identify(), 15 + 6 * width);
+        Workshop.placeFixture(this, 15 + 8 * width, Heap.Type.MAKER_BENCH);
+    }
+
+    public void openBench() {
+        for (Mob mob : mobs) {
+            if (mob instanceof AlienTrader) {
+                ((AlienTrader) mob).openBench();
+                return;
+            }
+        }
+    }
+
     @Override protected void createMobs() {
         if (!mobs.isEmpty()) return;
-        AlienTrader trader = new AlienTrader(); trader.pos = 13 + 8 * width; trader.seedStock(); mobs.add(trader);
+        AlienTrader trader = new AlienTrader(); trader.pos = 13 + 8 * width; trader.seedStock();
+        trader.stockBench(Bones.colonyStock());
+        mobs.add(trader);
         AlienDoctor doctor = new AlienDoctor();
         doctor.pos = 8 + 13 * width;
         mobs.add(doctor);

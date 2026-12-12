@@ -1,8 +1,15 @@
 package com.wafitz.pixelspacebase.actors.mobs.npcs;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Challenges;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
+import com.wafitz.pixelspacebase.items.weapon.melee.BrightSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.RaiderBlade;
+import com.wafitz.pixelspacebase.items.weapon.melee.HoloAxe;
 import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
@@ -29,9 +36,10 @@ import java.io.IOException;
 /** Friendly trader with finite stock saved on the planet, paid for with station parts. */
 public class AlienTrader extends AlienResident {
     private enum Shelf {
-        SUPPLIES, EQUIPMENT, AMMUNITION;
+        SUPPLIES, EQUIPMENT, AMMUNITION, BENCH;
 
         static Shelf forItem(Item item) {
+            if (item instanceof Armor || item instanceof MeleeWeapon) return BENCH;
             if (item instanceof MissileWeapon) return AMMUNITION;
             if (item instanceof Torch || item instanceof PolymerPlasmid || item instanceof GravLiftPlasmid) {
                 return EQUIPMENT;
@@ -56,7 +64,23 @@ public class AlienTrader extends AlienResident {
         stock.add(new Shuriken(5));
         stock.add(new CurareDart(5));
     }
+
+    public void stockBench(ArrayList<Item> gear) {
+        if (gear.size() < 3 && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR))
+            gear.add(new HunterSpaceSuit().upgrade(2).identify());
+        if (gear.size() < 3) gear.add(new BrightSaber().upgrade(2).identify());
+        if (gear.size() < 3) gear.add(new RaiderBlade().upgrade(3).identify());
+        if (gear.size() < 3) gear.add(new HoloAxe().upgrade(2).identify());
+        stock.addAll(gear);
+    }
+
+    public void openBench() {
+        if (offers(Shelf.BENCH).isEmpty()) GameScene.show(new WndMessage(Messages.get(this, "empty_bench")));
+        else browse(Shelf.BENCH);
+    }
+
     private int price(Item item) {
+        if (Shelf.forItem(item) == Shelf.BENCH) return 3 * item.cost();
         if (item instanceof HealingPlasmid) return 140;
         if (item instanceof TorchBattery) return 80;
         if (item instanceof SynthesizedFood) return 90;
@@ -74,7 +98,7 @@ public class AlienTrader extends AlienResident {
         ArrayList<Shelf> shelves = new ArrayList<>();
         ArrayList<String> labels = new ArrayList<>();
         for (Shelf shelf : Shelf.values()) {
-            if (!offers(shelf).isEmpty()) {
+            if (shelf != Shelf.BENCH && !offers(shelf).isEmpty()) {
                 shelves.add(shelf);
                 labels.add(Messages.get(this, shelf.name().toLowerCase(Locale.ROOT)));
             }
@@ -103,26 +127,33 @@ public class AlienTrader extends AlienResident {
 
     private void browse(Shelf shelf) {
         ArrayList<Item> offered = offers(shelf);
+        boolean bench = shelf == Shelf.BENCH;
         String[] options = new String[offered.size() + 1];
         ItemSprite[] icons = new ItemSprite[offered.size()];
         for (int i = 0; i < offered.size(); i++) {
             Item item = offered.get(i);
             icons[i] = ItemSprite.forShop(item);
+            if (bench) {
+                options[i] = Messages.get(this, "bench_offer", item.trueName(), item.level(), price(item));
+                continue;
+            }
             options[i] = item.quantity() > 1
                     ? Messages.get(this, "offer_stack", item.trueName(), item.quantity(), price(item))
                     : Messages.get(this, "offer", item.trueName(), price(item));
         }
-        options[offered.size()] = Messages.get(this, "back");
-        GameScene.show(new WndOptions(name, Messages.get(this, "greeting", SpacebaseRun.parts), icons, options) {
+        options[offered.size()] = Messages.get(this, bench ? "leave" : "back");
+        GameScene.show(new WndOptions(bench ? Messages.get(this, "bench") : name,
+                Messages.get(this, bench ? "salvage" : "greeting", SpacebaseRun.parts), icons, options) {
             @Override protected void onSelect(int index) {
                 if (index < offered.size()) confirm(offered.get(index));
-                else interact();
+                else if (!bench) interact();
             }
         });
     }
 
     private void confirm(final Item item) {
-        GameScene.show(new WndOptions(item.trueName(), item.desc() + "\n\n" + Messages.get(this, "price", price(item)),
+        boolean bench = Shelf.forItem(item) == Shelf.BENCH;
+        GameScene.show(new WndOptions(bench ? item.toString() : item.trueName(), (bench ? item.info() : item.desc()) + "\n\n" + Messages.get(this, "price", price(item)),
                 Messages.get(this, "buy"), Messages.get(this, "leave")) {
             @Override protected void onSelect(int index) { if (index == 0) buy(item); }
         });

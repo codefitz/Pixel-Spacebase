@@ -22,6 +22,11 @@ package com.wafitz.pixelspacebase;
 
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Generator;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
+import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
+import com.watabou.utils.Bundlable;
+import java.io.FileNotFoundException;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
@@ -46,7 +51,53 @@ public class Bones {
     private static int depth = -1;
     private static Item item;
 
+    // Separate from bones.dat, which is consumed on reaching the death deck.
+    private static final String SALVAGE = "colony-salvage.dat";
+
+    static ArrayList<Item> salvage(Iterable<Item> belongings) {
+        ArrayList<Item> gear = new ArrayList<>();
+        for (Item candidate : belongings) {
+            if (!candidate.bones || candidate.unique || candidate.level() <= 0 || candidate.malfunctioning) continue;
+            if (candidate instanceof Armor && !((Armor) candidate).hasMalfunctionEnhancement()
+                    || candidate instanceof MeleeWeapon && !(candidate instanceof LoaderArm)
+                    && !((MeleeWeapon) candidate).hasMalfunctionEnhance()) {
+                gear.add(candidate);
+                if (gear.size() == 3) break;
+            }
+        }
+        return gear;
+    }
+
+    public static ArrayList<Item> colonyStock() {
+        ArrayList<Item> gear = new ArrayList<>();
+        if (SpacebaseRun.challenges != 0) return gear;
+        try (InputStream input = Game.instance.openFileInput(SALVAGE)) {
+            for (Bundlable saved : Bundle.read(input).getCollection(ITEM)) {
+                if (!(saved instanceof Item)) continue;
+                Item recovered = (Item) saved;
+                recovered.reset();
+                recovered.rescueLootJourney = recovered.rescueLootId = 0;
+                gear.add(recovered.identify());
+            }
+        } catch (FileNotFoundException ignored) {
+            // First visit before any losses.
+        } catch (IOException error) {
+            PixelSpacebase.reportException(error);
+        }
+        return gear;
+    }
+
     public static void leave() {
+
+        if (!Statistics.amuletObtained && SpacebaseRun.challenges == 0) {
+            Bundle stock = new Bundle();
+            stock.put(ITEM, salvage(SpacebaseRun.hero.belongings));
+            try {
+                SpacebaseRun.writeBundleAtomically(SALVAGE, stock);
+            } catch (IOException error) {
+                PixelSpacebase.reportException(error);
+            }
+        }
 
         depth = SpacebaseRun.depth;
 

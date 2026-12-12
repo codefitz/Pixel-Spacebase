@@ -412,7 +412,7 @@ public class Workshop extends Painter {
         deliverStorageTo(level);
     }
 
-    private static void placeFixture(Level level, int cell, Heap.Type type) {
+    public static void placeFixture(Level level, int cell, Heap.Type type) {
         Heap heap = level.heaps.get(cell);
         if (heap == null) {
             heap = new Heap();

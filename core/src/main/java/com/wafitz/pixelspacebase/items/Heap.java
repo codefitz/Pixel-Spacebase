@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.items;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.levels.AlienPlanetLevel;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
@@ -150,7 +151,8 @@ public class Heap implements Bundlable {
                         Messages.get(WndLeonard.class, "merge_equipment"), hero, false));
                 return;
             case MAKER_BENCH:
-                WndWorkshop.open(this);
+                if (SpacebaseRun.level instanceof AlienPlanetLevel) ((AlienPlanetLevel) SpacebaseRun.level).openBench();
+                else WndWorkshop.open(this);
                 return;
             case CMD_TERMINAL:
                 Turret.spawnAround(hero.pos);
@@ -546,7 +548,7 @@ public class Heap implements Bundlable {
             case WORKSHOP_UPGRADE:
                 return Messages.get(this, "workshop_upgrade");
             case MAKER_BENCH:
-                return Messages.get(this, "maker_bench");
+                return Messages.get(this, SpacebaseRun.level instanceof AlienPlanetLevel ? "colony_bench" : "maker_bench");
             case LOCKED_CHEST:
                 return Messages.get(this, "locked_chest");
             case JAMMED_CHEST:
@@ -574,7 +576,7 @@ public class Heap implements Bundlable {
             case WORKSHOP_UPGRADE:
                 return Messages.get(this, "workshop_upgrade_desc");
             case MAKER_BENCH:
-                return Messages.get(this, "maker_bench_desc");
+                return Messages.get(this, SpacebaseRun.level instanceof AlienPlanetLevel ? "colony_bench_desc" : "maker_bench_desc");
             case LOCKED_CHEST:
                 return Messages.get(this, "locked_chest_desc");
             case JAMMED_CHEST:

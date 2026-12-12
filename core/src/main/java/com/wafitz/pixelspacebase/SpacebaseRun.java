@@ -694,7 +694,7 @@ public class SpacebaseRun {
         }
     }
 
-    private static void writeBundleAtomically(String fileName, Bundle bundle) throws IOException {
+    static void writeBundleAtomically(String fileName, Bundle bundle) throws IOException {
         String tempFileName = fileName + TEMP_SAVE_SUFFIX;
         String backupFileName = fileName + BACKUP_SAVE_SUFFIX;
 
