@@ -218,6 +218,7 @@ public class GameScene extends PixelScene {
         }
 
         terrainFeatures = new TerrainFeaturesTilemap(SpacebaseRun.level.mines, SpacebaseRun.level.vents);
+        terrainFeatures.addFloorCracks(terrain);
         terrain.add(terrainFeatures);
 
         levelVisuals = SpacebaseRun.level.addVisuals();

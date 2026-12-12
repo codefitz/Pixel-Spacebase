@@ -20,12 +20,18 @@
  */
 package com.wafitz.pixelspacebase.ui;
 
+import android.graphics.Bitmap;
+
+
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.mines.Mine;
+import com.watabou.gltextures.SmartTexture;
+import com.watabou.gltextures.TextureCache;
+import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.Tilemap;
@@ -47,6 +53,45 @@ public class TerrainFeaturesTilemap extends Tilemap {
 
     private SparseArray<Mine> mines;
     private SparseArray<Vent> vents;
+
+    // A few intact floors share the hint so only a search confirms a vent.
+    static boolean hasFloorCrack(int tile, float variance) {
+        return tile == Terrain.HIDDEN_VENT || (tile == Terrain.EMPTY && variance < 0.03f);
+    }
+
+    public void addFloorCracks(Group terrain) {
+        String sheet = SpacebaseRun.level.tilesTex();
+        if (!Assets.TILES_ENGINEERING.equals(sheet) && !Assets.TILES_CONTAINMENT_DECK.equals(sheet)) return;
+
+        String key = "floor-crack";
+        if (!TextureCache.contains(key)) {
+            Bitmap crack = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+            int shadow = 0xA000090E;
+            int edge = 0x506FA0A8;
+            int[] x = {11, 10, 9, 9, 8, 7, 6, 6, 5};
+            for (int i = 0; i < x.length; i++) {
+                crack.setPixel(x[i], 3 + i, shadow);
+                if (i % 3 != 0) crack.setPixel(x[i] + 1, 3 + i, edge);
+            }
+            crack.setPixel(7, 7, shadow);
+            crack.setPixel(6, 6, shadow);
+            crack.setPixel(5, 6, shadow);
+            TextureCache.add(key, new SmartTexture(crack));
+        }
+        for (int i = 0; i < map.length; i++) {
+            if (!hasFloorCrack(map[i], tileVariance[i])) continue;
+            final int cell = i;
+            Image crack = new Image(key) {
+                @Override
+                public void update() {
+                    super.update();
+                    visible = hasFloorCrack(map[cell], tileVariance[cell]);
+                }
+            };
+            crack.point(SpacebaseTilemap.tileToWorld(cell));
+            terrain.add(crack);
+        }
+    }
 
     public TerrainFeaturesTilemap(SparseArray<Mine> mines, SparseArray<Vent> vents) {
         super(tilesTexture(), new TextureFilm(tilesTexture(), SIZE, SIZE));
