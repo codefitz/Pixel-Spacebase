@@ -84,9 +84,9 @@ public class InstallDM3000ArmourArtwork {
         BufferedImage strip = new BufferedImage(FRAMES * WIDTH * SCALE, HEIGHT * SCALE,
                 BufferedImage.TYPE_INT_ARGB);
         for (int frame = 0; frame < FRAMES; frame++) {
-            // The rigid chassis rolls with the hero's movement. Use the same upright
-            // silhouette for idle and travel so the generated tilts don't rock it.
-            int pose = astromech && frame < 8 ? 0 : frame;
+            // Hold one backward lean throughout the glide so the chassis never rocks.
+            int pose = frame;
+            if (astromech && frame < 8) pose = frame < 2 ? 0 : 2;
             int[] box = bounds[pose];
             int width = box[2] - box[0] + 1;
             int height = box[3] - box[1] + 1;
