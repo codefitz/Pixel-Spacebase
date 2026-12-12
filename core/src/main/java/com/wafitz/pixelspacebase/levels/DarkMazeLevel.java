@@ -8,7 +8,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Blindness;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflaged;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
-import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
 import com.wafitz.pixelspacebase.mechanics.ShadowCaster;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -124,8 +124,7 @@ public class DarkMazeLevel extends Level {
     }
 
     public boolean hunterMappingActive() {
-        Armor armor = SpacebaseRun.hero == null ? null : SpacebaseRun.hero.belongings.armor;
-        return armor != null && armor.hasHunterTracking();
+        return HunterScanner.active(HunterScanner.class);
     }
 
     public void scanFromHero() {

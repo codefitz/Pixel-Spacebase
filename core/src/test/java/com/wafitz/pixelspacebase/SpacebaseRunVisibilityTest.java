@@ -6,7 +6,8 @@ import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
-import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -115,7 +116,7 @@ public class SpacebaseRunVisibilityTest {
     }
 
     @Test
-    public void hunterSuitRequiresItsDetectorAndOnlyHunterArmorCanUseIt() {
+    public void hunterSuitWorksWithoutScannersAndEachPluginEnablesItsOwnScan() {
         Hero previousHero = SpacebaseRun.hero;
         Level previousLevel = SpacebaseRun.level;
         try {
@@ -125,18 +126,33 @@ public class SpacebaseRunVisibilityTest {
             HunterSpaceSuit suit = new HunterSpaceSuit();
             BiologicalDetector detector = new BiologicalDetector();
 
-            hero.belongings.armor = new SpaceSuit();
-            assertFalse(suit.doEquip(hero));
-            assertTrue(hero.belongings.armor instanceof SpaceSuit);
             hero.belongings.misc2 = detector;
-            assertFalse(HunterSpaceSuit.signatureScannerActive());
+            assertFalse(BiologicalDetector.active());
+            hero.belongings.misc2 = null;
 
-            hero.belongings.armor = suit;
-            assertTrue(HunterSpaceSuit.signatureScannerActive());
-            assertFalse(detector.doUnequip(hero, true));
+            assertTrue(suit.doEquip(hero));
+            DarkMazeLevel maze = new DarkMazeLevel();
+            assertFalse(maze.hunterMappingActive());
+            assertFalse(BiologicalDetector.active());
+
+            assertTrue(detector.doEquip(hero));
+            assertTrue(BiologicalDetector.active());
+            assertTrue(maze.hunterMappingActive());
             detector.malfunctioning = true;
-            assertFalse(HunterSpaceSuit.signatureScannerActive());
-            assertFalse(suit.doEquip(hero));
+            assertFalse(BiologicalDetector.active());
+            detector.malfunctioning = false;
+            assertTrue(detector.doUnequip(hero, true));
+            assertFalse(BiologicalDetector.active());
+
+            hero.belongings.misc1 = new HunterItemScanner();
+            assertTrue(HunterItemScanner.active());
+            assertFalse(HunterTrapScanner.active());
+            assertFalse(BiologicalDetector.active());
+            hero.belongings.misc2 = new HunterTrapScanner();
+            assertTrue(HunterTrapScanner.active());
+            SpacebaseRun.level.floorBreakerOn = true;
+            assertFalse(HunterItemScanner.active());
+            assertFalse(HunterTrapScanner.active());
         } finally {
             SpacebaseRun.hero = previousHero;
             SpacebaseRun.level = previousLevel;

@@ -12,10 +12,6 @@
  */
 package com.wafitz.pixelspacebase.items.equippablemodules;
 
-import com.wafitz.pixelspacebase.SpacebaseRun;
-import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.items.EquipableItem;
-import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 
 /** Adds a trap-location signal to the Hunter suit's existing scanner. */
@@ -25,14 +21,8 @@ public class HunterTrapScanner extends HunterScanner {
         image = ItemSpriteSheet.HUNTER_TRAP_DETECTOR;
     }
 
+
     public static boolean active() {
-        Hero hero = SpacebaseRun.hero;
-        if (hero == null || !HunterSpaceSuit.signatureScannerActive()) return false;
-
-        return equippedAndWorking(hero.belongings.misc1) || equippedAndWorking(hero.belongings.misc2);
-    }
-
-    private static boolean equippedAndWorking(EquipableItem item) {
-        return item instanceof HunterTrapScanner && !((HunterTrapScanner) item).malfunctioning;
+        return active(HunterTrapScanner.class);
     }
 }

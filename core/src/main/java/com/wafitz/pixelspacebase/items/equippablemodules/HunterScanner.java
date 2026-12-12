@@ -1,5 +1,8 @@
 package com.wafitz.pixelspacebase.items.equippablemodules;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.watabou.utils.Bundle;
 
 public abstract class HunterScanner extends EquippableModule {
@@ -8,6 +11,17 @@ public abstract class HunterScanner extends EquippableModule {
     private static final int FIRST_WORKSHOP_PRICE = 3000;
 
     private int purchasePrice;
+
+    public static boolean active(Class<? extends HunterScanner> type) {
+        Hero hero = SpacebaseRun.hero;
+        return hero != null && SpacebaseRun.level != null && !SpacebaseRun.level.floorBreakerOn
+                && hero.belongings.armor != null && hero.belongings.armor.hasHunterTracking()
+                && (working(hero.belongings.misc1, type) || working(hero.belongings.misc2, type));
+    }
+
+    private static boolean working(EquipableItem item, Class<? extends HunterScanner> type) {
+        return type.isInstance(item) && !item.malfunctioning;
+    }
 
     @Override
     protected ModuleBuff passiveBuff() {
