@@ -75,6 +75,11 @@ public class LastLevel extends Level {
     }
 
     @Override
+    protected boolean needsDoorlessRoom() {
+        return false;
+    }
+
+    @Override
     protected boolean build() {
 
         Arrays.fill(map, Terrain.CHASM);
@@ -88,6 +93,27 @@ public class LastLevel extends Level {
 
         Painter.fill(this, mid - 2, 9, 5, 7, Terrain.EMPTY);
         Painter.fill(this, mid - 3, 10, 7, 5, Terrain.EMPTY);
+
+        // The entire span is vented, even where the hull is still intact.
+        for (int y = 16; y < height - 3; y++) {
+            int center = y * width + mid;
+            map[center - 2] = map[center + 2] = Terrain.WALL;
+            for (int cell = center - 1; cell <= center + 1; cell++) {
+                setVacuum(cell);
+            }
+        }
+
+        // Stagger the breaches and tear away part of the deck beneath each one.
+        // Keep the centre lane intact from landing to landing.
+        for (int side : new int[]{-1, 1}) {
+            for (int y = 18 + Random.Int(5); y < height - 6; y += Random.IntRange(6, 10)) {
+                int gap = Random.IntRange(1, 4);
+                Painter.fill(this, mid + 2 * side, y, 1, gap, Terrain.CHASM);
+                if (gap > 1) {
+                    Painter.fill(this, mid + side, y + 1, 1, gap - 1, Terrain.CHASM);
+                }
+            }
+        }
 
         entrance = (height - 2) * width() + mid;
         map[entrance] = Terrain.ENTRANCE;

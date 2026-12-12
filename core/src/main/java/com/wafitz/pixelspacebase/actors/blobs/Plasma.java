@@ -13,6 +13,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.BlobEmitter;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -55,7 +56,8 @@ public class Plasma extends Blob implements Hero.Doom {
                 }
 
                 Char ch = Actor.findChar(cell);
-                if (ch != null && !ch.flying) {
+                if (ch != null && !ch.flying && !ch.properties().contains(Char.Property.BOSS)
+                        && !(SpacebaseRun.depth >= 20 && ch instanceof Mob && ((Mob) ch).hostile)) {
                     ch.damage(DAMAGE, this);
                 }
 

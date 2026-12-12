@@ -3,6 +3,8 @@ package com.wafitz.pixelspacebase.levels;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.blobs.Plasma;
+import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.items.blasters.FreezeThrower;
@@ -14,6 +16,42 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class PlasmaFloorTest {
+
+    @Test
+    public void plasmaSparesBossesAndHostileEnemiesFromDeckTwenty() {
+        Level previousLevel = SpacebaseRun.level;
+        int previousDepth = SpacebaseRun.depth;
+        ContainmentMass.Larva enemy = new ContainmentMass.Larva() {
+            @Override public void damage(int damage, Object source) { HP -= damage; }
+        };
+        enemy.pos = 14;
+        enemy.HP = 100;
+        Actor.chars().add(enemy);
+        try {
+            Level level = SpacebaseRun.level = new TestPlasmaLevel(6, 5);
+            level.heaps = new TestCells<>();
+            level.map[enemy.pos] = Terrain.WATER;
+            Plasma plasma = new Plasma();
+            plasma.device(level, enemy.pos, 1);
+
+            SpacebaseRun.depth = 19;
+            plasma.act();
+            assertEquals(75, enemy.HP);
+            SpacebaseRun.depth = 20;
+            plasma.act();
+            assertEquals(75, enemy.HP);
+            enemy.hostile = false;
+            plasma.act();
+            assertEquals(50, enemy.HP);
+            enemy.properties().add(Char.Property.BOSS);
+            plasma.act();
+            assertEquals(50, enemy.HP);
+        } finally {
+            Actor.chars().remove(enemy);
+            SpacebaseRun.depth = previousDepth;
+            SpacebaseRun.level = previousLevel;
+        }
+    }
 
     @Test
     public void stabilisedPlasmaBecomesPassableWeakPlatingThatExplosionsRupture() {
