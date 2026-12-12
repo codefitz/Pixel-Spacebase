@@ -931,7 +931,8 @@ public class GameScene extends PixelScene {
 
     private void layoutPrompt() {
         if (prompt != null) {
-            prompt.setPos((uiCamera.width - prompt.width()) / 2, toolbar.controlsTop() - 34);
+            prompt.setPos((uiCamera.width - prompt.width()) / 2,
+                    toolbar.controlsTop() - Math.max(34, prompt.height() + 2));
         }
     }
 
