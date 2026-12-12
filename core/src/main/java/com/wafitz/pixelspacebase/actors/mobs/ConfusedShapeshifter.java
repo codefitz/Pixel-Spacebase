@@ -30,6 +30,9 @@ import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.QuantumChest;
+import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.wafitz.pixelspacebase.items.upgrades.PsionicBlastUpgrade;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -112,6 +115,20 @@ public class ConfusedShapeshifter extends Mob {
         return true;
     }
 
+    public static boolean guardsQuantumChest(List<Item> items) {
+        for (Item item : items) {
+            if (item instanceof QuantumChest) return true;
+        }
+        return false;
+    }
+
+    static ConfusedShapeshifter fromChest(List<Item> items, int depth) {
+        ConfusedShapeshifter m = guardsQuantumChest(items) ? new RedShapeshifter() : new ConfusedShapeshifter();
+        m.items = new ArrayList<>(items);
+        m.adjustStats(depth);
+        return m;
+    }
+
     public static ConfusedShapeshifter spawnAt(int pos, List<Item> items) {
         Char ch = Actor.findChar(pos);
         if (ch != null) {
@@ -138,9 +155,7 @@ public class ConfusedShapeshifter extends Mob {
             }
         }
 
-        ConfusedShapeshifter m = new ConfusedShapeshifter();
-        m.items = new ArrayList<>(items);
-        m.adjustStats(SpacebaseRun.depth);
+        ConfusedShapeshifter m = fromChest(items, SpacebaseRun.depth);
         m.pos = pos;
         m.state = m.HUNTING;
         GameScene.add(m, 1);
@@ -150,6 +165,11 @@ public class ConfusedShapeshifter extends Mob {
         if (SpacebaseRun.visible[m.pos]) {
             CellEmitter.get(pos).burst(Speck.factory(Speck.STAR), 10);
             Sample.INSTANCE.play(Assets.SND_MIMIC);
+        }
+
+        if (m instanceof RedShapeshifter) {
+            GameScene.show(new WndMessage(Messages.get(m, "reveal")));
+            return m;
         }
 
         //generate an extra reward for killing the mimic

@@ -35,6 +35,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.QuantumChest;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.modules.TechModule;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
@@ -964,6 +965,19 @@ public abstract class RegularLevel extends Level {
         Item item = Bones.get();
         if (item != null) {
             drop(item, randomDropCell()).type = Heap.Type.REMAINS;
+        }
+
+        if (this instanceof MaintenanceLevel && Workshop.guardianDeck() == SpacebaseRun.depth) {
+            int cell = randomDropCell();
+            for (int i = 0; i < length(); i++, cell = (cell + 1) % length()) {
+                Room room = room(cell);
+                if (room != null && room.type == Type.STANDARD && passable[cell]
+                        && heaps.get(cell) == null && vents.get(cell) == null && findMob(cell) == null
+                        && !isPlasmaCell(cell) && !isDoorlessRoomCell(cell)) {
+                    drop(new QuantumChest(), cell).type = Heap.Type.CONFUSEDSHAPESHIFTER;
+                    break;
+                }
+            }
         }
     }
 

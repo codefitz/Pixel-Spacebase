@@ -138,7 +138,7 @@ public class Heap implements Bundlable {
             case CONFUSEDSHAPESHIFTER:
                 if (ConfusedShapeshifter.spawnAt(pos, items) != null) {
                     destroy();
-                } else {
+                } else if (!ConfusedShapeshifter.guardsQuantumChest(items)) {
                     type = Type.CHEST;
                 }
                 break;
@@ -334,6 +334,11 @@ public class Heap implements Bundlable {
 
     //Note: should not be called to initiate an explosion, but rather by an explosion that is happening.
     public void explode() {
+
+        if (type == Type.CONFUSEDSHAPESHIFTER && ConfusedShapeshifter.guardsQuantumChest(items)) {
+            open(SpacebaseRun.hero);
+            return;
+        }
 
         //breaks open most standard containers, mimics die.
         if (type == Type.CONFUSEDSHAPESHIFTER || type == Type.CHEST || type == Type.WORKSHOP_STORAGE || type == Type.WORKSHOP_UPGRADE || type == Type.MAKER_BENCH || type == Type.EMPTY_SPACESUIT) {

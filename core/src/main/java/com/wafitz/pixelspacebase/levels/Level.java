@@ -66,6 +66,7 @@ import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.food.AlienPod;
 import com.wafitz.pixelspacebase.items.food.Food;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
+import com.wafitz.pixelspacebase.items.QuantumChest;
 import com.wafitz.pixelspacebase.items.keys.Key;
 import com.wafitz.pixelspacebase.items.modules.TechModule;
 import com.wafitz.pixelspacebase.items.upgrades.EnhancementUpgrade;
@@ -1288,7 +1289,7 @@ public abstract class Level implements Bundlable {
         }
 
         // Quest keys cannot be allowed to soft-lock the run if a boss dies in plasma.
-        if (isPlasmaCell(cell) && item instanceof Key) {
+        if (isPlasmaCell(cell) && (item instanceof Key || item instanceof QuantumChest)) {
             int safeCell = nearestSafeDropCell(cell);
             if (safeCell >= 0) cell = safeCell;
         }

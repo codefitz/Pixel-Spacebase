@@ -53,17 +53,49 @@ public class Workshop extends Painter {
     private static final int TEMPLATE_HEIGHT = 7;
     private static final String STORED_ITEMS = "quantumChestItems";
 
+    private static final String INSTALLED = "quantumChestInstalled";
+    private static boolean installed;
     private static ArrayList<Item> storedItems;
 
+    public static int guardianDeck() {
+        return installed ? -1 : 1 + (int) (SpacebaseRun.seed & 3);
+    }
+
+    public static boolean installStorage(Level level, int pos) {
+        if (installed || !workshopCells(level)[pos]) return false;
+        int cell = freeStorageCell(level);
+        if (cell < 0) return false;
+        installed = true;
+        placeFixture(level, cell, Heap.Type.WORKSHOP_STORAGE);
+        return true;
+    }
+
+    private static int freeStorageCell(Level level) {
+        for (Heap heap : level.heaps.values()) {
+            if (heap.type == Heap.Type.WORKSHOP_UPGRADE && level.heaps.get(heap.pos - 1) == null) {
+                return heap.pos - 1;
+            }
+        }
+        boolean[] cells = workshopCells(level);
+        for (int cell = cells.length - 1; cell >= 0; cell--) {
+            if (cells[cell] && level.heaps.get(cell) == null) return cell;
+        }
+        return -1;
+    }
+
     public static void resetStorage() {
+        installed = false;
         storedItems = new ArrayList<>();
     }
 
     public static void storeInBundle(Bundle bundle) {
+        bundle.put(INSTALLED, installed);
         bundle.put(STORED_ITEMS, storedItems == null ? new ArrayList<Item>() : storedItems);
     }
 
     public static void restoreFromBundle(Bundle bundle) {
+        // Runs predating the guardian already have storage on visited decks.
+        installed = !bundle.contains(INSTALLED) || bundle.getBoolean(INSTALLED);
         storedItems = new ArrayList<>();
         if (bundle.contains(STORED_ITEMS)) {
             for (Bundlable item : bundle.getCollection(STORED_ITEMS)) {
@@ -103,8 +135,8 @@ public class Workshop extends Painter {
             RepairBay.place(level, itemCells.get(pos % itemCells.size()));
         }
 
-        placeStorageChests(level, storageCells);
-        placeUpgradeBench(level, upgradePos);
+        if (installed) placeStorageChests(level, storageCells);
+        placeFixture(level, upgradePos, Heap.Type.WORKSHOP_UPGRADE);
         placeMakerBot(level, makerPos);
 
         for (Room.Door door : room.connected.values()) {
@@ -141,7 +173,7 @@ public class Workshop extends Painter {
     }
 
     public static void deliverStorageTo(Level level) {
-        if (level == null || level.heaps == null || storedItems == null || storedItems.isEmpty()) {
+        if (level == null || level.heaps == null || storedItems == null || (!installed && storedItems.isEmpty())) {
             return;
         }
 
@@ -154,22 +186,10 @@ public class Workshop extends Painter {
         }
 
         if (cells.isEmpty()) {
-            boolean[] storageCells = storageCells(level);
-            for (int cell = 0; cell < storageCells.length; cell++) {
-                if (storageCells[cell]) {
-                    Heap heap = new Heap();
-                    heap.seen = SpacebaseRun.visible[cell];
-                    heap.pos = cell;
-                    heap.type = Heap.Type.WORKSHOP_STORAGE;
-                    level.heaps.put(cell, heap);
-                    GameScene.add(heap);
-                    cells.add(cell);
-                }
-            }
-        }
-
-        if (cells.isEmpty()) {
-            return;
+            int cell = freeStorageCell(level);
+            if (cell < 0) return;
+            placeFixture(level, cell, Heap.Type.WORKSHOP_STORAGE);
+            cells.add(cell);
         }
 
         int index = 0;
@@ -387,35 +407,22 @@ public class Workshop extends Painter {
 
     private static void placeStorageChests(Level level, int[] storageCells) {
         for (int cell : storageCells) {
-            Heap heap = level.heaps.get(cell);
-            if (heap == null) {
-                heap = new Heap();
-                heap.seen = SpacebaseRun.visible[cell];
-                heap.pos = cell;
-                heap.type = Heap.Type.WORKSHOP_STORAGE;
-                level.heaps.put(cell, heap);
-                GameScene.add(heap);
-            } else {
-                heap.type = Heap.Type.WORKSHOP_STORAGE;
-            }
+            placeFixture(level, cell, Heap.Type.WORKSHOP_STORAGE);
         }
-
-        // A generated workshop must consume the transfer buffer just like a loaded one.
-        // Otherwise the same contents remain in both the level save and the run save.
         deliverStorageTo(level);
     }
 
-    private static void placeUpgradeBench(Level level, int cell) {
+    private static void placeFixture(Level level, int cell, Heap.Type type) {
         Heap heap = level.heaps.get(cell);
         if (heap == null) {
             heap = new Heap();
             heap.seen = SpacebaseRun.visible[cell];
             heap.pos = cell;
-            heap.type = Heap.Type.WORKSHOP_UPGRADE;
+            heap.type = type;
             level.heaps.put(cell, heap);
             GameScene.add(heap);
         } else {
-            heap.type = Heap.Type.WORKSHOP_UPGRADE;
+            heap.type = type;
         }
     }
 
