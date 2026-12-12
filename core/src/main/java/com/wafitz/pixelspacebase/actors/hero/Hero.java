@@ -706,7 +706,7 @@ public class Hero extends Char {
 
     private boolean actMove(HeroAction.Move action) {
 
-        if (action.dst == pos && canPressFromAbove()
+        if (action.press && action.dst == pos && canPressFromAbove()
                 && SpacebaseRun.level.canPress(pos)) {
             SpacebaseRun.level.press(pos, this, true);
             spend(TICK);
@@ -1502,8 +1502,8 @@ public class Hero extends Char {
 
     }
 
-    private boolean canPressFromAbove() {
-        return flying || HoverPod.equipped(this) != null;
+    public boolean canPressFromAbove() {
+        return flying || (belongings != null && HoverPod.equipped(this) != null);
     }
 
     public boolean handle(int cell) {
@@ -1537,7 +1537,7 @@ public class Hero extends Char {
 
         if (mapTap && cell == pos && canPressFromAbove() && SpacebaseRun.level.canPress(cell)) {
 
-            curAction = new HeroAction.Move(cell);
+            curAction = new HeroAction.Move(cell, true);
             lastAction = null;
 
         } else if (SpacebaseRun.level.map[cell] == Terrain.CRAFTING
@@ -1590,7 +1590,7 @@ public class Hero extends Char {
 
         } else {
 
-            curAction = new HeroAction.Move(cell);
+            curAction = new HeroAction.Move(cell, false);
             lastAction = null;
 
         }
@@ -2060,6 +2060,8 @@ public class Hero extends Char {
 
         SurveyorModule.Survey survey = buff(SurveyorModule.Survey.class);
 
+        boolean hovering = !intentional && canPressFromAbove();
+
         //malfunctioning talisman of survey makes unintentionally finding things impossible.
         if (survey != null && survey.isMalfunctioning()) {
             level = -1;
@@ -2074,6 +2076,7 @@ public class Hero extends Char {
                         sprite.parent.addToBack(new CheckedCell(p));
                     }
 
+                    if (hovering && SpacebaseRun.level.map[p] == Terrain.HIDDEN_VENT) continue;
                     if (Level.secret[p] && (intentional || Random.Float() < level)) {
 
                         int oldValue = SpacebaseRun.level.map[p];

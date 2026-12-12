@@ -1465,6 +1465,9 @@ public abstract class Level implements Bundlable {
             return;
         }
 
+        if (!deliberate && ch instanceof Hero && map[cell] != Terrain.DOOR
+                && ((Hero) ch).canPressFromAbove()) return;
+
         Vent vent = null;
 
         switch (map[cell]) {

@@ -1,5 +1,6 @@
 package com.wafitz.pixelspacebase;
 
+import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
@@ -120,7 +121,10 @@ public class SpacebaseRunVisibilityTest {
         Hero previousHero = SpacebaseRun.hero;
         Level previousLevel = SpacebaseRun.level;
         try {
-            Hero hero = SpacebaseRun.hero = new Hero();
+            Hero hero = SpacebaseRun.hero = new Hero() {
+                @Override public void add(Buff buff) { buffs().add(buff); }
+                @Override public void remove(Buff buff) { buffs().remove(buff); }
+            };
             SpacebaseRun.level = new TestLevel(10, 10);
             SpacebaseRun.level.floorBreakerOn = false;
             HunterSpaceSuit suit = new HunterSpaceSuit();
@@ -202,6 +206,7 @@ public class SpacebaseRunVisibilityTest {
             height = levelHeight;
             length = levelWidth * levelHeight;
             map = new int[length];
+            mobs = new HashSet<>();
             vacuum = new boolean[length];
             pressurized = new boolean[length];
         }
@@ -210,7 +215,6 @@ public class SpacebaseRunVisibilityTest {
             entrance = width + 1;
             exit = length - width - 2;
             passable = new boolean[length];
-            mobs = new HashSet<>();
             heaps = new SparseArray<Heap>() {
                 private final LinkedHashMap<Integer, Heap> cells = new LinkedHashMap<>();
 
