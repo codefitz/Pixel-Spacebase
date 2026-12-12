@@ -1,10 +1,13 @@
 package com.wafitz.pixelspacebase.actors.mobs;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
+import com.wafitz.pixelspacebase.messages.Messages;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.SparseArray;
 
@@ -17,11 +20,55 @@ import java.util.HashSet;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class HullListenerTest {
+    @Test
+    public void listenerMessagesResolve() {
+        for (String key : new String[]{"name", "desc", "listens", "winds_up", "killed_hero"}) {
+            assertNotEquals(key, "!!!NO TEXT FOUND!!!", Messages.get(HullListener.class, key));
+        }
+    }
+
+    @Test
+    public void pursuitMovesSpriteFromPreviousTileToCurrentTile() {
+        Level previousLevel = SpacebaseRun.level;
+        Hero previousHero = SpacebaseRun.hero;
+        try {
+            SpacebaseRun.level = new OpenLevel() {
+                @Override public void updateFieldOfView(Char c, boolean[] fieldOfView) {}
+            };
+            SpacebaseRun.hero = new Hero();
+            SpacebaseRun.hero.pos = 18;
+            class Listener extends HullListener {
+                int spriteFrom, spriteTo;
+
+                @Override protected boolean getCloser(int target) {
+                    pos++;
+                    return true;
+                }
+
+                @Override protected boolean moveSprite(int from, int to) {
+                    spriteFrom = from;
+                    spriteTo = to;
+                    return true;
+                }
+            }
+            Listener listener = new Listener();
+            listener.pos = 13;
+            listener.target = SpacebaseRun.hero.pos;
+            listener.act();
+            assertEquals(13, listener.spriteFrom);
+            assertEquals(14, listener.spriteTo);
+        } finally {
+            SpacebaseRun.level = previousLevel;
+            SpacebaseRun.hero = previousHero;
+        }
+    }
+
     @Test
     public void spriteSheetFitsSevenFramesAtFourTimesScale() throws IOException {
         try (DataInputStream png = new DataInputStream(new FileInputStream("src/main/assets/" + Assets.HULL_LISTENER))) {

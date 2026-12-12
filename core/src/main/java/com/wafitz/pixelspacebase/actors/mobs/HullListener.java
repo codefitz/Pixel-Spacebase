@@ -146,7 +146,9 @@ public class HullListener extends Mob implements Hero.Doom {
                 Sample.INSTANCE.play(Assets.SND_CLICK);
                 GLog.w(Messages.get(this, "winds_up"));
             }
-        } else if (!getCloser(target)) {
+        } else {
+            int oldPos = pos;
+            if (getCloser(target)) return moveSprite(oldPos, pos);
             target = -1;
         }
         return true;
