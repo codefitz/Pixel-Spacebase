@@ -59,7 +59,7 @@ public class ExteriorPlatformTest {
             int dx = side == 1 ? -1 : side == 3 ? 1 : 0;
             int dy = side == 0 ? 1 : side == 2 ? -1 : 0;
             assertEquals(Room.Door.Type.UNLOCKED, door.type);
-            int length = dx != 0 ? room.width() : room.height();
+            int length = (dx != 0 ? room.width() : room.height()) - 2;
             for (int step = 1; step <= length; step++) {
                 for (int sideOffset = -1; sideOffset <= 1; sideOffset++) {
                     int x = door.x + dx * step + dy * sideOffset;
@@ -69,16 +69,17 @@ public class ExteriorPlatformTest {
                     assertTrue(level.isVacuum(cell));
                 }
             }
-            for (int y = room.top; y <= room.bottom; y++) {
-                for (int x = room.left; x <= room.right; x++) {
+            for (int y = room.top + 1; y < room.bottom; y++) {
+                for (int x = room.left + 1; x < room.right; x++) {
                     assertNotEquals(Terrain.WALL, level.map[x + y * level.width()]);
                 }
             }
-            assertEquals(Terrain.CHASM, level.map[room.left + room.top * level.width()]);
+            assertEquals(Terrain.CHASM, level.map[door.x + door.y * level.width()
+                    + (length + 1) * (dx + dy * level.width())]);
         }
     }
 
-    @Test public void mergedRoomSharesPlatformVacuumUpToTheNextDoor() {
+    private RegularLevel station() {
         RegularLevel level = new EngineeringLevel();
         level.width = level.height = 16;
         level.length = level.width * level.height;
@@ -86,6 +87,34 @@ public class ExteriorPlatformTest {
         level.vacuum = new boolean[level.length];
         level.pressurized = new boolean[level.length];
 
+        Arrays.fill(level.map, Terrain.WALL);
+        return level;
+    }
+
+    @Test public void sharedWallsSurviveWhileUnsharedEdgesOpenToSpace() {
+        RegularLevel level = station();
+        Room platform = room(2, 6, 8, 12, Room.Type.EXTERIOR_PLATFORM);
+        Room side = room(2, 1, 8, 6, Room.Type.STANDARD);
+        Room end = room(8, 6, 14, 12, Room.Type.STANDARD);
+        level.rooms = new ArrayList<>(Arrays.asList(side, end, platform));
+        platform.connected.put(new Room(), new Room.Door(2, 7));
+        level.map[5 + 5 * level.width] = Terrain.EMPTY;
+        level.map[9 + 7 * level.width] = Terrain.EMPTY;
+        ExteriorPlatformPainter.paint(level, platform);
+        level.cleanWalls();
+
+        for (int i = 2; i <= 8; i++) {
+            assertEquals(Terrain.WALL, level.map[i + 6 * level.width]);
+            assertEquals(Terrain.WALL, level.map[8 + (i + 4) * level.width]);
+        }
+        assertEquals(Terrain.CHASM, level.map[5 + 12 * level.width]);
+        assertTrue(level.isVacuum(5 + 7 * level.width));
+        assertFalse(level.isVacuum(5 + 5 * level.width));
+        assertFalse(level.isVacuum(9 + 7 * level.width));
+    }
+
+    @Test public void mergedRoomSharesPlatformVacuumUpToTheNextDoor() {
+        RegularLevel level = station();
         Room platform = room(1, 1, 7, 7, Room.Type.EXTERIOR_PLATFORM);
         Room merged = room(7, 3, 14, 7, Room.Type.STANDARD);
         Room sealed = room(7, 7, 14, 13, Room.Type.STANDARD);
@@ -99,6 +128,8 @@ public class ExteriorPlatformTest {
         int roomGrating = 9 + 5 * level.width;
         int doorway = 9 + 7 * level.width;
         int sealedGrating = 9 + 8 * level.width;
+        // Older saves can have a bridge extending through the shared wall.
+        level.map[opening - 1] = level.map[opening] = Terrain.EMPTY_SP;
         level.map[roomFloor] = Terrain.EMPTY;
         level.map[roomGrating] = Terrain.EMPTY_SP;
         level.map[roomGrating + level.width] = Terrain.VENT;

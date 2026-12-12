@@ -1090,10 +1090,10 @@ public abstract class RegularLevel extends Level {
         cleanWalls();
     }
 
-    boolean[] stationRoomFootprint() {
+    boolean[] stationRoomFootprint(boolean includePlatform) {
         boolean[] footprint = new boolean[length()];
         for (Room room : rooms) {
-            if (room.type == Type.NULL) continue;
+            if (room.type == Type.NULL || (!includePlatform && room.type == Type.EXTERIOR_PLATFORM)) continue;
             for (int y = Math.max(0, room.top); y <= Math.min(height() - 1, room.bottom); y++) {
                 for (int x = Math.max(0, room.left); x <= Math.min(width() - 1, room.right); x++) {
                     footprint[x + y * width()] = true;
@@ -1143,7 +1143,8 @@ public abstract class RegularLevel extends Level {
             return;
         }
 
-        boolean[] footprint = stationRoomFootprint();
+        // Only neighbouring rooms can claim walls along an exterior platform.
+        boolean[] footprint = stationRoomFootprint(false);
         boolean changed = false;
         for (int cell = 0; cell < length(); cell++) {
             // Preserve the intentional sealed fall chamber and its wall ring.

@@ -530,7 +530,7 @@ public abstract class Level implements Bundlable {
 
     private void paintDoorlessRoom() {
         boolean[] station = this instanceof RegularLevel && ((RegularLevel) this).rooms != null
-                ? ((RegularLevel) this).stationRoomFootprint() : null;
+                ? ((RegularLevel) this).stationRoomFootprint(true) : null;
         int shape = Random.Int(3);
         int roomWidth = shape == 1 ? 7 : 5;
         int roomHeight = shape == 2 ? 7 : 5;
