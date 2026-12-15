@@ -52,7 +52,7 @@ public class EscapePodScene extends PixelScene {
         SpacebaseRun.win(cause);
         Badges.saveGlobal();
         SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
-        Game.switchScene(SurfaceScene.class);
+        Game.switchScene(LaunchScene.class);
     }
 
     @Override

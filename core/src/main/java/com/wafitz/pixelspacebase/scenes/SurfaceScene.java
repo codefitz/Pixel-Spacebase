@@ -28,7 +28,7 @@ import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.messages.Messages;
-import com.wafitz.pixelspacebase.sprites.XenomorphSprite;
+import com.wafitz.pixelspacebase.sprites.StationCatSprite;
 import com.wafitz.pixelspacebase.ui.Archs;
 import com.wafitz.pixelspacebase.ui.RedButton;
 import com.watabou.gltextures.SmartTexture;
@@ -329,7 +329,7 @@ public class SurfaceScene extends PixelScene {
         }
     }
 
-    private static class Pet extends XenomorphSprite {
+    static class Pet extends StationCatSprite {
 
         void jump() {
             play(run);

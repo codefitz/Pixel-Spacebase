@@ -1,6 +1,6 @@
 # Deck 26 escape and survivor rescue
 
-The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. The existing surface scene remains in use until the illustrated cinematic is ready.
+The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. A five-second exterior flight and four-second cockpit shot lead into the existing surface scene. Tap or press Back to skip both shots.
 
 ## First visit
 
@@ -60,7 +60,11 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 - [x] Add Survivor dialogue and Portal Tunneler checks, journal progress and return travel. Leave ordinary dialogue, unpaired tunnelling and unrelated Y rescue travel intact.
 - [x] Replace the pickup-driven EscapePodScene flow for new runs. Audit Statistics.amuletObtained effects on respawns, music and bones. Keep the Deck 1 shortcut from becoming a second victory trigger. Retire the five sign-based RescueCradle and core-stabilisation route for new runs. Preserve the old route for saves already carrying the override or with cradle progress. Upgrade untouched saved bays without leaving a loose override. Keep legacy ranking and item aliases readable.
 - [x] Resolve the ending once at confirmed launch using rescued count and StationCat.isCarried(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
-- [ ] Start with the exterior launch illustration. Check its palette, scale and silhouette against the game sprites on a phone before producing the cockpit, descent and beach art.
+- [x] Add the exterior station layer (`core/src/main/assets/escape_station.png`) and animate one capsule per occupied pod over the existing starfield. Legacy launches fly solo.
+- [x] Check staged Android 37 flights in portrait and landscape with zero, one and seven rescues across the test runs. Verify automatic transition, tap and Back.
+- [x] Show the class avatar at the controls, the receding station and the carried cat jumping onto the dashboard. Use the same cat on the surface.
+- [x] Check all four class avatars across staged Android 37 cockpit runs, including portrait, landscape, with and without the cat, tap and Back.
+- [ ] Check palette, scale and silhouette on a physical phone. The cockpit was built against emulator previews.
 - [ ] Build the solo escape sequence first using existing scene and animation code. Add the cat, partial rescue flyaway and full crew reunion as variations driven by the recorded launch result.
 
 ## Stages 5 and 6 verification
