@@ -1253,11 +1253,6 @@ public class Hero extends Char {
             return;
         }
 
-        if (BuildConfig.DEBUG) {
-            HP = HT;
-            return;
-        }
-
         // Command plasma cuts through ordinary armor; Loader plating is the exception.
         if (src instanceof Plasma) {
             if (belongings.armor instanceof Loader) return;
@@ -1759,6 +1754,9 @@ public class Hero extends Char {
         curAction = null;
         if (BuildConfig.DEBUG) {
             HP = HT;
+            Buff.detach(this, Paralysis.class);
+            spend(-cooldown());
+            GLog.w("Playtest death. Revived at full health.");
             return;
         }
 

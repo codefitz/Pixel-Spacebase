@@ -4,7 +4,7 @@ Open feature work and outstanding gameplay acceptance from v1.0.6 continue here.
 
 ## Follow-up Issues and Features
 
-Use the `1.0.7-dev` debug build for invulnerable exploration with a charged Portal Tunneler in quickslot 3 and a Hoverpod in the backpack. DM3000 also starts with two utility batteries and a powercell. The debug build uses its own Android application ID and saves. Use a release build for damage, lethal-defeat and ordinary starting-inventory checks.
+Use the `1.0.7-dev` debug build for normal damage and instant full-health revival in place with a charged Portal Tunneler in quickslot 3 and a Hoverpod in the backpack. DM3000 also starts with two utility batteries and a powercell. The debug build uses its own Android application ID and saves. Use a release build for clone consumption, final death, rescue defeat and ordinary starting-inventory checks.
 
 - [ ] **Identify any remaining blank icons in the Pixel Dungeon rescue.** The current Android 37 debug build showed distinct backpack icons and tabs for Utility Kit, Ordnance Kit, Plasmid Kit and Blaster Holster in a staged Commander visit. All four hero appearances rendered in controlled visits. The original blank items were unspecified and did not reproduce in the sampled inventory.
   - Unmapped items now use their Spacebase icons instead of a faint generic placeholder. The atlas check and debug build passed. In the next playtest batch, check the utility battery, powercell, Portal Tunneler and pet carrier in the backpack and in a quickslot during the visit. Check known kit icons alongside them.
