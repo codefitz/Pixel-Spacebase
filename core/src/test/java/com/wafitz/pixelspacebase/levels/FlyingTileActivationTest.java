@@ -55,6 +55,23 @@ public class FlyingTileActivationTest {
         };
     }
 
+    @Test public void flightCrossesHullGapsButNotWallsOrMapEdges() {
+        for (Level deck : new Level[]{level, new LastLevel()}) {
+            SpacebaseRun.level = deck;
+            deck.width = deck.height = 3;
+            deck.length = 9;
+            deck.map = new int[9];
+            deck.map[CELL] = Terrain.CHASM;
+            hero.flying = false;
+            assertFalse(hero.canFlyOver(CELL));
+            hero.flying = true;
+            assertTrue(hero.canFlyOver(CELL));
+            assertFalse(hero.canFlyOver(CELL - 1));
+            deck.map[CELL] = Terrain.WALL;
+            assertFalse(hero.canFlyOver(CELL));
+        }
+    }
+
     @After public void tearDown() {
         Actor.chars().remove(hero);
         SpacebaseRun.hero = previousHero;

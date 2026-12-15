@@ -1383,6 +1383,12 @@ public class Hero extends Char {
         return visibleEnemies.get(index % visibleEnemies.size());
     }
 
+    public boolean canFlyOver(int cell) {
+        // Deck 26 seals its pits to prevent walking or jumping off the bridge.
+        Level level = SpacebaseRun.level;
+        return flying && level.insideMap(cell) && level.map[cell] == Terrain.CHASM;
+    }
+
     private boolean getCloser(final int target) {
 
         com.wafitz.pixelspacebase.levels.DarkMazeLevel maze =
@@ -1420,7 +1426,7 @@ public class Hero extends Char {
                     }
                     return false;
                 }
-                if (Level.passable[target] || Level.avoid[target]) {
+                if (Level.passable[target] || Level.avoid[target] || canFlyOver(target)) {
                     step = target;
                 }
             }
@@ -1440,7 +1446,7 @@ public class Hero extends Char {
                 int lookAhead = (int) GameMath.gate(0, path.size() - 1, 2);
                 for (int i = 0; i < lookAhead; i++) {
                     int cell = path.get(i);
-                    if (!Level.passable[cell] || SpacebaseRun.level.isPlasmaCell(cell)
+                    if ((!Level.passable[cell] && !canFlyOver(cell)) || SpacebaseRun.level.isPlasmaCell(cell)
                             || (SpacebaseRun.visible[cell] && Actor.findChar(cell) != null)) {
                         newPath = true;
                         break;
@@ -1456,7 +1462,7 @@ public class Hero extends Char {
                 boolean[] m = SpacebaseRun.level.mapped;
                 boolean[] passable = new boolean[len];
                 for (int i = 0; i < len; i++) {
-                    passable[i] = p[i] && (v[i] || m[i]);
+                    passable[i] = (p[i] && (v[i] || m[i])) || canFlyOver(i);
                 }
 
                 path = SpacebaseRun.findPath(this, pos, target, passable, Level.fieldOfView);
