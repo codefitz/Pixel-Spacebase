@@ -21,6 +21,12 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Journal;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Quartermaster;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Survivor;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
@@ -193,10 +199,164 @@ public class LastLevel extends Level {
         static boolean paired;
         // A mission starts when the hero reserves a pod. Zero means no reservation.
         static int reservedPod;
-        // One entry per chapter. Zero is unresolved, -1 is lost, 1–6 is the assigned pod.
-        static final int[] passengers = new int[5];
+        // The first five slots retain their original chapter order in older saves.
+        static final int QUARTERMASTER = 5, LEONARD = 6;
+        static final int[] passengers = new int[7]; // 0 waiting, -1 lost, otherwise pod number
+        static int quartermasterDeck, leonardDeck;
+
+        public static boolean leonardAboard() {
+            return passengers[LEONARD] > 0;
+        }
+
+        public static boolean active() {
+            return reservedPod != 0;
+        }
+
+        static int slot(Mob npc) {
+            if (npc instanceof Quartermaster) return QUARTERMASTER;
+            if (npc instanceof Leonard) return LEONARD;
+            if (npc instanceof Survivor) {
+                for (int i = 0; i < QUARTERMASTER; i++) {
+                    if (RegularLevel.survivorDepth(SpacebaseRun.seed, i) == SpacebaseRun.depth) return i;
+                }
+            }
+            return -1;
+        }
+
+        public static void lost(Survivor npc) {
+            int i = slot(npc);
+            if (i >= 0 && !SpacebaseRun.isRescueSideLevel() && passengers[i] == 0) passengers[i] = -1;
+        }
+
+        public static void reconcile(Level level, int arrival) {
+            if (!(level instanceof RegularLevel) || SpacebaseRun.isRescueSideLevel()) return;
+            int depth = SpacebaseRun.depth;
+            boolean survivor = false, quartermaster = false;
+            for (Mob npc : level.mobs.toArray(new Mob[0])) {
+                int i = slot(npc);
+                if (i < 0) continue;
+                if (i == LEONARD) leonardDeck = depth;
+                else if (i == QUARTERMASTER) {
+                    quartermasterDeck = depth;
+                    quartermaster = true;
+                } else survivor = true;
+                if (passengers[i] != 0) level.mobs.remove(npc);
+            }
+            if (!active()) return;
+            RegularLevel deck = (RegularLevel) level;
+            if (!survivor) {
+                for (int i = 0; i < QUARTERMASTER; i++) {
+                    if (passengers[i] == 0 && depth == RegularLevel.survivorDepth(SpacebaseRun.seed, i)) {
+                        deck.placeMissingCrew(new Survivor(), arrival);
+                    }
+                }
+            }
+            // Older versions removed the Quartermaster when the reward was collected.
+            if (!quartermaster && quartermasterDeck == 0 && depth == 7
+                    && passengers[QUARTERMASTER] == 0 && Quartermaster.Quest.rewardClaimed()) {
+                deck.placeMissingCrew(new Quartermaster(), arrival);
+            }
+        }
+
+        static int count(int pod) {
+            int count = 0;
+            for (int seat : passengers) if (seat == pod) count++;
+            return count;
+        }
+
+        static int saved() {
+            return passengers.length - count(0) - count(-1);
+        }
+
+        static int transfer(int i, PortableMaker maker) {
+            if (!active() || !paired || maker == null || passengers[i] != 0) return 0;
+            // Fill empty pods first, then the second seats. Keep the hero's pod free.
+            for (int seats = 0; seats < 2; seats++) {
+                for (int pod = 1; pod <= PODS.length; pod++) {
+                    if (pod != reservedPod && count(pod) == seats) {
+                        if (!maker.spendRescueCharge()) return 0;
+                        passengers[i] = pod;
+                        return pod;
+                    }
+                }
+            }
+            return 0;
+        }
+
+        static String label(int i) {
+            if (i == LEONARD) return "Leonard";
+            if (i == QUARTERMASTER) return Messages.capitalize(Messages.get(Quartermaster.class, "name"));
+            return msg("crew", RegularLevel.survivorDepth(SpacebaseRun.seed, i));
+        }
+
+        static String msg(String key, Object... args) {
+            return Messages.get(LastLevel.class, key, args);
+        }
+
+        public static void showRoster() {
+            StringBuilder text = new StringBuilder(msg("progress", saved(), passengers.length, reservedPod));
+            for (int i = 0; i < passengers.length; i++) {
+                int pod = passengers[i];
+                text.append("\n").append(label(i)).append(" - ");
+                if (pod > 0) text.append(msg("pod", pod));
+                else if (pod < 0) text.append(msg("lost"));
+                else if (i < QUARTERMASTER) text.append(msg("waiting"));
+                else {
+                    int depth = i == LEONARD ? leonardDeck : quartermasterDeck;
+                    text.append(depth > 0 ? msg("deck", depth) : msg(i == LEONARD ? "engineering" : "security"));
+                }
+            }
+            if (!paired) text.append("\n").append(msg("link_first"));
+            if (SpacebaseRun.depth == 26 && !SpacebaseRun.isRescueSideLevel()) {
+                GameScene.show(new WndMessage(text.toString()));
+                return;
+            }
+            GameScene.show(new WndOptions(msg("mission"), text.toString(), msg("back_bay"), msg("stay")) {
+                @Override protected void onSelect(int index) {
+                    if (index == 0) PortableMaker.returnToBay();
+                }
+            });
+        }
+
+        public static boolean offer(NPC npc) {
+            if (!active() || SpacebaseRun.isRescueSideLevel()) return false;
+            int i = slot(npc);
+            if (i < 0 || passengers[i] != 0) return false;
+            String text = msg("cost");
+            if (i >= QUARTERMASTER) text += " " + msg("quest_warning");
+            GameScene.show(new WndOptions(label(i), text, msg("send"), msg("talk"), msg("later")) {
+                @Override protected void onSelect(int index) {
+                    if (!SpacebaseRun.level.mobs.contains(npc) || !npc.isAlive()) return;
+                    if (index == 1) npc.interact();
+                    if (index != 0) return;
+                    PortableMaker maker = SpacebaseRun.hero.belongings.getItem(PortableMaker.class);
+                    int pod = transfer(i, maker);
+                    if (pod == 0) {
+                        GameScene.show(new WndMessage(msg(maker == null ? "missing" : !paired ? "link_first" : "empty")));
+                        return;
+                    }
+                    if (i == LEONARD) Journal.remove(Journal.Feature.TROLL);
+                    if (i == QUARTERMASTER) Journal.remove(Journal.Feature.GUNSMITH);
+                    CellEmitter.get(npc.pos).burst(Speck.factory(Speck.LIGHT), 6);
+                    Sample.INSTANCE.play(Assets.SND_BEACON);
+                    SpacebaseRun.level.mobs.remove(npc);
+                    Actor.remove(npc);
+                    npc.sprite.killAndErase();
+                    String result = msg("sent", pod, saved(), passengers.length);
+                    if (saved() == passengers.length) result += " " + msg("ready");
+                    GameScene.show(new WndOptions(label(i), result,
+                            msg("back_bay"), msg("stay")) {
+                        @Override protected void onSelect(int choice) {
+                            if (choice == 0) PortableMaker.returnToBay();
+                        }
+                    });
+                }
+            });
+            return true;
+        }
 
         public static void reset() {
+            quartermasterDeck = leonardDeck = 0;
             paired = false;
             reservedPod = 0;
             Arrays.fill(passengers, 0);
@@ -214,13 +374,12 @@ public class LastLevel extends Level {
         }
 
         static boolean occupied(int pod) {
-            for (int passenger : passengers) {
-                if (pod > 0 && passenger == pod) return true;
-            }
-            return false;
+            return pod > 0 && count(pod) > 0;
         }
 
         public static void storeInBundle(Bundle quests) {
+            quests.put("quartermasterDeck", quartermasterDeck);
+            quests.put("leonardDeck", leonardDeck);
             quests.put("receiverPaired", paired);
             quests.put("reservedPod", reservedPod);
             quests.put("podPassengers", passengers);
@@ -230,13 +389,15 @@ public class LastLevel extends Level {
             reset();
             paired = quests.getBoolean("receiverPaired");
             int reserved = quests.getInt("reservedPod");
-            if (reserved < 1 || reserved > PODS.length) return;
-            reservedPod = reserved;
+            quartermasterDeck = quests.getInt("quartermasterDeck");
+            leonardDeck = quests.getInt("leonardDeck");
+            if (reserved >= 1 && reserved <= PODS.length) reservedPod = reserved;
             int[] saved = quests.getIntArray("podPassengers");
             if (saved == null) return;
             for (int i = 0; i < Math.min(saved.length, passengers.length); i++) {
                 int pod = saved[i];
-                if (pod >= -1 && pod <= PODS.length && pod != reserved && !occupied(pod)) {
+                if (pod == -1 || (active() && pod > 0 && pod <= PODS.length && pod != reservedPod
+                        && count(pod) < (saved.length == 5 ? 1 : 2))) {
                     passengers[i] = pod;
                 }
             }
@@ -258,7 +419,15 @@ public class LastLevel extends Level {
         public CustomTileVisual create() {
             tx = Assets.ESCAPE_BAY;
             name = Messages.get(LastLevel.class, number() == 0 ? "receiver" : "pod", number());
-            return super.create();
+            super.create();
+            updateColour();
+            return this;
+        }
+
+        private void updateColour() {
+            resetColor();
+            if (Rescue.occupied(number())) hardlight(0xffaa55);
+            else if (number() > 0 && number() == Rescue.reservedPod) hardlight(0x66ccff);
         }
 
         @Override
@@ -306,14 +475,29 @@ public class LastLevel extends Level {
             return;
         }
         if (Rescue.occupied(number)) {
-            GameScene.show(new WndMessage(Messages.get(LastLevel.class, "occupied", number)));
+            String text = Rescue.msg("occupied", number);
+            for (int i = 0; i < Rescue.passengers.length; i++) {
+                if (Rescue.passengers[i] == number) text += "\n" + Rescue.label(i);
+            }
+            GameScene.show(new WndMessage(text));
             return;
         }
-        GameScene.show(new WndOptions(Messages.get(LastLevel.class, "pod", number),
-                Messages.get(LastLevel.class, StationCat.isCarried() ? "launch_cat" : "launch"),
-                Messages.get(LastLevel.class, "leave"), Messages.get(LastLevel.class, "stay")) {
+        String text = Rescue.msg(StationCat.isCarried() ? "launch_cat" : "launch")
+                + "\n" + Rescue.msg("departure", Rescue.saved(), Rescue.count(0), Rescue.count(-1));
+        GameScene.show(new WndOptions(Rescue.msg("pod", number), text,
+                Rescue.msg("leave"), Rescue.msg(Rescue.active() ? "reserve" : "start"), Rescue.msg("stay")) {
             @Override
             protected void onSelect(int index) {
+                if (index == 1) {
+                    Rescue.reservedPod = number;
+                    for (CustomTileVisual visual : customTiles) {
+                        if (visual instanceof BayTile) {
+                            ((BayTile) visual).updateColour();
+                        }
+                    }
+                    Rescue.showRoster();
+                    return;
+                }
                 if (index != 0) return;
                 Badges.validateVictory();
                 EscapePodScene.launch(StationCat.isCarried() ? EscapePodOverride.CatRescue.class : LastLevel.class);

@@ -24,6 +24,7 @@ import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Journal;
+import com.wafitz.pixelspacebase.levels.LastLevel;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
@@ -321,7 +322,7 @@ public class Leonard extends NPC {
         }
 
         public static boolean collectingDroneParts() {
-            return spawned && alternative && given && !completed;
+            return spawned && alternative && given && !completed && !LastLevel.Rescue.leonardAboard();
         }
 
         public static void rewardCollected() {

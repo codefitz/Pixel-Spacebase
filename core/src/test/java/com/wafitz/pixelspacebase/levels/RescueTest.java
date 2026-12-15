@@ -7,6 +7,9 @@ import org.junit.After;
 import org.junit.Test;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Quartermaster;
 
 import static org.junit.Assert.*;
 
@@ -44,12 +47,12 @@ public class RescueTest {
     @Test public void rosterSurvivesReloadWithoutConflictingSeats() {
         Rescue.reservedPod = 3;
         int[] roster = {6, -1, 3, 6, 2};
-        System.arraycopy(roster, 0, Rescue.passengers, 0, roster.length);
-        Rescue.storeInBundle(save);
+        save.put("reservedPod", 3);
+        save.put("podPassengers", roster);
         Rescue.reset();
         Rescue.restoreFromBundle(save);
         assertEquals(3, Rescue.reservedPod);
-        assertArrayEquals(new int[]{6, -1, 0, 0, 2}, Rescue.passengers);
+        assertArrayEquals(new int[]{6, -1, 0, 0, 2, 0, 0}, Rescue.passengers);
         assertTrue(Rescue.occupied(6));
         assertFalse(Rescue.occupied(3));
     }
@@ -61,6 +64,61 @@ public class RescueTest {
         Rescue.restoreFromBundle(save);
         assertFalse(Rescue.paired);
         assertEquals(0, Rescue.reservedPod);
-        assertArrayEquals(new int[5], Rescue.passengers);
+        assertArrayEquals(new int[7], Rescue.passengers);
+    }
+
+    @Test public void sevenEvacueesShareFivePodsAcrossReloads() {
+        PortableMaker maker = PortableMaker.fullyCharged();
+        Rescue.reservedPod = 2;
+        assertEquals(0, Rescue.transfer(0, maker));
+        Rescue.pair(maker);
+        assertEquals(1, Rescue.transfer(0, maker));
+        Rescue.storeInBundle(save);
+        Rescue.reset();
+        Rescue.restoreFromBundle(save);
+        assertEquals(0, Rescue.transfer(0, maker));
+        assertEquals(3, Rescue.transfer(1, maker));
+        assertEquals(4, Rescue.transfer(2, maker));
+        assertEquals(0, Rescue.transfer(3, maker));
+        maker = PortableMaker.fullyCharged();
+        assertEquals(5, Rescue.transfer(3, maker));
+        assertEquals(6, Rescue.transfer(4, maker));
+        assertEquals(1, Rescue.transfer(Rescue.QUARTERMASTER, maker));
+        assertEquals(3, Rescue.transfer(Rescue.LEONARD, PortableMaker.fullyCharged()));
+        Rescue.storeInBundle(save);
+        Rescue.reset();
+        Rescue.restoreFromBundle(save);
+        assertArrayEquals(new int[]{1,3,4,5,6,1,3}, Rescue.passengers);
+        assertEquals(7, Rescue.saved());
+        assertFalse(Rescue.occupied(2));
+    }
+
+    @Test public void lossesBeforeMissionSurviveReload() {
+        Rescue.passengers[2] = -1;
+        Rescue.storeInBundle(save);
+        Rescue.reset();
+        Rescue.restoreFromBundle(save);
+        Rescue.reservedPod = 4;
+        PortableMaker maker = PortableMaker.fullyCharged();
+        Rescue.pair(maker);
+        assertEquals(0, Rescue.transfer(2, maker));
+        assertEquals(-1, Rescue.passengers[2]);
+    }
+
+    @Test public void interruptedDeckSaveCannotRestoreTransferredCrew() {
+        RegularLevel level = new EngineeringLevel();
+        level.mobs = new HashSet<>();
+        Leonard leonard = new Leonard();
+        Quartermaster quartermaster = new Quartermaster();
+        level.mobs.add(leonard);
+        level.mobs.add(quartermaster);
+        Rescue.reservedPod = 3;
+        Rescue.passengers[Rescue.LEONARD] = 1;
+        Rescue.storeInBundle(save);
+        Rescue.reset();
+        Rescue.restoreFromBundle(save);
+        Rescue.reconcile(level, -1);
+        assertFalse(level.mobs.contains(leonard));
+        assertTrue(level.mobs.contains(quartermaster));
     }
 }

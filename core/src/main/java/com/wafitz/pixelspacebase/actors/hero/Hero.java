@@ -780,6 +780,7 @@ public class Hero extends Char {
 
             ready();
             sprite.turnTo(pos, npc.pos);
+            if (LastLevel.Rescue.offer(npc)) return false;
             return npc.interact();
 
         } else {

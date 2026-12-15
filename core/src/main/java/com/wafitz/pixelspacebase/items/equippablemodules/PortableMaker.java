@@ -209,20 +209,41 @@ public class PortableMaker extends EquippableModule {
                 }
             } else {
 
-                Buff buff = SpacebaseRun.hero.buff(TimeFolder.timeFreeze.class);
-                if (buff != null) buff.detach();
-
-                for (Mob mob : SpacebaseRun.level.mobs.toArray(new Mob[0]))
-                    if (mob instanceof HoloPad.HologramHero) mob.destroy();
-
-                InterlevelScene.mode = InterlevelScene.Mode.RETURN;
-                InterlevelScene.returnDepth = paired ? 26 : returnDepth;
-                InterlevelScene.returnPos = paired ? -1 : returnPos; // -1 lands at the deck exit (receiver).
-                Game.switchScene(InterlevelScene.class);
+                travel(paired ? 26 : returnDepth, paired ? -1 : returnPos);
             }
 
 
         }
+    }
+
+    public boolean spendRescueCharge() {
+        if (charge < 1) return false;
+        charge--;
+        updateQuickslot();
+        return true;
+    }
+
+    public static void returnToBay() {
+        if (SpacebaseRun.isRescueSideLevel() || SpacebaseRun.level.locked) {
+            GLog.w(Messages.get(PortableMaker.class, "preventing"));
+        } else if (SpacebaseRun.depth == 26) {
+            GLog.i(Messages.get(PortableMaker.class, "at_bay"));
+        } else {
+            travel(26, -1);
+        }
+    }
+
+    private static void travel(int depth, int pos) {
+        Buff buff = SpacebaseRun.hero.buff(TimeFolder.timeFreeze.class);
+        if (buff != null) buff.detach();
+
+        for (Mob mob : SpacebaseRun.level.mobs.toArray(new Mob[0]))
+            if (mob instanceof HoloPad.HologramHero) mob.destroy();
+
+        InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+        InterlevelScene.returnDepth = depth;
+        InterlevelScene.returnPos = pos; // -1 lands at the deck exit (receiver).
+        Game.switchScene(InterlevelScene.class);
     }
 
     private void selectDestination(Hero hero, int chargesToUse) {

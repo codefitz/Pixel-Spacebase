@@ -27,6 +27,11 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Bundle;
 
 public class Survivor extends NPC {
+    @Override public void die(Object cause) {
+        com.wafitz.pixelspacebase.levels.LastLevel.Rescue.lost(this);
+        super.die(cause);
+    }
+
     private int appearance = Random.Int(2);
 
     public int appearance() { return appearance; }

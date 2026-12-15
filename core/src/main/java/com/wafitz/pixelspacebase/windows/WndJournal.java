@@ -22,6 +22,7 @@ package com.wafitz.pixelspacebase.windows;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Journal;
+import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.items.keys.GoldenKey;
 import com.wafitz.pixelspacebase.items.keys.IronKey;
 import com.wafitz.pixelspacebase.items.keys.MasterKeycard;
@@ -128,7 +129,19 @@ public class WndJournal extends Window {
         list = new ScriptPane(content);
         add(list);
 
-        list.setRect(0, btnTitle.height() + 1, WIDTH, height - btnTitle.height() - 1);
+        float top = btnTitle.height() + 1;
+        if (Rescue.active()) {
+            RedButton rescue = new RedButton(Messages.get(this, "rescue"), 8) {
+                @Override protected void onClick() {
+                    hide();
+                    Rescue.showRoster();
+                }
+            };
+            rescue.setRect(0, top, WIDTH, ITEM_HEIGHT);
+            add(rescue);
+            top += ITEM_HEIGHT + 1;
+        }
+        list.setRect(0, top, WIDTH, height - top);
     }
 
     private static class ListItem extends Component {

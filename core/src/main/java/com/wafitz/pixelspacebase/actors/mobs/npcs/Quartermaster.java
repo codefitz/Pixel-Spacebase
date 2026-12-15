@@ -79,6 +79,10 @@ public class Quartermaster extends NPC {
     public boolean interact() {
 
         sprite.turnTo(pos, SpacebaseRun.hero.pos);
+        if (Quest.rewardClaimed()) {
+            yell(Messages.get(this, "waiting"));
+            return false;
+        }
         if (Quest.given) {
 
             Item item;
@@ -319,6 +323,10 @@ public class Quartermaster extends NPC {
             }
 
             return true;
+        }
+
+        public static boolean rewardClaimed() {
+            return spawned && given && blaster1 == null && blaster2 == null;
         }
 
         public static void complete() {

@@ -90,6 +90,7 @@ public class PortableMakerTest {
             Rescue.restoreFromBundle(new Bundle() {
                 @Override public boolean getBoolean(String key) { return "receiverPaired".equals(key); }
                 @Override public int getInt(String key) { return 0; }
+                @Override public int[] getIntArray(String key) { return null; }
             });
             assertTrue(maker.actions(hero).contains("RETURN"));
             for (String action : new String[]{"ZAP", "SET", "UNSET"}) {

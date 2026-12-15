@@ -532,6 +532,8 @@ public class SpacebaseRun {
     public static void switchLevel(final Level level, int pos) {
 
         SpacebaseRun.level = level;
+        PathFinder.setMapSize(level.width(), level.height());
+        LastLevel.Rescue.reconcile(level, pos);
         Workshop.reconcileStorageChest(level);
         Actor.init();
 
@@ -539,7 +541,6 @@ public class SpacebaseRun {
             Y.Quest.discardProjections(level);
         }
 
-        PathFinder.setMapSize(level.width(), level.height());
         resetVisibilityForLevel(level);
         placeBiologicalDetector(level);
 

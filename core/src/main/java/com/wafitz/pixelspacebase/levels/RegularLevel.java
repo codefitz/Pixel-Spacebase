@@ -852,6 +852,22 @@ public abstract class RegularLevel extends Level {
         return false;
     }
 
+    void placeMissingCrew(Mob npc, int arrival) {
+        boolean[] walkable = Level.passable.clone();
+        for (int i = 0; i < length(); i++) {
+            if (isVacuum(i) || isPlasmaCell(i)) walkable[i] = false;
+        }
+        PathFinder.buildDistanceMap(entrance, walkable, length());
+        for (int cell = 0; cell < length(); cell++) {
+            if (cell != arrival && PathFinder.distance[cell] < Integer.MAX_VALUE
+                    && canPlaceSurvivor(cell)) {
+                npc.pos = cell;
+                mobs.add(npc);
+                return;
+            }
+        }
+    }
+
     private boolean canPlaceSurvivor(int cell) {
         return cell != entrance
                 && cell != exit

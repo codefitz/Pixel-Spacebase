@@ -99,9 +99,6 @@ public class WndQuartermaster extends Window {
         }
 
         quartermaster.yell(Messages.get(this, "farewell", SpacebaseRun.hero.givenName()));
-        quartermaster.destroy();
-
-        quartermaster.sprite.die();
 
         com.wafitz.pixelspacebase.actors.mobs.npcs.Quartermaster.Quest.complete();
     }
