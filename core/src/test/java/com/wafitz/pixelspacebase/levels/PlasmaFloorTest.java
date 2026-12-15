@@ -2,6 +2,9 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.watabou.utils.PathFinder;
+import static org.junit.Assert.assertNull;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.blobs.Plasma;
 import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
@@ -16,6 +19,31 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class PlasmaFloorTest {
+
+    @Test
+    public void heroDetoursAroundPlasmaOrStaysPut() {
+        Level previousLevel = SpacebaseRun.level;
+        Hero previousHero = SpacebaseRun.hero;
+        try {
+            Level level = SpacebaseRun.level = new TestPlasmaLevel(6, 5);
+            Hero hero = SpacebaseRun.hero = new Hero();
+            PathFinder.setMapSize(level.width(), level.height());
+            boolean[] pass = new boolean[level.length()];
+            boolean[] visible = new boolean[level.length()];
+            pass[13] = pass[14] = pass[15] = pass[8] = true;
+            level.map[14] = Terrain.WATER;
+            assertEquals(8, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
+            pass[8] = false;
+            assertNull(SpacebaseRun.findPath(hero, 13, 15, pass, visible));
+            assertNull(SpacebaseRun.findPath(hero, 13, 14, pass, visible));
+            level.map[14] = Terrain.STABILIZED_PLASMA;
+            assertEquals(14, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
+        } finally {
+            SpacebaseRun.hero = previousHero;
+            SpacebaseRun.level = previousLevel;
+            if (previousLevel != null) PathFinder.setMapSize(previousLevel.width(), previousLevel.height());
+        }
+    }
 
     @Test
     public void plasmaSparesBossesAndHostileEnemiesFromDeckTwenty() {

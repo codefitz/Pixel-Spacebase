@@ -84,13 +84,10 @@ public class Torch extends MeleeWeapon {
                 GLog.i(Messages.get(this, "already_lit"));
                 return;
             }
-            if (charge <= 0) {
+            if (!useCharge(hero)) {
                 GLog.w(Messages.get(this, "no_charge"));
                 return;
             }
-
-            charge--;
-            updateQuickslot();
 
             hero.spend(TIME_TO_LIGHT);
             hero.busy();
@@ -202,6 +199,17 @@ public class Torch extends MeleeWeapon {
     @Override
     public boolean isEquipped(Hero hero) {
         return super.isEquipped(hero) || hero.belongings.misc1 == this || hero.belongings.misc2 == this;
+    }
+
+    boolean useCharge(Hero hero) {
+        if (charge <= 0) {
+            TorchBattery battery = hero.belongings.getItem(TorchBattery.class);
+            if (battery == null) return false;
+            battery.recharge(hero, this);
+        }
+        charge--;
+        updateQuickslot();
+        return true;
     }
 
     public boolean canRecharge() {

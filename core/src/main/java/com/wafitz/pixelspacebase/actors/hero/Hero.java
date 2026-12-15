@@ -1394,8 +1394,10 @@ public class Hero extends Char {
             return false;
         }
 
-        if (target == pos)
+        if (target == pos || SpacebaseRun.level.isPlasmaCell(target)) {
+            path = null;
             return false;
+        }
 
         if (rooted) {
             Camera.main.shake(1, 1f);
@@ -1438,7 +1440,8 @@ public class Hero extends Char {
                 int lookAhead = (int) GameMath.gate(0, path.size() - 1, 2);
                 for (int i = 0; i < lookAhead; i++) {
                     int cell = path.get(i);
-                    if (!Level.passable[cell] || (SpacebaseRun.visible[cell] && Actor.findChar(cell) != null)) {
+                    if (!Level.passable[cell] || SpacebaseRun.level.isPlasmaCell(cell)
+                            || (SpacebaseRun.visible[cell] && Actor.findChar(cell) != null)) {
                         newPath = true;
                         break;
                     }

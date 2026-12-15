@@ -1175,6 +1175,13 @@ public class SpacebaseRun {
         }
 
         if (!restrictMazeRoute(ch, to)) return null;
+        if (ch == hero) {
+            // PathFinder allows an impassable destination for interactions.
+            if (level.isPlasmaCell(to)) return null;
+            for (int i = 0; i < passable.length; i++) {
+                if (passable[i] && level.isPlasmaCell(i)) passable[i] = false;
+            }
+        }
 
         for (Char c : Actor.chars()) {
             if (visible[c.pos]) {
