@@ -32,6 +32,9 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.plasmids.TitanPlasmid;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhaseCutter;
 import com.wafitz.pixelspacebase.levels.LastWorkshopLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Room;
@@ -251,6 +254,27 @@ public class Workshop extends Painter {
             if (primary.sprite != null) {
                 primary.sprite.view(primary.image(), primary.glowing());
             }
+        }
+    }
+
+    public static Item[] gifts() {
+        return new Item[]{new SpaceSuit().upgrade(2).identify(), new TitanPlasmid().identify(),
+                new PhaseCutter().upgrade(2).identify()};
+    }
+
+    public static void placeGifts(Level level, int traderCell) {
+        boolean[] cells = workshopCells(level);
+        int cell = traderCell + 1;
+        for (Item gift : gifts()) {
+            if (Level.blocksItem(gift)) continue;
+            while (cell < cells.length && (!cells[cell] || level.heaps.get(cell) != null
+                    || level.findMob(cell) != null)) cell++;
+            if (cell == cells.length) return;
+            // During save migration the active scene and visibility can still belong to another deck.
+            Heap heap = new Heap();
+            heap.pos = cell;
+            heap.drop(gift);
+            level.heaps.put(cell++, heap);
         }
     }
 

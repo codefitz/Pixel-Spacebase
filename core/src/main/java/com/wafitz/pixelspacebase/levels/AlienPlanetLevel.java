@@ -3,9 +3,7 @@ package com.wafitz.pixelspacebase.levels;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Bones;
 import com.wafitz.pixelspacebase.items.Heap;
-import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
-import com.wafitz.pixelspacebase.items.plasmids.TitanPlasmid;
-import com.wafitz.pixelspacebase.items.weapon.melee.PhaseCutter;
+import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
@@ -98,9 +96,11 @@ public class AlienPlanetLevel extends Level {
     }
     @Override protected void decorate() { }
     @Override protected void createItems() {
-        drop(new SpaceSuit().upgrade(2).identify(), 11 + 6 * width);
-        drop(new TitanPlasmid().identify(), 13 + 6 * width);
-        drop(new PhaseCutter().upgrade(2).identify(), 15 + 6 * width);
+        int cell = 11 + 6 * width;
+        for (Item gift : Workshop.gifts()) {
+            drop(gift, cell);
+            cell += 2;
+        }
         Workshop.placeFixture(this, 15 + 8 * width, Heap.Type.MAKER_BENCH);
     }
 

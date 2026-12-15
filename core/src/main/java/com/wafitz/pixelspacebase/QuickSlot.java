@@ -45,6 +45,22 @@ public class QuickSlot {
         slots[slot] = item;
     }
 
+    public void assignPickup(Item pickup, Iterable<Item> backpack, int visibleSlots) {
+        int empty = getSlot(null);
+        if (empty < 0 || empty >= visibleSlots) return;
+
+        // A pickup may have merged into an existing stack inside a container.
+        for (Item stored : backpack) {
+            if (stored == pickup || pickup.stackable && pickup.isSimilar(stored)) {
+                if (!contains(stored)) {
+                    setSlot(empty, stored);
+                    stored.updateQuickslot();
+                }
+                return;
+            }
+        }
+    }
+
     public void clearSlot(int slot) {
         slots[slot] = null;
     }

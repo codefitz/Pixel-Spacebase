@@ -41,7 +41,7 @@ import java.util.ArrayList;
 public class Lazer extends Item {
 
     {
-        image = ItemSpriteSheet.HOLOBATTERY;
+        image = ItemSpriteSheet.UNSTABLE_HOLO_PROJECTOR;
 
         malfunctioning = true;
         malfunctioningKnown = true;

@@ -282,6 +282,7 @@ public class ItemSpriteSheet {
     public static final int TOKEN = QUEST + 6;
     public static final int HARD_LIGHT_EMITTER = TOKEN;
     public static final int BLACK_GOO = QUEST + 7;
+    public static final int UNSTABLE_HOLO_PROJECTOR = QUEST + 8;
 
     private static final int BAGS = xy(1, 28);  //16 slots
     public static final int AIRTANK = BAGS;

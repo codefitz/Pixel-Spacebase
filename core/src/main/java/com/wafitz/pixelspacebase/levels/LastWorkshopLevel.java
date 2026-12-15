@@ -23,12 +23,15 @@ package com.wafitz.pixelspacebase.levels;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Bones;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.levels.Room.Type;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.watabou.noosa.Group;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Graph;
 import com.watabou.utils.Random;
 
@@ -164,6 +167,7 @@ public class LastWorkshopLevel extends RegularLevel {
 
     @Override
     protected void createItems() {
+        stockWorkshop();
         Item item = Bones.get();
         if (item != null) {
             int pos;
@@ -171,6 +175,20 @@ public class LastWorkshopLevel extends RegularLevel {
                 pos = pointToCell(roomEntrance.random());
             } while (pos == entrance || map[pos] == Terrain.SIGN);
             drop(item, pos).type = Heap.Type.REMAINS;
+        }
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        stockWorkshop();
+    }
+
+    void stockWorkshop() {
+        for (Mob mob : mobs) {
+            if (mob instanceof YTrader && ((YTrader) mob).stockWorkshop()) {
+                Workshop.placeGifts(this, mob.pos);
+            }
         }
     }
 

@@ -113,12 +113,19 @@ public class Item implements Bundlable {
     public int rescueLootJourney;
     public int rescueLootId;
 
+    public boolean canQuickslot(Hero hero) {
+        return defaultAction != null || hero.heroClass == HeroClass.SHAPESHIFTER && canBeThrown(hero);
+    }
+
     public boolean doPickUp(Hero hero) {
         if (collect(hero.belongings.backpack)) {
             com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = hero.buff(
                     com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
             if (journey != null) journey.recordArenaLoot(this);
 
+            if (canQuickslot(hero)) {
+                SpacebaseRun.quickslot.assignPickup(this, hero.belongings.backpack, PixelSpacebase.quickSlots());
+            }
             GameScene.pickUp(this);
             Sample.INSTANCE.play(Assets.SND_ITEM);
             hero.spendAndNext(TIME_TO_PICK_UP);

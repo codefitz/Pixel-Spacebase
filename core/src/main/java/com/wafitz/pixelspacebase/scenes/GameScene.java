@@ -57,6 +57,7 @@ import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.food.Food;
+import com.wafitz.pixelspacebase.items.quest.ScrewDriver;
 import com.wafitz.pixelspacebase.items.upgrades.PhaseShiftUpgrade;
 import com.wafitz.pixelspacebase.effects.TeleportEffect;
 import com.wafitz.pixelspacebase.effects.TeleportTransition;
@@ -174,6 +175,7 @@ public class GameScene extends PixelScene {
     private ItemActionTag emergencyMedigel;
     private ItemActionTag equipmentToggle;
     private ItemActionTag suitSpecial;
+    private ItemActionTag salvage;
     private ItemActionTag consumeSupplies;
     private ItemActionTag equippedItems;
     private TextureFilm equipmentIcons;
@@ -380,6 +382,20 @@ public class GameScene extends PixelScene {
             }
         };
         add(suitSpecial);
+
+        salvage = new ItemActionTag(0xE9A65E, new ItemSprite(ScrewDriver.IMAGE, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                if (!canUseItemActions(hero)) return;
+                ScrewDriver wrench = hero.belongings.getItem(ScrewDriver.class);
+                if (wrench != null) {
+                    ready();
+                    wrench.execute(hero, wrench.defaultAction);
+                }
+            }
+        };
+        add(salvage);
 
         consumeSupplies = new ItemActionTag(0xDDBD79, new ItemSprite(ItemSpriteSheet.RATION, null)) {
             @Override
@@ -719,6 +735,10 @@ public class GameScene extends PixelScene {
         if (showSpecial) suitSpecial.setItemIcon(armor.image());
         layoutChanged |= suitSpecial.setState(showSpecial, canUseItems && canUseSpecial, true);
 
+        boolean showSalvage = currentHero.isAlive() && ScrewDriver.salvageTarget(currentHero) != -1
+                && currentHero.belongings.getItem(ScrewDriver.class) != null;
+        layoutChanged |= salvage.setState(showSalvage, canUseItems, true);
+
         Item supply = currentHero.isAlive() ? contextSupply(currentHero) : null;
         if (supply != null) consumeSupplies.setItemIcon(supply.image());
         layoutChanged |= consumeSupplies.setState(supply != null, canUseItems, true);
@@ -818,7 +838,7 @@ public class GameScene extends PixelScene {
         if (scene.mazeMovement != null) scene.mazeMovement.setTop(pos - 16);
         scene.layoutPrompt();
 
-        ArrayList<Tag> tags = new ArrayList<>(9);
+        ArrayList<Tag> tags = new ArrayList<>(10);
         if (scene.equipmentToggle.visible) tags.add(scene.equipmentToggle);
         if (scene.emergencyMedigel.visible) tags.add(scene.emergencyMedigel);
         if (scene.tagAttack) tags.add(scene.attack);
@@ -827,6 +847,7 @@ public class GameScene extends PixelScene {
         if (scene.tagResume) tags.add(scene.resume);
         if (scene.suitSpecial.visible) tags.add(scene.suitSpecial);
         if (scene.consumeSupplies.visible) tags.add(scene.consumeSupplies);
+        if (scene.salvage.visible) tags.add(scene.salvage);
         if (scene.equippedItems.visible) tags.add(scene.equippedItems);
 
         boolean flip = PixelSpacebase.flipTags();

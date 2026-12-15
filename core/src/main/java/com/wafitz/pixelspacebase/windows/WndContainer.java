@@ -27,7 +27,6 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Item;
@@ -390,7 +389,7 @@ public class WndContainer extends WndTabbed {
                                     mode == Mode.UNIDENTIFED && !item.isIdentified() ||
                                     mode == Mode.UNIDED_OR_MALFUNCTIONING && ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning)) ||
                                     mode == Mode.KNOWN_MALFUNCTION && RepairUpgrade.canFixKnownMalfunction(item) ||
-                                    mode == Mode.QUICKSLOT && (item.defaultAction != null || SpacebaseRun.hero.heroClass == HeroClass.SHAPESHIFTER && item.canBeThrown(SpacebaseRun.hero)) ||
+                                    mode == Mode.QUICKSLOT && item.canQuickslot(SpacebaseRun.hero) ||
                                     mode == Mode.WEAPON && (item instanceof MeleeWeapon || item instanceof HunterDisc) ||
                                     mode == Mode.MELTABLE_WEAPON && DM3000Launcher.canMelt(SpacebaseRun.hero, item) ||
                                     mode == Mode.ARMOR && (item instanceof Armor) ||
