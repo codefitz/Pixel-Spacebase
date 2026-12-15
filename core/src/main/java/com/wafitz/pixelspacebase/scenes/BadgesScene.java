@@ -63,7 +63,10 @@ public class BadgesScene extends PixelScene {
         float pw = Math.min(w, (PixelSpacebase.landscape() ? MIN_WIDTH_L : MIN_WIDTH_P) * 3) - 16;
         float ph = Math.min(h, (PixelSpacebase.landscape() ? MIN_HEIGHT_L : MIN_HEIGHT_P) * 3) - 32;
 
-        float size = (float) Math.sqrt(pw * ph / 27f);
+        Badges.loadGlobal();
+
+        List<Badges.Badge> badges = Badges.filtered(true);
+        float size = (float) Math.sqrt(pw * ph / Math.max(27, badges.size()));
         int nCols = (int) Math.ceil(pw / size);
         int nRows = (int) Math.ceil(ph / size);
         size = Math.min(pw / nCols, ph / nRows);
@@ -78,9 +81,6 @@ public class BadgesScene extends PixelScene {
         align(title);
         add(title);
 
-        Badges.loadGlobal();
-
-        List<Badges.Badge> badges = Badges.filtered(true);
         for (int i = 0; i < nRows; i++) {
             for (int j = 0; j < nCols; j++) {
                 int index = i * nCols + j;

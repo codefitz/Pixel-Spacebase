@@ -1,6 +1,6 @@
 # Deck 26 escape and survivor rescue
 
-The bay, direct launch, receiver pairing and seven-person rescue mission are playable. The four ending variants and cinematic remain planned.
+The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. The existing surface scene remains in use until the illustrated cinematic is ready.
 
 ## First visit
 
@@ -29,14 +29,14 @@ Staged Android 37 checks covered a survivor transfer, charge and deck persistenc
 
 Use one skippable in-engine sequence for all four endings. Combine the actual hero, cat and survivor sprites with layered pixel-art illustrations. Give each outcome its own final shot, ranking caption and permanent badge.
 
-| Rescued | Cat aboard | Closing shot | Proposed achievement |
+| Rescued | Cat aboard | Closing shot | Achievement |
 | --- | --- | --- | --- |
 | 0–6 | No | Hero steps onto the shore alone | First Footprints |
 | 0–6 | Yes | Cat jumps down beside the hero | Nine Lives |
 | 7 | No | Seven evacuees join the hero on the shore | All Hands |
 | 7 | Yes | The cat leads the whole crew up the beach | No One Left Behind |
 
-Proposed partial rescue rule — rescued passengers launch safely even if the hero leaves early. Show their pods peeling away towards a separate landing site and credit the exact number saved. Reserve the reunion and full rescue badges for all seven. Award exactly one ending badge per launch. Collecting all four takes separate runs.
+Rescued passengers launch safely even if the hero leaves early. Show their pods peeling away towards a separate landing site and credit the exact number saved. Reserve the reunion and full rescue badges for all seven. Award exactly one ending badge per launch. Collecting all four takes separate runs.
 
 ## Ending storyboard
 
@@ -58,10 +58,16 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 - [x] Pair the receiver without spending charge and retire personal markers on confirmation. Store the reserved pod (zero until the mission starts) and seven crew outcomes in the run save. Derive occupancy from saved assignments. Reset on new runs.
 - [x] Add the hatch option to reserve a pod and start the mission. Reconcile deck saves against the roster after interrupted transfers so retries cannot duplicate passengers or spend twice.
 - [x] Add Survivor dialogue and Portal Tunneler checks, journal progress and return travel. Leave ordinary dialogue, unpaired tunnelling and unrelated Y rescue travel intact.
-- [ ] Replace the pickup-driven EscapePodScene flow for new runs. Audit Statistics.amuletObtained effects on respawns, music and bones. Keep the Deck 1 shortcut from becoming a second victory trigger. Retire the five sign-based RescueCradle and core-stabilisation route for new runs, subject to review. Preserve the old route for saves already carrying the override or with cradle progress. Upgrade untouched saved bays without leaving a loose override. Keep legacy ranking and item aliases readable.
-- [ ] Resolve the ending once at confirmed launch using rescued count and StationCat.isCarried(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
+- [x] Replace the pickup-driven EscapePodScene flow for new runs. Audit Statistics.amuletObtained effects on respawns, music and bones. Keep the Deck 1 shortcut from becoming a second victory trigger. Retire the five sign-based RescueCradle and core-stabilisation route for new runs. Preserve the old route for saves already carrying the override or with cradle progress. Upgrade untouched saved bays without leaving a loose override. Keep legacy ranking and item aliases readable.
+- [x] Resolve the ending once at confirmed launch using rescued count and StationCat.isCarried(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
 - [ ] Start with the exterior launch illustration. Check its palette, scale and silhouette against the game sprites on a phone before producing the cockpit, descent and beach art.
 - [ ] Build the solo escape sequence first using existing scene and animation code. Add the cat, partial rescue flyaway and full crew reunion as variations driven by the recorded launch result.
+
+## Stages 5 and 6 verification
+
+New runs leave the override flag off, preserving ordinary music, respawn timing and bones rules during rescue trips. Loading a carried override or existing cradle progress restores the legacy flag. Old ranking records without passenger data keep their original captions.
+
+Staged Android 37 launches covered zero without the cat, six with the cat and seven with and without the cat. Each recorded one ranking, class credit and one ending badge. Happy End persisted and the run files were removed. A separate save and reload check converted an untouched pedestal, retained a dropped override with cradle progress and kept the legacy launch option for a carried override. The four badges currently reuse existing icons.
 
 ## Acceptance checks
 

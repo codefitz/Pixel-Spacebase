@@ -55,6 +55,7 @@ import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
 import com.wafitz.pixelspacebase.levels.DeadEndLevel;
 import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.DeepContainmentDeckLevel;
+import com.wafitz.pixelspacebase.items.EscapePodOverride;
 import com.wafitz.pixelspacebase.levels.LastLevel;
 import com.wafitz.pixelspacebase.levels.LastWorkshopLevel;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -831,6 +832,8 @@ public class SpacebaseRun {
     }
 
     public static void saveAll() throws IOException {
+        // A pause during the switch to the ending must not recreate the deleted save.
+        if (LastLevel.Rescue.launch() != null) return;
         if (hero.isAlive()) {
 
             Actor.fixTime();
@@ -939,6 +942,10 @@ public class SpacebaseRun {
         parts = bundle.getInt(PARTS);
 
         Statistics.restoreFromBundle(bundle);
+        // Some legacy saves have override progress without the original pickup flag.
+        if (Statistics.rescueCradleDepths != 0 || hero.belongings.getItem(EscapePodOverride.class) != null) {
+            Statistics.amuletObtained = true;
+        }
         YRescueJourney journey = hero.buff(YRescueJourney.class);
         if (journey != null && !journey.isPunishment() && journey.rescueDepth > 0) {
             Statistics.yRescueDepartures = Math.max(1, Math.max(Statistics.yRescueDepartures, journey.journeyId));

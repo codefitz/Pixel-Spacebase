@@ -264,6 +264,40 @@ public class LastLevel extends Level {
             return count;
         }
 
+        public static final class Launch {
+            public final int hatch, rescued, companionPods;
+            public final boolean cat;
+            public final Badges.Badge badge;
+
+            Launch(int hatch, boolean cat) {
+                this.hatch = hatch;
+                this.cat = cat;
+                rescued = saved();
+                int pods = 0;
+                for (int i = 1; i <= PODS.length; i++) {
+                    if (occupied(i)) pods++;
+                }
+                companionPods = pods;
+                if (rescued == passengers.length) {
+                    badge = cat ? Badges.Badge.NO_ONE_LEFT_BEHIND : Badges.Badge.ALL_HANDS;
+                } else {
+                    badge = cat ? Badges.Badge.NINE_LIVES : Badges.Badge.FIRST_FOOTPRINTS;
+                }
+            }
+        }
+
+        private static Launch launch;
+
+        public static Launch launch() {
+            return launch;
+        }
+
+        static boolean confirmLaunch(int hatch, boolean cat) {
+            if (launch != null || hatch < 1 || hatch > PODS.length || occupied(hatch)) return false;
+            launch = new Launch(hatch, cat);
+            return true;
+        }
+
         static int saved() {
             return passengers.length - count(0) - count(-1);
         }
@@ -357,6 +391,7 @@ public class LastLevel extends Level {
 
         public static void reset() {
             quartermasterDeck = leonardDeck = 0;
+            launch = null;
             paired = false;
             reservedPod = 0;
             Arrays.fill(passengers, 0);
@@ -498,9 +533,10 @@ public class LastLevel extends Level {
                     Rescue.showRoster();
                     return;
                 }
-                if (index != 0) return;
+                if (index != 0 || !Rescue.confirmLaunch(number, StationCat.isCarried())) return;
                 Badges.validateVictory();
-                EscapePodScene.launch(StationCat.isCarried() ? EscapePodOverride.CatRescue.class : LastLevel.class);
+                Badges.validateEnding(Rescue.launch().badge);
+                EscapePodScene.launch(LastLevel.class);
             }
         });
     }

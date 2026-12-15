@@ -120,7 +120,7 @@ import com.wafitz.pixelspacebase.mines.KoltoPod;
 import com.wafitz.pixelspacebase.mines.WeakForcefield;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
-import com.wafitz.pixelspacebase.scenes.SurfaceScene;
+import com.wafitz.pixelspacebase.scenes.EscapePodScene;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.ui.AttackIndicator;
@@ -134,7 +134,6 @@ import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.wafitz.pixelspacebase.windows.WndResurrect;
 import com.watabou.noosa.Camera;
-import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.GameMath;
@@ -1102,9 +1101,7 @@ public class Hero extends Char {
                         });
                     }
                 } else {
-                    SpacebaseRun.win(EscapePodOverride.victoryCause());
-                    SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
-                    Game.switchScene(SurfaceScene.class);
+                    EscapePodScene.launch(EscapePodOverride.victoryCause());
                 }
 
             } else {

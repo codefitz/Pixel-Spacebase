@@ -5,6 +5,7 @@ import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.watabou.utils.Bundle;
 import org.junit.After;
 import org.junit.Test;
+import com.wafitz.pixelspacebase.Badges.Badge;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -120,5 +121,29 @@ public class RescueTest {
         Rescue.reconcile(level, -1);
         assertFalse(level.mobs.contains(leonard));
         assertTrue(level.mobs.contains(quartermaster));
+    }
+
+    @Test public void launchFreezesManifestAndSelectsOneEnding() {
+        for (int saved = 0; saved <= 7; saved++) {
+            for (boolean cat : new boolean[]{false, true}) {
+                Rescue.reset();
+                for (int i = 0; i < saved; i++) Rescue.passengers[i] = 2 + i % 5;
+                if (saved < 7) Rescue.passengers[saved] = -1;
+                if (saved > 0) assertFalse(Rescue.confirmLaunch(2, cat));
+                assertNull(Rescue.launch());
+                assertTrue(Rescue.confirmLaunch(1, cat));
+                Rescue.Launch launch = Rescue.launch();
+                assertFalse(Rescue.confirmLaunch(1, !cat));
+                assertSame(launch, Rescue.launch());
+                java.util.Arrays.fill(Rescue.passengers, 0);
+                assertEquals(1, launch.hatch);
+                assertEquals(saved, launch.rescued);
+                assertEquals(Math.min(saved, 5), launch.companionPods);
+                assertEquals(cat, launch.cat);
+                Badge expected = cat ? Badge.NINE_LIVES : Badge.FIRST_FOOTPRINTS;
+                if (saved == 7) expected = cat ? Badge.NO_ONE_LEFT_BEHIND : Badge.ALL_HANDS;
+                assertEquals(expected, launch.badge);
+            }
+        }
     }
 }

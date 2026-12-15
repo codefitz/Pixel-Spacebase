@@ -26,6 +26,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
+import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.XenomorphSprite;
 import com.wafitz.pixelspacebase.ui.Archs;
@@ -139,7 +140,8 @@ public class SurfaceScene extends PixelScene {
         window.add(a);
 
         final Pet pet;
-        if (StationCat.isCarried()) {
+        Rescue.Launch launch = Rescue.launch();
+        if (launch == null ? StationCat.isCarried() : launch.cat) {
             pet = new Pet();
             pet.rm = pet.gm = pet.bm = 1.2f;
             pet.x = SKY_WIDTH / 2 + 2;
@@ -186,8 +188,6 @@ public class SurfaceScene extends PixelScene {
         gameOver.setSize(SKY_WIDTH - FRAME_MARGIN_X * 2, BUTTON_HEIGHT);
         gameOver.setPos(frame.x + FRAME_MARGIN_X * 2, frame.y + frame.height + 4);
         add(gameOver);
-
-        Badges.validateHappyEnd();
 
         fadeIn();
     }

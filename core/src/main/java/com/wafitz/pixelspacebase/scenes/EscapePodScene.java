@@ -21,6 +21,7 @@
 package com.wafitz.pixelspacebase.scenes;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.effects.Flare;
@@ -47,7 +48,9 @@ public class EscapePodScene extends PixelScene {
     private Image amulet;
 
     public static void launch(Class<?> cause) {
+        Badges.validateHappyEnd();
         SpacebaseRun.win(cause);
+        Badges.saveGlobal();
         SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
         Game.switchScene(SurfaceScene.class);
     }
