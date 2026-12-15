@@ -1,6 +1,6 @@
 # Deck 26 escape and survivor rescue
 
-The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. A five-second exterior flight and four-second cockpit shot lead into the existing surface scene. Tap or press Back to skip both shots.
+The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. The five-second exterior flight, four-second cockpit shot and six-second atmospheric descent lead into the existing surface scene. Tap or press Back to skip the remaining shots.
 
 ## First visit
 
@@ -64,8 +64,10 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 - [x] Check staged Android 37 flights in portrait and landscape with zero, one and seven rescues across the test runs. Verify automatic transition, tap and Back.
 - [x] Show the class avatar at the controls, the receding station and the carried cat jumping onto the dashboard. Use the same cat on the surface.
 - [x] Check all four class avatars across staged Android 37 cockpit runs, including portrait, landscape, with and without the cat, tap and Back.
-- [ ] Check palette, scale and silhouette on a physical phone. The cockpit was built against emulator previews.
-- [ ] Build the solo escape sequence first using existing scene and animation code. Add the cat, partial rescue flyaway and full crew reunion as variations driven by the recorded launch result.
+- [x] Part the foreground clouds over the coast and steer the passenger pods towards a separate landing site for one to six rescues. Keep all pods with the pilot for seven rescues, even though six and seven both fill five passenger pods.
+- [x] Check staged Android 37 descent in portrait and landscape across solo, six- and seven-survivor runs. Check tap to skip and automatic transition to the surface.
+- [ ] Check palette, scale and silhouette on a physical phone.
+- [ ] Replace the temporary surface shot with the illustrated beach landing, cat and crew variations, and waves. Keep the rankings exit.
 
 ## Stages 5 and 6 verification
 

@@ -17,10 +17,13 @@ import com.watabou.noosa.audio.Music;
 public class LaunchScene extends PixelScene {
     private static final float FLIGHT = 5f;
     private static final float COCKPIT = 4f;
+    private static final float DESCENT = 6f;
     private final Image[] pods = new Image[6];
     private final ColorBlock[] trails = new ColorBlock[pods.length];
     private Image station;
     private Image cabin;
+    private Image coast;
+    private final Image[] clouds = new Image[2];
     private SurfaceScene.Pet cat;
     private ColorBlock shade;
     private float elapsed;
@@ -68,6 +71,9 @@ public class LaunchScene extends PixelScene {
         } else if (elapsed < FLIGHT + COCKPIT) {
             if (cabin == null) enterCockpit();
             animateCockpit(elapsed - FLIGHT);
+        } else if (elapsed < FLIGHT + COCKPIT + DESCENT) {
+            if (coast == null) enterDescent();
+            animateDescent((elapsed - FLIGHT - COCKPIT) / DESCENT);
         } else {
             Game.switchScene(SurfaceScene.class);
         }
@@ -172,6 +178,67 @@ public class LaunchScene extends PixelScene {
             }
         }
         fadeShot(time, COCKPIT);
+    }
+
+    private void enterDescent() {
+        coast = new Image(Assets.ESCAPE_DESCENT);
+        coast.texture.filter(SmartTexture.LINEAR, SmartTexture.LINEAR);
+        add(coast);
+        for (int i = pods.length - 1; i >= 0; i--) {
+            if (pods[i] == null) continue;
+            bringToFront(trails[i]);
+            bringToFront(pods[i]);
+            pods[i].visible = trails[i].visible = true;
+            pods[i].origin.set(8, 8);
+            // Rotate both layers around the capsule centre, with exhaust behind it.
+            trails[i].origin.set(1.5f, 0.5f);
+        }
+        for (int i = 0; i < clouds.length; i++) {
+            clouds[i] = new Image(Assets.SURFACE, 88, i * 20, 49, i == 0 ? 20 : 22);
+            clouds[i].alpha(0.88f);
+            add(clouds[i]);
+        }
+        bringToFront(shade);
+    }
+
+    private void animateDescent(float t) {
+        float w = Camera.main.width, h = Camera.main.height;
+        float unit = Math.min(w, h);
+        // Track from the horizon to the sandbar, keeping the coast in portrait crops.
+        coast.scale.set(Math.max(w, h) * (1 + 0.32f * t) / coast.width);
+        coast.x = (w - coast.width()) * (0.5f + 0.12f * t);
+        coast.y = (h - coast.height()) * (0.06f + 0.74f * t);
+
+        Rescue.Launch launch = Rescue.launch();
+        boolean split = launch != null && !launch.allRescued();
+        for (int i = 0; i < pods.length && pods[i] != null; i++) {
+            Image pod = pods[i];
+            ColorBlock trail = trails[i];
+            // Two escorts behind the pilot, then a row of three.
+            int row = i == 0 ? 0 : i <= 2 ? 1 : 2;
+            int column = i == 0 ? 0 : i <= 2 ? 2 * i - 3 : 2 * (i - 4);
+            float spacing = unit * (0.14f - 0.07f * t);
+            float turn = i > 0 && split ? Math.max(0, (t - 0.4f) / 0.6f) : 0;
+            float x = w * (0.37f + 0.27f * t - 0.45f * turn * turn) + column * spacing;
+            float y = h * (0.4f + 0.33f * t - 0.075f * turn * turn) - row * spacing;
+            float size = unit * (i == 0 ? 0.14f : 0.10f) * (1 - 0.53f * t - 0.23f * turn);
+            pod.scale.set(size / pod.width);
+            trail.size(size * 0.8f, size * 0.14f);
+            // Face along the tangent of the curved approach to each landing site.
+            pod.angle = trail.angle = (float) Math.toDegrees(Math.atan2(
+                    h * (0.33f - 0.25f * turn), w * (0.27f - 1.5f * turn)));
+            pod.x = x - pod.origin.x;
+            pod.y = y - pod.origin.y;
+            trail.x = x - trail.origin.x;
+            trail.y = y - trail.origin.y;
+        }
+        for (int i = 0; i < clouds.length; i++) {
+            Image cloud = clouds[i];
+            cloud.scale.set(w * 0.78f / cloud.width);
+            cloud.x = i == 0 ? -w * (0.12f + t) : w * (0.35f + t);
+            cloud.y = h * (0.55f + i * 0.12f - t) - cloud.height() / 2;
+        }
+        fadeShot(t * DESCENT, DESCENT);
     }
 
     private void fadeShot(float time, float duration) {

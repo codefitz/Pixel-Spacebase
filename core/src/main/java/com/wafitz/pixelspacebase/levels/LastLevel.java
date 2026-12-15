@@ -278,11 +278,15 @@ public class LastLevel extends Level {
                     if (occupied(i)) pods++;
                 }
                 companionPods = pods;
-                if (rescued == passengers.length) {
+                if (allRescued()) {
                     badge = cat ? Badges.Badge.NO_ONE_LEFT_BEHIND : Badges.Badge.ALL_HANDS;
                 } else {
                     badge = cat ? Badges.Badge.NINE_LIVES : Badges.Badge.FIRST_FOOTPRINTS;
                 }
+            }
+
+            public boolean allRescued() {
+                return rescued == passengers.length;
             }
         }
 

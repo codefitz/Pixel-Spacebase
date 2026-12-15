@@ -139,6 +139,7 @@ public class RescueTest {
                 assertEquals(1, launch.hatch);
                 assertEquals(saved, launch.rescued);
                 assertEquals(Math.min(saved, 5), launch.companionPods);
+                assertEquals(saved == 7, launch.allRescued());
                 assertEquals(cat, launch.cat);
                 Badge expected = cat ? Badge.NINE_LIVES : Badge.FIRST_FOOTPRINTS;
                 if (saved == 7) expected = cat ? Badge.NO_ONE_LEFT_BEHIND : Badge.ALL_HANDS;
