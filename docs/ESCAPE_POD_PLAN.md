@@ -1,12 +1,12 @@
 # Deck 26 escape and survivor rescue
 
-Proposed design for review. The gameplay changes below are pending.
+The bay, direct launch and optional receiver pairing are playable. Survivor missions and the cinematic remain planned.
 
 ## First visit
 
 Keep the damaged bridge and the dry, safe landing. Attach six numbered pods to the rim, two on each side and two across the top. Leave the bridge entrance clear. Each pod has a visible hull beyond the platform, a reachable hatch and a distinct ready or occupied light. Tapping a hatch walks the hero into interaction range. Walking across the bay never launches a pod.
 
-Replace the central override pickup with a fixed teleport receiver. With the Portal Tunneler in inventory, offer **Match tunneler frequency**. Confirm the link with matching lights and a short sound. Without it, explain what is missing and leave boarding available. Pairing is optional and starts no mission. Preserve the tunneler’s personal SET, RETURN and UNSET marker.
+Replace the central override pickup with a fixed teleport receiver. With the Portal Tunneler in inventory, offer **Match tunneler frequency**. Confirm the link with matching lights and a short sound. Without it, explain what is missing and leave boarding available. Pairing is optional and starts no mission. Warn before pairing. Matching permanently clears personal markers and disables local tunnelling, SET and UNSET for every tunneler in the run. RETURN and the quickslot now lead only to the Deck 26 receiver, at no charge.
 
 At any empty hatch, show the pod number, cat status and rescue count. Offer two choices and allow Back to dismiss.
 
@@ -55,9 +55,10 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 
 ## Implementation order
 
-- [ ] Build the bay in LastLevel. Route hatch and receiver interactions through the existing hero interaction system. Keep the level arrival coordinate usable for travel. Remove the new-run EscapePodOverride drop and prevent accidental travel beyond Deck 26.
-- [ ] Store mission state, pairing, reserved pod and five survivor outcomes in the run save. Derive occupancy from saved assignments. Reset on new runs. Reconcile deck saves against the roster after interrupted transfers so retries cannot duplicate passengers or spend twice.
-- [ ] Add Survivor dialogue and Portal Tunneler checks, journal progress and return travel. Leave ordinary dialogue, normal tunneling and unrelated Y rescue travel intact.
+- [x] Build the bay in LastLevel. Route hatch and receiver interactions through the existing hero interaction system. Keep the level arrival coordinate usable for travel. Remove the new-run EscapePodOverride drop and prevent accidental travel beyond Deck 26.
+- [x] Pair the receiver without spending charge and retire personal markers on confirmation. Store the reserved pod (zero until the mission starts) and five survivor outcomes in the run save. Derive occupancy from saved assignments. Reset on new runs.
+- [ ] Add the hatch option to reserve a pod and start the mission. Reconcile deck saves against the roster after interrupted transfers so retries cannot duplicate passengers or spend twice.
+- [ ] Add Survivor dialogue and Portal Tunneler checks, journal progress and return travel. Leave ordinary dialogue, unpaired tunnelling and unrelated Y rescue travel intact.
 - [ ] Replace the pickup-driven EscapePodScene flow for new runs. Audit Statistics.amuletObtained effects on respawns, music and bones. Keep the Deck 1 shortcut from becoming a second victory trigger. Retire the five sign-based RescueCradle and core-stabilisation route for new runs, subject to review. Preserve the old route for saves already carrying the override or with cradle progress. Upgrade untouched saved bays without leaving a loose override. Keep legacy ranking and item aliases readable.
 - [ ] Resolve the ending once at confirmed launch using rescued count and StationCat.isCarried(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
 - [ ] Start with the exterior launch illustration. Check its palette, scale and silhouette against the game sprites on a phone before producing the cockpit, descent and beach art.
@@ -66,7 +67,7 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 ## Acceptance checks
 
 - [ ] Check all six hatches, receiver, bridge access and dry floor on new and restored bays. Verify small-screen taps, occupied pods and changing reservation.
-- [ ] Test no tunneler, unpaired, depleted, dropped, recovered and recharged states. Confirm personal markers survive. Test normal and shortcut runs with ordinary starting inventory.
+- [ ] Test no tunneler, unpaired, depleted, dropped, recovered and recharged states. Check that cancellation preserves markers, pairing clears them and reloading keeps RETURN locked to Deck 26. Test normal and shortcut runs with ordinary starting inventory.
 - [ ] Reload before and after each transfer, after returning and after a death. Check lost survivors, missing placements, repeat interactions, full inventory, locked travel and early departure with one and four rescued.
 - [ ] Test all four outcomes with and without skipping the movie. Verify the cat at launch, passenger count, badge persistence, ranking, single victory and save cleanup. Check a legacy override save and a partially completed cradle run.
 - [ ] Check each playable class in the cockpit and on the beach in both orientations. Count companion pods for zero, one, four and five rescues. Skip during launch, descent and the final shot and confirm the sequence exits cleanly to rankings without lingering audio.

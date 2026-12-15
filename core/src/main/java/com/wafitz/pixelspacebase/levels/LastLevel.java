@@ -22,7 +22,12 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.effects.CellEmitter;
+import com.wafitz.pixelspacebase.effects.Speck;
+import com.wafitz.pixelspacebase.items.equippablemodules.PortableMaker;
+import com.watabou.noosa.audio.Sample;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.items.EscapePodOverride;
@@ -184,6 +189,60 @@ public class LastLevel extends Level {
         customTiles.add(tile);
     }
 
+    public static class Rescue {
+        static boolean paired;
+        // A mission starts when the hero reserves a pod. Zero means no reservation.
+        static int reservedPod;
+        // One entry per chapter. Zero is unresolved, -1 is lost, 1–6 is the assigned pod.
+        static final int[] passengers = new int[5];
+
+        public static void reset() {
+            paired = false;
+            reservedPod = 0;
+            Arrays.fill(passengers, 0);
+        }
+
+        public static boolean isPaired() {
+            return paired;
+        }
+
+        static boolean pair(PortableMaker tunneler) {
+            if (paired || tunneler == null) return false;
+            tunneler.clearMarker();
+            paired = true;
+            return true;
+        }
+
+        static boolean occupied(int pod) {
+            for (int passenger : passengers) {
+                if (pod > 0 && passenger == pod) return true;
+            }
+            return false;
+        }
+
+        public static void storeInBundle(Bundle quests) {
+            quests.put("receiverPaired", paired);
+            quests.put("reservedPod", reservedPod);
+            quests.put("podPassengers", passengers);
+        }
+
+        public static void restoreFromBundle(Bundle quests) {
+            reset();
+            paired = quests.getBoolean("receiverPaired");
+            int reserved = quests.getInt("reservedPod");
+            if (reserved < 1 || reserved > PODS.length) return;
+            reservedPod = reserved;
+            int[] saved = quests.getIntArray("podPassengers");
+            if (saved == null) return;
+            for (int i = 0; i < Math.min(saved.length, passengers.length); i++) {
+                int pod = saved[i];
+                if (pod >= -1 && pod <= PODS.length && pod != reserved && !occupied(pod)) {
+                    passengers[i] = pod;
+                }
+            }
+        }
+    }
+
     public static class BayTile extends CustomTileVisual {
         public BayTile() { } // Restored by Bundle.
 
@@ -204,7 +263,7 @@ public class LastLevel extends Level {
 
         @Override
         public String desc() {
-            return Messages.get(LastLevel.class, number() == 0 ? "offline" : "pod_desc");
+            return Messages.get(LastLevel.class, number() != 0 ? "pod_desc" : Rescue.paired ? "paired" : "offline");
         }
     }
 
@@ -228,7 +287,26 @@ public class LastLevel extends Level {
         if (tile == null) return;
         int number = tile.number();
         if (number == 0) {
-            GameScene.show(new WndMessage(Messages.get(LastLevel.class, "offline")));
+            if (Rescue.paired || SpacebaseRun.hero.belongings.getItem(PortableMaker.class) == null) {
+                GameScene.show(new WndMessage(tile.desc()));
+                return;
+            }
+            GameScene.show(new WndOptions(Messages.get(LastLevel.class, "receiver"),
+                    Messages.get(LastLevel.class, "pair_desc"),
+                    Messages.get(LastLevel.class, "pair"), Messages.get(LastLevel.class, "cancel")) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index != 0 || !Rescue.pair(SpacebaseRun.hero.belongings.getItem(PortableMaker.class))) return;
+                    CellEmitter.get(exit).burst(Speck.factory(Speck.LIGHT), 6);
+                    SpacebaseRun.hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 6);
+                    Sample.INSTANCE.play(Assets.SND_BEACON);
+                    GameScene.show(new WndMessage(tile.desc()));
+                }
+            });
+            return;
+        }
+        if (Rescue.occupied(number)) {
+            GameScene.show(new WndMessage(Messages.get(LastLevel.class, "occupied", number)));
             return;
         }
         GameScene.show(new WndOptions(Messages.get(LastLevel.class, "pod", number),

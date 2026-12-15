@@ -2,6 +2,7 @@ package com.wafitz.pixelspacebase.items.equippablemodules;
 
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.watabou.utils.Bundle;
 import org.junit.Test;
@@ -79,6 +80,27 @@ public class PortableMakerTest {
             Level.avoid = avoid;
             Level.pit = pit;
         }
+    }
+
+    @Test public void pairedRunOverridesEvenARecoveredTunnelerWithAnOldMarker() throws Exception {
+        TestMaker maker = allocate(TestMaker.class);
+        TestHero hero = allocate(TestHero.class);
+        maker.restoreFromBundle(savedMarker(9));
+        try {
+            Rescue.restoreFromBundle(new Bundle() {
+                @Override public boolean getBoolean(String key) { return "receiverPaired".equals(key); }
+                @Override public int getInt(String key) { return 0; }
+            });
+            assertTrue(maker.actions(hero).contains("RETURN"));
+            for (String action : new String[]{"ZAP", "SET", "UNSET"}) {
+                assertFalse(maker.actions(hero).contains(action));
+                maker.execute(hero, action);
+            }
+        } finally {
+            Rescue.reset();
+        }
+        assertTrue(maker.actions(hero).contains("ZAP"));
+        assertTrue(maker.actions(hero).contains("SET"));
     }
 
     private Bundle savedMarker(final int depth) {

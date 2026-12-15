@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.upgrades.PhaseShiftUpgrade;
+import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -83,6 +84,7 @@ public class PortableMaker extends EquippableModule {
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
+        if (Rescue.isPaired()) return;
         bundle.put(DEPTH, returnDepth);
         if (returnDepth != -1) {
             bundle.put(POS, returnPos);
@@ -99,6 +101,10 @@ public class PortableMaker extends EquippableModule {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
+        if (Rescue.isPaired()) {
+            actions.add(AC_RETURN);
+            return actions;
+        }
         actions.add(AC_ZAP);
         actions.add(AC_SET);
         if (returnDepth != -1) {
@@ -108,19 +114,41 @@ public class PortableMaker extends EquippableModule {
         return actions;
     }
 
+    public void clearMarker() {
+        returnDepth = -1;
+        returnPos = 0;
+    }
+
+    @Override
+    public void executeQuickslot(Hero hero) {
+        if (Rescue.isPaired()) execute(hero, AC_RETURN);
+        else super.executeQuickslot(hero);
+    }
+
     @Override
     public void execute(Hero hero, String action) {
 
+        boolean paired = Rescue.isPaired();
+        if (paired && (AC_SET.equals(action) || AC_UNSET.equals(action) || AC_ZAP.equals(action))) return;
+        if (paired && AC_RETURN.equals(action)) {
+            if (SpacebaseRun.isRescueSideLevel() || SpacebaseRun.level.locked) {
+                GLog.w(Messages.get(this, "preventing"));
+                return;
+            }
+            if (SpacebaseRun.depth == 26) {
+                GLog.i(Messages.get(this, "at_bay"));
+                return;
+            }
+        }
         super.execute(hero, action);
 
         if (AC_UNSET.equals(action)) {
-            returnDepth = -1;
-            returnPos = 0;
+            clearMarker();
             updateQuickslot();
             return;
         }
 
-        if (AC_RETURN.equals(action) && returnDepth == -1) return;
+        if (!paired && AC_RETURN.equals(action) && returnDepth == -1) return;
 
         boolean markerAction = AC_SET.equals(action) || AC_RETURN.equals(action);
         if ((markerAction || AC_ZAP.equals(action)) && SpacebaseRun.bossLevel()) {
@@ -175,7 +203,7 @@ public class PortableMaker extends EquippableModule {
                 if (ticket != null) ticket.requestReturn();
                 return;
             }
-            if (returnDepth == SpacebaseRun.depth) {
+            if (!paired && returnDepth == SpacebaseRun.depth) {
                 if (returnPos != hero.pos && checkDestination(hero, returnPos)) {
                     tunnelTo(hero, returnPos, false);
                 }
@@ -188,8 +216,8 @@ public class PortableMaker extends EquippableModule {
                     if (mob instanceof HoloPad.HologramHero) mob.destroy();
 
                 InterlevelScene.mode = InterlevelScene.Mode.RETURN;
-                InterlevelScene.returnDepth = returnDepth;
-                InterlevelScene.returnPos = returnPos;
+                InterlevelScene.returnDepth = paired ? 26 : returnDepth;
+                InterlevelScene.returnPos = paired ? -1 : returnPos; // -1 lands at the deck exit (receiver).
                 Game.switchScene(InterlevelScene.class);
             }
 
@@ -259,6 +287,7 @@ public class PortableMaker extends EquippableModule {
 
     @Override
     public String desc() {
+        if (Rescue.isPaired()) return Messages.get(this, "desc_paired");
         String desc = super.desc();
         if (returnDepth != -1) {
             desc += "\n\n" + Messages.get(this, "desc_set", returnDepth);
@@ -270,7 +299,7 @@ public class PortableMaker extends EquippableModule {
 
     @Override
     public Glowing glowing() {
-        return returnDepth != -1 ? WHITE : null;
+        return Rescue.isPaired() || returnDepth != -1 ? WHITE : null;
     }
 
     private class beaconRecharge extends ModuleBuff {

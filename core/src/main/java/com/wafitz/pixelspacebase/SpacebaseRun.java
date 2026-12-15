@@ -215,6 +215,7 @@ public class SpacebaseRun {
         Leonard.Quest.reset();
         Y.Quest.reset();
         StationCat.Quest.reset();
+        LastLevel.Rescue.reset();
 
         Generator.initArtifacts();
         hero = new Hero();
@@ -791,6 +792,7 @@ public class SpacebaseRun {
             Leonard.Quest.storeInBundle(quests);
             Y.Quest.storeInBundle(quests);
             StationCat.Quest.storeInBundle(quests);
+            LastLevel.Rescue.storeInBundle(quests);
             bundle.put(QUESTS, quests);
 
             Room.storeRoomsInBundle(bundle);
@@ -909,12 +911,14 @@ public class SpacebaseRun {
                 Leonard.Quest.restoreFromBundle(quests);
                 Y.Quest.restoreFromBundle(quests);
                 StationCat.Quest.restoreFromBundle(quests);
+                LastLevel.Rescue.restoreFromBundle(quests);
             } else {
                 Hologram.Quest.reset();
                 Quartermaster.Quest.reset();
                 Leonard.Quest.reset();
                 Y.Quest.reset();
                 StationCat.Quest.reset();
+                LastLevel.Rescue.reset();
             }
 
             Room.restoreRoomsFromBundle(bundle);
