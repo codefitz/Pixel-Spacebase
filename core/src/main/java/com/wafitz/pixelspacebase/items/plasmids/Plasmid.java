@@ -226,6 +226,12 @@ public class Plasmid extends Item {
         }
     }
 
+    @Override
+    public void cast(Hero user, int dst) {
+        if (dst == user.pos && this instanceof CryoGrenade) execute(user, AC_USE);
+        else super.cast(user, dst);
+    }
+
     private void use(Hero hero) {
 
         detach(hero.belongings.backpack);
@@ -266,10 +272,6 @@ public class Plasmid extends Item {
         }
     }
 
-    @Override
-    public void cast(final Hero user, int dst) {
-        super.cast(user, dst);
-    }
 
     public boolean isKnown() {
         return handler.isKnown(this);

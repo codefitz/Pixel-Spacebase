@@ -116,6 +116,12 @@ public class PlasmaFloorTest {
             assertFalse(Level.water[cell]);
             assertFalse(level.isPlasmaCell(cell));
 
+            int self = cell + 2;
+            Ballistica shot = new Ballistica(self, self, Ballistica.MAGIC_BOLT);
+            assertEquals(self, shot.collisionPos.intValue());
+            new TestFreezeThrower().onZap(shot);
+            assertEquals(Terrain.STABILIZED_PLASMA, level.map[self]);
+
             assertTrue(level.rupturePlasmaFloor(cell));
             assertEquals(Terrain.CHASM, level.map[cell]);
             assertFalse(Level.passable[cell]);

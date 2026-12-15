@@ -55,7 +55,7 @@ public class FreezeThrower extends DamageBlaster {
     @Override
     protected void onZap(Ballistica bolt) {
 
-        for (int cell : bolt.subPath(1, bolt.dist)) {
+        for (int cell : bolt.subPath(bolt.dist == 0 ? 0 : 1, bolt.dist)) {
             SpacebaseRun.level.stabilisePlasma(cell);
         }
 
@@ -92,7 +92,8 @@ public class FreezeThrower extends DamageBlaster {
 
     @Override
     protected void fx(Ballistica bolt, Callback callback) {
-        EnergyBeam.blueLight(curUser.sprite.parent, bolt.sourcePos, bolt.collisionPos, callback);
+        if (bolt.dist == 0) callback.call();
+        else EnergyBeam.blueLight(curUser.sprite.parent, bolt.sourcePos, bolt.collisionPos, callback);
         Sample.INSTANCE.play(Assets.SND_ZAP);
     }
 

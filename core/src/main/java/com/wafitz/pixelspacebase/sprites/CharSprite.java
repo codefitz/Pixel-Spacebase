@@ -270,6 +270,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
     public void add(State state) {
         switch (state) {
             case BURNING:
+                if (burning != null) break;
                 burning = emitter();
                 burning.pour(FlameParticle.FACTORY, 0.06f);
                 if (visible) {

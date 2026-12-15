@@ -52,6 +52,11 @@ public class Ballistica {
 
     public Ballistica(int from, int to, int params) {
         sourcePos = from;
+        if (from == to) {
+            path.add(from);
+            collisionPos = from;
+            return;
+        }
         build(from, to, (params & STOP_TARGET) > 0, (params & STOP_CHARS) > 0, (params & STOP_TERRAIN) > 0);
         if (collisionPos != null)
             dist = path.indexOf(collisionPos);

@@ -429,7 +429,8 @@ public abstract class Blaster extends Item {
                 if (target == curUser.pos && curBlaster.onSelfTarget(curUser)) return;
 
                 final Ballistica shot = new Ballistica(curUser.pos, target, curBlaster.collisionProperties);
-                if (target == curUser.pos || curBlaster.zapDistance(shot) == 0) {
+                if (target == curUser.pos ? !(curBlaster instanceof FreezeThrower)
+                        : curBlaster.zapDistance(shot) == 0) {
                     GLog.i(Messages.get(Blaster.class, "self_target"));
                     return;
                 }

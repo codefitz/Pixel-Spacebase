@@ -24,6 +24,7 @@ import android.graphics.RectF;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.buffs.Burning;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.armor.ClassArmor;
@@ -327,6 +328,11 @@ public class HeroSprite extends CharSprite {
 
     @Override
     public void update() {
+        boolean plasma = ch.isAlive() && !ch.flying && SpacebaseRun.level != null
+                && SpacebaseRun.level.isPlasmaCell(ch.pos);
+        if (plasma && burning == null) add(State.BURNING);
+        else if (!plasma && burning != null && ch.buff(Burning.class) == null) remove(State.BURNING);
+
         sleeping = ch.isAlive() && ((Hero) ch).resting;
 
         super.update();
