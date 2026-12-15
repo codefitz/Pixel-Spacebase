@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.items.weapon.enhancements;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Burning;
+import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.effects.particles.FlameParticle;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
@@ -45,7 +46,7 @@ public class Blazing extends Weapon.Enhancement {
             if (Random.Int(2) == 0) {
                 Buff.affect(defender, Burning.class).reignite(defender);
             }
-            defender.damage(Random.Int(1, level + 2), this);
+            defender.damage(Frost.thermalShock(defender, Random.Int(1, level + 2)), this);
 
             defender.sprite.emitter().burst(FlameParticle.FACTORY, level + 1);
 

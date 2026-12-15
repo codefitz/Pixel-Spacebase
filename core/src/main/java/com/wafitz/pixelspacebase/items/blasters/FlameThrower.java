@@ -28,6 +28,7 @@ import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.blobs.Fire;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Burning;
+import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.actors.buffs.Cripple;
 import com.wafitz.pixelspacebase.actors.buffs.Paralysis;
 import com.wafitz.pixelspacebase.effects.EnergyBeam;
@@ -74,9 +75,7 @@ public class FlameThrower extends DamageBlaster {
             Char ch = Actor.findChar(cell);
             if (ch != null) {
 
-                int damage = damageRoll();
-
-                ch.damage(damage, this);
+                ch.damage(Frost.thermalShock(ch, damageRoll()), this);
                 Buff.affect(ch, Burning.class).reignite(ch);
                 switch (chargesPerCast()) {
                     case 1:
