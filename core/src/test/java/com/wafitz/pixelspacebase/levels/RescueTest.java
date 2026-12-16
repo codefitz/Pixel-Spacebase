@@ -18,6 +18,7 @@ public class RescueTest {
     // Android's JSON implementation is stubbed in local unit tests.
     private final Bundle save = new Bundle() {
         final HashMap<String, Object> values = new HashMap<>();
+        public boolean contains(String key) { return values.containsKey(key); }
         public void put(String key, boolean value) { values.put(key, value); }
         public void put(String key, int value) { values.put(key, value); }
         public void put(String key, int[] value) { values.put(key, value.clone()); }
@@ -45,6 +46,19 @@ public class RescueTest {
         assertEquals(0, Rescue.reservedPod);
     }
 
+    @Test public void survivorAppearanceSurvivesReloadAndLaunch() {
+        Rescue.passengers[2] = 2;
+        Rescue.appearances[2] = 1;
+        Rescue.storeInBundle(save);
+        Rescue.reset();
+        assertEquals(0, Rescue.appearances[2]);
+        Rescue.restoreFromBundle(save);
+        assertTrue(Rescue.confirmLaunch(1, false));
+        Rescue.Launch launch = Rescue.launch();
+        Rescue.reset();
+        assertEquals(1, launch.appearance(2));
+    }
+
     @Test public void rosterSurvivesReloadWithoutConflictingSeats() {
         Rescue.reservedPod = 3;
         int[] roster = {6, -1, 3, 6, 2};
@@ -54,6 +68,7 @@ public class RescueTest {
         Rescue.restoreFromBundle(save);
         assertEquals(3, Rescue.reservedPod);
         assertArrayEquals(new int[]{6, -1, 0, 0, 2, 0, 0}, Rescue.passengers);
+        assertArrayEquals(new int[5], Rescue.appearances);
         assertTrue(Rescue.occupied(6));
         assertFalse(Rescue.occupied(3));
     }
@@ -121,6 +136,15 @@ public class RescueTest {
         Rescue.reconcile(level, -1);
         assertFalse(level.mobs.contains(leonard));
         assertTrue(level.mobs.contains(quartermaster));
+    }
+
+    @Test public void departureUsesConfirmedHatchEvenWhenAnotherWasReserved() {
+        for (int hatch = 1; hatch <= 6; hatch++) {
+            Rescue.reservedPod = 1;
+            assertTrue(Rescue.confirmLaunch(hatch, false));
+            assertEquals(hatch, Rescue.launch().hatch);
+            Rescue.reset();
+        }
     }
 
     @Test public void launchFreezesManifestAndSelectsOneEnding() {

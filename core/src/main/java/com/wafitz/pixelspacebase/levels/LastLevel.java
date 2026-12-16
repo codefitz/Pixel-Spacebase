@@ -202,6 +202,7 @@ public class LastLevel extends Level {
         // The first five slots retain their original chapter order in older saves.
         static final int QUARTERMASTER = 5, LEONARD = 6;
         static final int[] passengers = new int[7]; // 0 waiting, -1 lost, otherwise pod number
+        static final int[] appearances = new int[QUARTERMASTER];
         static int quartermasterDeck, leonardDeck;
 
         public static boolean leonardAboard() {
@@ -265,6 +266,12 @@ public class LastLevel extends Level {
         }
 
         public static final class Launch {
+            private final int[] survivors = appearances.clone();
+
+            public int appearance(int slot) {
+                return survivors[slot];
+            }
+
             public final int hatch, rescued, companionPods;
             public final boolean cat;
             public final Badges.Badge badge;
@@ -373,6 +380,7 @@ public class LastLevel extends Level {
                         GameScene.show(new WndMessage(msg(maker == null ? "missing" : !paired ? "link_first" : "empty")));
                         return;
                     }
+                    if (npc instanceof Survivor) appearances[i] = ((Survivor) npc).appearance();
                     if (i == LEONARD) Journal.remove(Journal.Feature.TROLL);
                     if (i == QUARTERMASTER) Journal.remove(Journal.Feature.GUNSMITH);
                     CellEmitter.get(npc.pos).burst(Speck.factory(Speck.LIGHT), 6);
@@ -399,6 +407,7 @@ public class LastLevel extends Level {
             paired = false;
             reservedPod = 0;
             Arrays.fill(passengers, 0);
+            Arrays.fill(appearances, 0);
         }
 
         public static boolean isPaired() {
@@ -422,6 +431,7 @@ public class LastLevel extends Level {
             quests.put("receiverPaired", paired);
             quests.put("reservedPod", reservedPod);
             quests.put("podPassengers", passengers);
+            quests.put("podAppearances", appearances);
         }
 
         public static void restoreFromBundle(Bundle quests) {
@@ -433,6 +443,10 @@ public class LastLevel extends Level {
             if (reserved >= 1 && reserved <= PODS.length) reservedPod = reserved;
             int[] saved = quests.getIntArray("podPassengers");
             if (saved == null) return;
+            int[] looks = quests.contains("podAppearances") ? quests.getIntArray("podAppearances") : null;
+            if (looks != null && looks.length == appearances.length) {
+                System.arraycopy(looks, 0, appearances, 0, appearances.length);
+            }
             for (int i = 0; i < Math.min(saved.length, passengers.length); i++) {
                 int pod = saved[i];
                 if (pod == -1 || (active() && pod > 0 && pod <= PODS.length && pod != reservedPod

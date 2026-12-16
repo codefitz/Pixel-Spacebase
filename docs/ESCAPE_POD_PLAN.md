@@ -1,6 +1,6 @@
 # Deck 26 escape and survivor rescue
 
-The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. The five-second exterior flight, four-second cockpit shot and six-second atmospheric descent lead into the existing surface scene. Tap or press Back to skip the remaining shots.
+The bay, direct launch, receiver pairing and seven-person rescue mission are playable. Confirmed launch records one of four outcomes. The 21-second cinematic includes the exterior flight, cockpit, atmospheric descent and beach landing. The closing shot holds with surf, the ending title and the rescue count. Tap or press Back at any point to go to rankings.
 
 ## First visit
 
@@ -40,7 +40,7 @@ Rescued passengers launch safely even if the hero leaves early. Show their pods 
 
 ## Ending storyboard
 
-Aim for about 25 seconds from confirmed launch to the closing shot. Let movement, music and sound carry the story. Keep any captions short and render them separately from the artwork.
+The planned bay departure would bring the running time to about 25 seconds. Playback currently starts at the exterior shot. Captions are rendered separately from the artwork.
 
 | Time | Presentation | Action |
 | --- | --- | --- |
@@ -67,7 +67,10 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 - [x] Part the foreground clouds over the coast and steer the passenger pods towards a separate landing site for one to six rescues. Keep all pods with the pilot for seven rescues, even though six and seven both fill five passenger pods.
 - [x] Check staged Android 37 descent in portrait and landscape across solo, six- and seven-survivor runs. Check tap to skip and automatic transition to the surface.
 - [ ] Check palette, scale and silhouette on a physical phone.
-- [ ] Replace the temporary surface shot with the illustrated beach landing, cat and crew variations, and waves. Keep the rankings exit.
+- [x] Replace the temporary surface shot with the illustrated beach landing, cat and crew variations, and waves. Keep the rankings exit.
+- [x] Save the five ordinary survivors' appearances at transfer. Older transfers without appearance data use the original survivor sprite. Legacy override launches have no crew manifest and omit the count.
+- [x] Check all four beach outcomes across staged Android 37 runs. Verify 0/7, 6/7 and 7/7 captions, automatic playback from launch, tap during flight and tap or Back from the closing shot. These scene checks bypass victory recording.
+- [x] Animate the selected hatch sealing, clamps releasing and pod detaching in a three-second bay close-up before the exterior shot. Legacy launches go straight to the exterior. Staged Android 37 checks covered hatches 2 and 6, both orientations, automatic transition, tap and Back. These checks bypass victory recording.
 
 ## Stages 5 and 6 verification
 

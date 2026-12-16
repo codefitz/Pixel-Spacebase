@@ -133,6 +133,8 @@ public class Assets {
     public static final String ESCAPE_STATION = "escape_station.png";
     public static final String ESCAPE_COCKPIT = "escape_cockpit.png";
     public static final String ESCAPE_DESCENT = "escape_descent.png";
+    public static final String ESCAPE_BEACH = "escape_beach.png";
+    public static final String SHORE = "soundtrack/shore.mp4";
     public static final String EVA_LOCKER = "eva_locker.png";
     public static final String TILES_MAINTENANCE = "tiles0.png";
     public static final String TILES_SECURITY_BLOCK = "tiles1.png";

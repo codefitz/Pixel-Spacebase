@@ -9,17 +9,20 @@ import com.watabou.input.Touchscreen.Touch;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TouchArea;
 import com.watabou.noosa.audio.Music;
 
 /** Victory is already recorded. This scene only plays the flight from the bay. */
 public class LaunchScene extends PixelScene {
+    private static final float DEPARTURE = 3f;
     private static final float FLIGHT = 5f;
     private static final float COCKPIT = 4f;
     private static final float DESCENT = 6f;
     private final Image[] pods = new Image[6];
     private final ColorBlock[] trails = new ColorBlock[pods.length];
+    private Departure bay;
     private Image station;
     private Image cabin;
     private Image coast;
@@ -51,6 +54,14 @@ public class LaunchScene extends PixelScene {
             pods[i] = new Image(Assets.ESCAPE_BAY, 9 * 16, 0, 16, 16);
             add(pods[i]);
         }
+        // Legacy override launches have no selected hatch.
+        if (launch != null) {
+            station.visible = false;
+            for (int i = 0; i <= companions; i++) pods[i].visible = trails[i].visible = false;
+            bay = new Departure(w, h, launch.hatch);
+            add(bay);
+            elapsed = -DEPARTURE;
+        }
         shade = new ColorBlock(w, h, 0xFF000000);
         add(shade);
         add(new TouchArea(0, 0, w, h) {
@@ -59,14 +70,23 @@ public class LaunchScene extends PixelScene {
                 onBackPressed();
             }
         });
-        animateFlight();
+        if (bay == null) animateFlight();
     }
 
     @Override
     public void update() {
         super.update();
         elapsed += Game.elapsed;
-        if (elapsed < FLIGHT) {
+        if (elapsed < 0) {
+            bay.animate(elapsed + DEPARTURE);
+            fadeShot(elapsed + DEPARTURE, DEPARTURE);
+        } else if (elapsed < FLIGHT) {
+            if (bay != null) {
+                erase(bay);
+                bay.destroy();
+                bay = null;
+                station.visible = true;
+            }
             animateFlight();
         } else if (elapsed < FLIGHT + COCKPIT) {
             if (cabin == null) enterCockpit();
@@ -76,6 +96,69 @@ public class LaunchScene extends PixelScene {
             animateDescent((elapsed - FLIGHT - COCKPIT) / DESCENT);
         } else {
             Game.switchScene(SurfaceScene.class);
+        }
+    }
+
+    // Side view looking along the launch rail, in bay sprite pixels.
+    private static class Departure extends Group {
+        private final float unit, x, y, travel;
+        private final int hatch;
+        private final Image door, nose;
+        private final ColorBlock socket, exhaust;
+        private final ColorBlock[] jaws = new ColorBlock[2];
+        private final ColorBlock[] tips = new ColorBlock[2];
+
+        Departure(int w, int h, int hatch) {
+            this.hatch = hatch;
+            unit = Math.max(1, (int) (Math.min(w, h) / 48f));
+            x = w / 2f - 18 * unit;
+            y = h / 2f - 8 * unit;
+            travel = w - x + 10 * unit;
+
+            exhaust = block(0, 7, 10, 2, 0xFF60E6FF);
+            block(-w, -h, w + 1, 2 * h, 0xFF1C293A);
+            block(-5, -h, 5, 2 * h, 0xFF435469);
+            block(-2, -h, 1, 2 * h, 0xFF859BAE);
+            for (int j = -24; j <= 24; j += 8) {
+                block(-5, j, 3, 2, 0xFF101A29);
+                block(-5, j, 2, 1, 0xFF60E6FF);
+            }
+            socket = block(0, 0, 16, 16, 0xFF0B121F);
+            door = new Image(Assets.ESCAPE_BAY, hatch * 16, 0, 16, 16);
+            nose = new Image(Assets.ESCAPE_BAY, 9 * 16, 0, 16, 16);
+            door.scale.set(unit);
+            nose.scale.set(unit);
+            add(door);
+            add(nose);
+            for (int i = 0; i < 2; i++) {
+                jaws[i] = block(-1, 0, 17, 4, 0xFF65788C);
+                tips[i] = block(11, 0, 5, 5, 0xFFFFAD43);
+            }
+            animate(0);
+        }
+
+        private ColorBlock block(float left, float top, float width, float height, int color) {
+            ColorBlock part = new ColorBlock(width * unit, height * unit, color);
+            part.x = x + left * unit;
+            part.y = y + top * unit;
+            add(part);
+            return part;
+        }
+
+        void animate(float time) {
+            // Slide the numbered shutter down, then withdraw both clamps before ignition.
+            int closed = Math.min(16, 2 + (int) (Math.max(0, time - 0.45f) * 24));
+            door.frame(hatch * 16, 16 - closed, 16, closed);
+            float release = Math.min(1, Math.max(0, (time - 1.25f) / 0.45f));
+            float flight = Math.max(0, (time - 1.85f) / 1.05f);
+            socket.x = door.x = x + travel * flight * flight;
+            nose.x = door.x + 16 * unit;
+            door.y = nose.y = y;
+            exhaust.visible = flight > 0;
+            exhaust.x = door.x - 10 * unit;
+            jaws[0].y = tips[0].y = y - (2 + 8 * release) * unit;
+            jaws[1].y = y + (14 + 8 * release) * unit;
+            tips[1].y = jaws[1].y - unit;
         }
     }
 
@@ -247,6 +330,6 @@ public class LaunchScene extends PixelScene {
 
     @Override
     protected void onBackPressed() {
-        Game.switchScene(SurfaceScene.class);
+        Game.switchScene(RankingsScene.class);
     }
 }

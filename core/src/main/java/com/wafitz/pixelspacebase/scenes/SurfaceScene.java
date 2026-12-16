@@ -22,368 +22,224 @@ package com.wafitz.pixelspacebase.scenes;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
-import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
-import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.StationCatSprite;
-import com.wafitz.pixelspacebase.ui.Archs;
-import com.wafitz.pixelspacebase.ui.RedButton;
 import com.watabou.gltextures.SmartTexture;
-import com.watabou.gltextures.TextureCache;
-import com.watabou.glwrap.Matrix;
-import com.watabou.glwrap.Quad;
 import com.watabou.input.Touchscreen.Touch;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
-import com.watabou.noosa.NoosaScript;
+import com.watabou.noosa.MovieClip;
+import com.watabou.noosa.RenderedText;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.TouchArea;
-import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Music;
-import com.watabou.utils.Point;
-import com.watabou.utils.Random;
-
-import java.nio.FloatBuffer;
-import java.util.Calendar;
+import com.watabou.noosa.audio.Sample;
 
 public class SurfaceScene extends PixelScene {
-
-    private static final int FRAME_WIDTH = 88;
-    private static final int FRAME_HEIGHT = 125;
-
-    private static final int FRAME_MARGIN_TOP = 9;
-    private static final int FRAME_MARGIN_X = 4;
-
-    private static final int BUTTON_HEIGHT = 20;
-
-    private static final int SKY_WIDTH = 80;
-    private static final int SKY_HEIGHT = 112;
-
-    private static final int NSTARS = 100;
-    private static final int NCLOUDS = 5;
-
-    private Camera viewport;
+    private static final float DURATION = 6f;
+    private float time, w, h, unit, shore, podX, podY;
+    private Image roof;
+    private final Image[] crew = new Image[7];
+    private final Group captions = new Group();
+    private MovieClip pilot;
+    private MovieClip.Animation idle;
+    private Pet cat;
+    private boolean opened;
 
     @Override
     public void create() {
-
         super.create();
+        w = Camera.main.width;
+        h = Camera.main.height;
+        unit = Math.min(w, h);
+        Image beach = new Image(Assets.ESCAPE_BEACH);
+        beach.texture.filter(SmartTexture.LINEAR, SmartTexture.LINEAR);
+        beach.scale.set(Math.max(w, h) / beach.width);
+        beach.x = (w - beach.width()) * 0.34f;
+        beach.y = (h - beach.height()) * 0.44f;
+        shore = beach.y + beach.height() * 0.55f;
+        add(beach);
 
-        Music.INSTANCE.play(Assets.HAPPY, true);
-        Music.INSTANCE.volume(PixelSpacebase.musicVol() / 10f);
-
-        uiCamera.visible = false;
-
-        int w = Camera.main.width;
-        int h = Camera.main.height;
-
-        Archs archs = new Archs();
-        archs.reversed = true;
-        archs.setSize(w, h);
-        add(archs);
-
-        float vx = align((w - SKY_WIDTH) / 2f);
-        float vy = align((h - SKY_HEIGHT - BUTTON_HEIGHT) / 2f);
-
-        Point s = Camera.main.cameraToScreen(vx, vy);
-        viewport = new Camera(s.x, s.y, SKY_WIDTH, SKY_HEIGHT, defaultZoom);
-        Camera.add(viewport);
-
-        Group window = new Group();
-        window.camera = viewport;
-        add(window);
-
-        boolean dayTime = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= 7;
-
-        Sky sky = new Sky(dayTime);
-        sky.scale.set(SKY_WIDTH, SKY_HEIGHT);
-        window.add(sky);
-
-        if (!dayTime) {
-            for (int i = 0; i < NSTARS; i++) {
-                float size = Random.Float();
-                ColorBlock star = new ColorBlock(size, size, 0xFFFFFFFF);
-                star.x = Random.Float(SKY_WIDTH) - size / 2;
-                star.y = Random.Float(SKY_HEIGHT) - size / 2;
-                star.am = size * (1 - star.y / SKY_HEIGHT);
-                window.add(star);
-            }
-        }
-
-        float range = SKY_HEIGHT * 2 / 3;
-        for (int i = 0; i < NCLOUDS; i++) {
-            Cloud cloud = new Cloud((NCLOUDS - 1 - i) * (range / NCLOUDS) + Random.Float(range / NCLOUDS), dayTime);
-            window.add(cloud);
-        }
-
-        int nPatches = (int) (sky.width() / LightedPatch.WIDTH + 1);
-
-        for (int i = 0; i < nPatches * 4; i++) {
-            LightedPatch patch = new LightedPatch((i - 0.75f) * LightedPatch.WIDTH / 4, SKY_HEIGHT + 1, dayTime);
-            patch.brightness(dayTime ? 0.7f : 0.4f);
-            window.add(patch);
-        }
-
-        Avatar a = new Avatar(SpacebaseRun.hero.heroClass);
-        // Removing semitransparent contour
-        a.am = 2;
-        a.aa = -1;
-        a.x = (SKY_WIDTH - a.width) / 2;
-        a.y = SKY_HEIGHT - a.height;
-        align(a);
-        window.add(a);
-
-        final Pet pet;
         Rescue.Launch launch = Rescue.launch();
-        if (launch == null ? StationCat.isCarried() : launch.cat) {
-            pet = new Pet();
-            pet.rm = pet.gm = pet.bm = 1.2f;
-            pet.x = SKY_WIDTH / 2 + 2;
-            pet.y = SKY_HEIGHT - pet.height;
-            align(pet);
-            window.add(pet);
-
-            window.add(new TouchArea(sky) {
-                protected void onClick(Touch touch) {
-                    pet.jump();
-                }
-            });
-        } else {
-            pet = null;
+        boolean reunion = launch != null && launch.allRescued();
+        boolean carried = launch == null ? StationCat.isCarried() : launch.cat;
+        podX = w * (reunion ? 0.15f : 0.28f);
+        podY = shore + (h - shore) * 0.40f;
+        float scale = unit * 0.21f / 16;
+        // The canopy lifts off the orange base of the upright bay capsule.
+        Image base = new Image(Assets.ESCAPE_BAY, 7 * 16, 12, 16, 4);
+        base.scale.set(scale);
+        base.x = podX - 8 * scale;
+        base.y = podY - 4 * scale;
+        shadow(podX, podY, 19 * scale);
+        for (int side : new int[]{2, 13}) {
+            ColorBlock strut = new ColorBlock(scale, 11 * scale, 0xFF50657C);
+            strut.x = base.x + side * scale;
+            strut.y = base.y - strut.height();
+            add(strut);
         }
+        ColorBlock interior = new ColorBlock(10 * scale, 9 * scale, 0xFF192636);
+        interior.x = base.x + 3 * scale;
+        interior.y = base.y - interior.height();
+        add(interior);
+        add(base);
+        roof = new Image(Assets.ESCAPE_BAY, 7 * 16, 0, 16, 12);
+        roof.scale.set(scale);
+        roof.x = base.x;
+        add(roof);
 
-        for (int i = 0; i < nPatches; i++) {
-            LightedPatch patch = new LightedPatch((i - 0.5f) * LightedPatch.WIDTH, SKY_HEIGHT, dayTime);
-            patch.brightness(dayTime ? 1.0f : 0.8f);
-            window.add(patch);
-        }
-
-        Image frame = new Image(Assets.SURFACE);
-
-        frame.frame(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
-        frame.x = vx - FRAME_MARGIN_X;
-        frame.y = vy - FRAME_MARGIN_TOP;
-        add(frame);
-
-        if (dayTime) {
-            a.brightness(1.2f);
-            if (pet != null) {
-                pet.brightness(1.2f);
+        if (reunion) {
+            for (int i = 0; i < launch.companionPods; i++) {
+                Image pod = new Image(Assets.ESCAPE_BAY, 7 * 16, 0, 16, 16);
+                pod.scale.set(unit * 0.09f / 16);
+                pod.x = w * (0.31f + 0.14f * i) - pod.width() / 2;
+                pod.y = shore - pod.height() * 0.88f;
+                shadow(pod.x + pod.width() / 2, pod.y + pod.height(), pod.width());
+                add(pod);
             }
-        } else {
-            frame.hardlight(0xDDEEFF);
+            for (int i = 0; i < crew.length; i++) {
+                if (i == 5) crew[i] = new Image(Assets.QUARTERMASTER, 0, 0, 12, 14);
+                else if (i == 6) crew[i] = new Image(Assets.LEONARD, 0, 0, 13, 16);
+                else crew[i] = launch.appearance(i) == 1
+                        ? new Image(Assets.NPC2, 0, 0, 12, 16)
+                        : new Image(Assets.NPC, 0, 0, 13, 16);
+                crew[i].scale.set(unit * 0.115f / crew[i].height);
+                addWalker(crew[i]);
+            }
         }
 
-        RedButton gameOver = new RedButton(Messages.get(this, "exit")) {
-            protected void onClick() {
-                Game.switchScene(RankingsScene.class);
-            }
-        };
-        gameOver.setSize(SKY_WIDTH - FRAME_MARGIN_X * 2, BUTTON_HEIGHT);
-        gameOver.setPos(frame.x + FRAME_MARGIN_X * 2, frame.y + frame.height + 4);
-        add(gameOver);
+        pilot = new MovieClip(SpacebaseRun.hero.heroClass.spritesheet());
+        TextureFilm suit = new TextureFilm(pilot.texture, 12, 15);
+        idle = new MovieClip.Animation(2, true).frames(suit, 0, 0, 0, 1);
+        pilot.play(new MovieClip.Animation(10, true).frames(suit, 2, 3, 4, 5, 6, 7));
+        pilot.scale.set(unit * 0.15f / pilot.height);
+        addWalker(pilot);
+        if (carried) {
+            cat = new Pet();
+            cat.scale.set(unit * 0.115f / cat.height);
+            addWalker(cat);
+        }
 
+        Badges.Badge ending = launch != null ? launch.badge :
+                carried ? Badges.Badge.NINE_LIVES : Badges.Badge.FIRST_FOOTPRINTS;
+        caption(Messages.get(this, ending.name()), 12, 0.055f);
+        if (launch != null) caption(Messages.get(this, "saved", launch.rescued), 8, 0.055f + 16 / h);
+        caption(Messages.get(this, "exit"), 8, 0.94f);
+        add(captions);
+        add(new TouchArea(0, 0, w, h) {
+            @Override protected void onClick(Touch touch) {
+                onBackPressed();
+            }
+        });
+        pose();
         fadeIn();
     }
 
-    @Override
-    public void destroy() {
-        Badges.saveGlobal();
+    private void shadow(float x, float y, float width) {
+        ColorBlock shade = new ColorBlock(width, unit * 0.012f, 0x554C261D);
+        shade.x = x - width / 2;
+        shade.y = y - shade.height() / 2;
+        add(shade);
+    }
 
-        Camera.remove(viewport);
+    private void addWalker(Image sprite) {
+        add(new ColorBlock(sprite.width() * 0.85f, unit * 0.01f, 0x584C261D) {
+            @Override public void update() {
+                visible = sprite.visible;
+                x = sprite.x + (sprite.width() - width()) / 2;
+                y = sprite.y + sprite.height() * (sprite == cat ? 0.81f : 0.98f);
+            }
+        });
+        add(sprite);
+    }
+
+    private void caption(String text, int size, float y) {
+        RenderedText label = renderText(text, size);
+        label.x = align((w - label.width()) / 2);
+        label.y = align(y * h);
+        captions.add(label);
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if (time >= DURATION) return;
+        time += Game.elapsed;
+        if (!opened && time >= 0.65f) {
+            opened = true;
+            Sample.INSTANCE.play(Assets.SND_OPEN);
+        }
+        pose();
+        float volume = PixelSpacebase.musicVol() / 10f;
+        if (time >= DURATION) {
+            Music.INSTANCE.play(Assets.SHORE, true);
+            Music.INSTANCE.volume(volume);
+        } else if (time > 4) {
+            Music.INSTANCE.volume(volume * (DURATION - time) / 2);
+        }
+    }
+
+    private float progress(float start, float duration) {
+        return Math.max(0, Math.min(1, (time - start) / duration));
+    }
+
+    private void pose() {
+        roof.y = podY - roof.height() * (16f / 12 + progress(0.65f, 0.65f) * 0.72f);
+        float sand = h - shore;
+        boolean reunion = crew[0] != null;
+        for (int i = 0; i < crew.length && reunion; i++) {
+            Image person = crew[i];
+            float walk = progress(1.25f + i * 0.2f, 2.8f);
+            person.visible = walk > 0;
+            int row = i < 4 ? 0 : 1;
+            float start = 0.31f + 0.14f * (row == 0 ? i + 1 : i - 4);
+            float end = row == 0 ? 0.34f + i * 0.16f : 0.26f + (i - 4) * 0.16f;
+            person.x = w * (start + (end - start) * walk) - person.width() / 2;
+            person.y = shore + sand * (0.32f + row * 0.32f) * walk - person.height()
+                    - unit * 0.009f * Math.abs((float) Math.sin(walk * 8 * Math.PI));
+        }
+
+        float walk = progress(1.25f, 3.55f);
+        pilot.visible = walk > 0;
+        if (walk == 1) pilot.play(idle);
+        pilot.x = podX + (w * (reunion ? 0.73f : 0.54f) - podX) * walk - pilot.width() / 2;
+        pilot.y = podY + sand * 0.3f * walk - pilot.height();
+        if (cat != null) {
+            float jump = progress(reunion ? 1.02f : 2f, 0.7f);
+            float run = progress(reunion ? 1.72f : 2.7f, 2.4f);
+            cat.visible = jump > 0;
+            if (run < 1) cat.jump();
+            else cat.idle();
+            cat.x = podX + w * (0.2f * jump + (reunion ? 0.54f : 0.21f) * run) - cat.width() / 2;
+            cat.y = podY + sand * (0.16f * jump + 0.16f * run) - cat.height() * 13 / 16
+                    - unit * 0.48f * jump * (1 - jump);
+        }
+        captions.visible = time >= DURATION;
+    }
+
+    @Override protected void onBackPressed() {
+        Game.switchScene(RankingsScene.class);
+    }
+
+    @Override public void destroy() {
+        Badges.saveGlobal();
         super.destroy();
     }
 
-    @Override
-    protected void onBackPressed() {
-    }
-
-    private static class Sky extends Visual {
-
-        private static final int[] day = {0xFF4488FF, 0xFFCCEEFF};
-        private static final int[] night = {0xFF001155, 0xFF335980};
-
-        private SmartTexture texture;
-        private FloatBuffer verticesBuffer;
-
-        Sky(boolean dayTime) {
-            super(0, 0, 1, 1);
-
-            texture = TextureCache.createGradient(dayTime ? day : night);
-
-            float[] vertices = new float[16];
-            verticesBuffer = Quad.create();
-
-            vertices[2] = 0.25f;
-            vertices[6] = 0.25f;
-            vertices[10] = 0.75f;
-            vertices[14] = 0.75f;
-
-            vertices[3] = 0;
-            vertices[7] = 1;
-            vertices[11] = 1;
-            vertices[15] = 0;
-
-
-            vertices[0] = 0;
-            vertices[1] = 0;
-
-            vertices[4] = 1;
-            vertices[5] = 0;
-
-            vertices[8] = 1;
-            vertices[9] = 1;
-
-            vertices[12] = 0;
-            vertices[13] = 1;
-
-            verticesBuffer.position(0);
-            verticesBuffer.put(vertices);
-        }
-
-        @Override
-        public void draw() {
-
-            super.draw();
-
-            NoosaScript script = NoosaScript.get();
-
-            texture.bind();
-
-            script.camera(camera());
-
-            script.uModel.valueM4(matrix);
-            script.lighting(
-                    rm, gm, bm, am,
-                    ra, ga, ba, aa);
-
-            script.drawQuad(verticesBuffer);
-        }
-    }
-
-    private static class Cloud extends Image {
-
-        private static int lastIndex = -1;
-
-        Cloud(float y, boolean dayTime) {
-            super(Assets.SURFACE);
-
-            int index;
-            do {
-                index = Random.Int(3);
-            } while (index == lastIndex);
-
-            switch (index) {
-                case 0:
-                    frame(88, 0, 49, 20);
-                    break;
-                case 1:
-                    frame(88, 20, 49, 22);
-                    break;
-                case 2:
-                    frame(88, 42, 50, 18);
-                    break;
-            }
-
-            lastIndex = index;
-
-            this.y = y;
-
-            scale.set(1 - y / SKY_HEIGHT);
-            x = Random.Float(SKY_WIDTH + width()) - width();
-            speed.x = scale.x * (dayTime ? +8 : -8);
-
-            if (dayTime) {
-                tint(0xCCEEFF, 1 - scale.y);
-            } else {
-                rm = gm = bm = +3.0f;
-                ra = ga = ba = -2.1f;
-            }
-        }
-
-        @Override
-        public void update() {
-            super.update();
-            if (speed.x > 0 && x > SKY_WIDTH) {
-                x = -width();
-            } else if (speed.x < 0 && x < -width()) {
-                x = SKY_WIDTH;
-            }
-        }
-    }
-
-    private static class Avatar extends Image {
-
-        private static final int WIDTH = 24;
-        private static final int HEIGHT = 32;
-
-        Avatar(HeroClass cl) {
-            super(Assets.AVATARS);
-            frame(new TextureFilm(texture, WIDTH, HEIGHT).get(cl.ordinal()));
-        }
-    }
-
     static class Pet extends StationCatSprite {
-
         void jump() {
             play(run);
         }
 
-        @Override
-        public void onComplete(Animation anim) {
-            if (anim == run) {
-                idle();
-            }
-        }
-    }
-
-    private static class LightedPatch extends Image {
-
-        public static final int WIDTH = 16;
-        public static final int HEIGHT = 14;
-
-        private float tx;
-        private float ty;
-
-        private double a = Random.Float(5);
-        private double angle;
-
-        private boolean forward;
-
-        LightedPatch(float tx, float ty, boolean forward) {
-
-            super(Assets.SURFACE);
-
-            frame(88 + Random.Int(4) * WIDTH, 60, WIDTH, HEIGHT);
-
-            this.tx = tx;
-            this.ty = ty;
-
-            this.forward = forward;
-        }
-
-        @Override
-        public void update() {
-            super.update();
-            a += Random.Float(Game.elapsed * 5);
-            angle = (2 + Math.cos(a)) * (forward ? +0.2 : -0.2);
-
-            scale.y = (float) Math.cos(angle);
-
-            x = tx + (float) Math.tan(angle) * width;
-            y = ty - scale.y * height;
-        }
-
-        @Override
-        protected void updateMatrix() {
-            super.updateMatrix();
-            Matrix.skewX(matrix, (float) (angle / Matrix.G2RAD));
+        @Override public void onComplete(Animation anim) {
+            if (anim == run) idle();
         }
     }
 }
