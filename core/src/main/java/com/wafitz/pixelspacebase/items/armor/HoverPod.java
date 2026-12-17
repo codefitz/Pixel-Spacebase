@@ -104,12 +104,17 @@ public class HoverPod extends Armor {
         return torchOn ? AC_TORCH_OFF : AC_TORCH_ON;
     }
 
+    public String partsRepairAction() {
+        return integrity > 0 && integrity < maxIntegrity() ? AC_REPAIR_PARTS : null;
+    }
+
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
         String toggle = toggleAction(hero);
         if (toggle != null) actions.add(toggle);
-        if (integrity > 0 && integrity < maxIntegrity()) actions.add(AC_REPAIR_PARTS);
+        String repair = partsRepairAction();
+        if (repair != null) actions.add(repair);
         return actions;
     }
 

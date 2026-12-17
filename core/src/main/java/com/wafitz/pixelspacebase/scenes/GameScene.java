@@ -174,6 +174,7 @@ public class GameScene extends PixelScene {
     private ResumeIndicator resume;
     private ItemActionTag emergencyMedigel;
     private ItemActionTag equipmentToggle;
+    private ItemActionTag podRepair;
     private ItemActionTag suitSpecial;
     private ItemActionTag salvage;
     private ItemActionTag consumeSupplies;
@@ -367,6 +368,20 @@ public class GameScene extends PixelScene {
             }
         };
         add(equipmentToggle);
+
+        podRepair = new ItemActionTag(0x72CC9C, new ItemSprite(ItemSpriteSheet.PARTS, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                HoverPod pod = HoverPod.equipped(hero);
+                String repair = pod == null ? null : pod.partsRepairAction();
+                if (repair != null && canUseItemActions(hero)) {
+                    GameScene.ready();
+                    pod.execute(hero, repair);
+                }
+            }
+        };
+        add(podRepair);
 
         suitSpecial = new ItemActionTag(0xC5A9E0, new ItemSprite(ItemSpriteSheet.ARMOR_KIT, null)) {
             @Override
@@ -730,6 +745,10 @@ public class GameScene extends PixelScene {
         }
         layoutChanged |= equipmentToggle.setState(showToggle, canUseItems, toggleOn);
 
+        HoverPod pod = HoverPod.equipped(currentHero);
+        boolean showRepair = currentHero.isAlive() && pod != null && pod.partsRepairAction() != null;
+        layoutChanged |= podRepair.setState(showRepair, canUseItems, true);
+
         boolean showSpecial = currentHero.isAlive() && armor instanceof ClassArmor;
         boolean canUseSpecial = showSpecial && ((ClassArmor) armor).specialAction(currentHero) != null;
         if (showSpecial) suitSpecial.setItemIcon(armor.image());
@@ -838,8 +857,9 @@ public class GameScene extends PixelScene {
         if (scene.mazeMovement != null) scene.mazeMovement.setTop(pos - 16);
         scene.layoutPrompt();
 
-        ArrayList<Tag> tags = new ArrayList<>(10);
+        ArrayList<Tag> tags = new ArrayList<>(11);
         if (scene.equipmentToggle.visible) tags.add(scene.equipmentToggle);
+        if (scene.podRepair.visible) tags.add(scene.podRepair);
         if (scene.emergencyMedigel.visible) tags.add(scene.emergencyMedigel);
         if (scene.tagAttack) tags.add(scene.attack);
         if (scene.tagLoot) tags.add(scene.loot);

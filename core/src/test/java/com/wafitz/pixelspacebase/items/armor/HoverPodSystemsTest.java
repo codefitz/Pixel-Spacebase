@@ -72,6 +72,7 @@ public class HoverPodSystemsTest {
             };
             HoverPod pod = damagedPod();
             hero.belongings.armor = pod;
+            assertEquals("REPAIR_PARTS", pod.partsRepairAction());
             SpacebaseRun.parts = 12;
             assertEquals(2, pod.repairWithParts(15));
             assertEquals(12, pod.integrity());
@@ -82,6 +83,7 @@ public class HoverPodSystemsTest {
             int charges = blaster.curCharges;
             blaster.execute(hero, "REPAIR_POD");
             assertEquals(pod.maxIntegrity(), pod.integrity());
+            assertNull(pod.partsRepairAction());
             assertEquals(charges - 1, blaster.curCharges);
             blaster.execute(hero, "REPAIR_POD");
             assertEquals(charges - 1, blaster.curCharges);
