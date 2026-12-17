@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
@@ -165,6 +166,10 @@ public class Leonard extends NPC {
         });
     }
 
+    public static boolean canForge(Item item) {
+        return !(item instanceof HoverPodBlaster) && item.isUpgradable();
+    }
+
     public static String verify(Item item1, Item item2) {
 
         if (item1 == item2) {
@@ -189,7 +194,7 @@ public class Leonard extends NPC {
 
         if ((item1 instanceof MeleeWeapon && ((MeleeWeapon) item1).isMirrored())
                 || (item2 instanceof MeleeWeapon && ((MeleeWeapon) item2).isMirrored())
-                || !item1.isUpgradable() || !item2.isUpgradable()) {
+                || !canForge(item1) || !canForge(item2)) {
             return Messages.get(Leonard.class, "cant_reforge");
         }
 

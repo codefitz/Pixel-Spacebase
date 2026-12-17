@@ -4,6 +4,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.blasters.LazerGun;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightSaber;
@@ -99,6 +100,13 @@ public class WeaponReforgeTest {
         dagger.level(2);
         assertSame(dagger, Leonard.reforgeSurvivor(saber, dagger));
         assertSame(dagger, Leonard.reforgeSurvivor(dagger, saber));
+    }
+
+    @Test public void cuttingLaserCannotBeForgedInEitherSlot() {
+        Item mounted = new HoverPodBlaster().identify();
+        Item blaster = new LazerGun().identify();
+        assertNotNull(Leonard.verify(mounted, blaster));
+        assertNotNull(Leonard.verify(blaster, mounted));
     }
 
     @Test public void differentBlastersUseLevelThenSelectionOrder() {

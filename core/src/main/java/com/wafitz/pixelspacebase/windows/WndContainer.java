@@ -27,6 +27,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Item;
@@ -70,6 +71,7 @@ public class WndContainer extends WndTabbed {
         UNIDED_OR_MALFUNCTIONING,
         KNOWN_MALFUNCTION,
         UPGRADEABLE,
+        FORGE,
         QUICKSLOT,
         TO_MAKE,
         WEAPON,
@@ -387,6 +389,7 @@ public class WndContainer extends WndTabbed {
                     enable(
                             mode == Mode.TO_MAKE && (item.resaleValue() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning) ||
                                     mode == Mode.UPGRADEABLE && item.isUpgradable() ||
+                                    mode == Mode.FORGE && Leonard.canForge(item) ||
                                     mode == Mode.UNIDENTIFED && !item.isIdentified() ||
                                     mode == Mode.UNIDED_OR_MALFUNCTIONING && ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning)) ||
                                     mode == Mode.KNOWN_MALFUNCTION && RepairUpgrade.canFixKnownMalfunction(item) ||
