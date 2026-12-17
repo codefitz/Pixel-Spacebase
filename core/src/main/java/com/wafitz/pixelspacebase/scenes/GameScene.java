@@ -52,6 +52,7 @@ import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.ClassArmor;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
@@ -174,6 +175,7 @@ public class GameScene extends PixelScene {
     private ResumeIndicator resume;
     private ItemActionTag emergencyMedigel;
     private ItemActionTag equipmentToggle;
+    private ItemActionTag podLaser;
     private ItemActionTag podRepair;
     private ItemActionTag suitSpecial;
     private ItemActionTag salvage;
@@ -368,6 +370,19 @@ public class GameScene extends PixelScene {
             }
         };
         add(equipmentToggle);
+
+        podLaser = new ItemActionTag(0xFFFFFF, new ItemSprite(ItemSpriteSheet.LIGHTBLASTER, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                HoverPodBlaster laser = HoverPod.equippedBlaster(hero);
+                if (laser != null && canUseItemActions(hero)) {
+                    ready();
+                    laser.executeQuickslot(hero);
+                }
+            }
+        };
+        add(podLaser);
 
         podRepair = new ItemActionTag(0x72CC9C, new ItemSprite(ItemSpriteSheet.PARTS, null)) {
             @Override
@@ -745,6 +760,11 @@ public class GameScene extends PixelScene {
         }
         layoutChanged |= equipmentToggle.setState(showToggle, canUseItems, toggleOn);
 
+        HoverPodBlaster laser = HoverPod.equippedBlaster(currentHero);
+        boolean armed = laser != null && laser.isEquipped(currentHero);
+        layoutChanged |= podLaser.setState(currentHero.isAlive() && laser != null,
+                canUseItems && (!armed || laser.curCharges > 0), armed);
+
         HoverPod pod = HoverPod.equipped(currentHero);
         boolean showRepair = currentHero.isAlive() && pod != null && pod.partsRepairAction() != null;
         layoutChanged |= podRepair.setState(showRepair, canUseItems, true);
@@ -857,8 +877,9 @@ public class GameScene extends PixelScene {
         if (scene.mazeMovement != null) scene.mazeMovement.setTop(pos - 16);
         scene.layoutPrompt();
 
-        ArrayList<Tag> tags = new ArrayList<>(11);
+        ArrayList<Tag> tags = new ArrayList<>(12);
         if (scene.equipmentToggle.visible) tags.add(scene.equipmentToggle);
+        if (scene.podLaser.visible) tags.add(scene.podLaser);
         if (scene.podRepair.visible) tags.add(scene.podRepair);
         if (scene.emergencyMedigel.visible) tags.add(scene.emergencyMedigel);
         if (scene.tagAttack) tags.add(scene.attack);

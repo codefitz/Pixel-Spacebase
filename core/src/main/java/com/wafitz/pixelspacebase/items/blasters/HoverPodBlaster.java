@@ -1,10 +1,14 @@
 package com.wafitz.pixelspacebase.items.blasters;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.effects.Beam;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
+import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -12,6 +16,7 @@ import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
 
 import java.util.ArrayList;
 
@@ -27,6 +32,11 @@ public class HoverPodBlaster extends DamageBlaster {
         image = ItemSpriteSheet.LIGHTBLASTER;
         usesTargeting = false;
         identify();
+    }
+
+    public Container displayContainer(Hero hero) {
+        BlasterHolster holster = hero.belongings.getItem(BlasterHolster.class);
+        return holster != null ? holster : hero.belongings.backpack;
     }
 
     @Override
@@ -96,6 +106,15 @@ public class HoverPodBlaster extends DamageBlaster {
             if (terrain == Terrain.BARRICADE || terrain == Terrain.BOOKSHELF) return bolt.dist + 1;
         }
         return bolt.dist;
+    }
+
+    @Override
+    protected void fx(Ballistica bolt, Callback callback) {
+        int cell = bolt.path.get(zapDistance(bolt));
+        Beam ray = new Beam.LightRay(curUser.sprite.center(), SpacebaseTilemap.tileCenterToWorld(cell));
+        ray.lightness(1f);
+        curUser.sprite.parent.add(ray);
+        callback.call();
     }
 
     @Override

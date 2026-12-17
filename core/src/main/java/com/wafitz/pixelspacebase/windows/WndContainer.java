@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
@@ -180,11 +181,11 @@ public class WndContainer extends WndTabbed {
 
     private Item podBlaster(Container container) {
         Hero hero = SpacebaseRun.hero;
-        if (container == hero.belongings.backpack
-                && (mode == Mode.UPGRADEABLE || mode == Mode.QUICKSLOT || mode == Mode.ALL && listener == null)) {
-            return HoverPod.equippedBlaster(hero);
+        if (mode != Mode.UPGRADEABLE && mode != Mode.QUICKSLOT && !(mode == Mode.ALL && listener == null)) {
+            return null;
         }
-        return null;
+        HoverPodBlaster laser = HoverPod.equippedBlaster(hero);
+        return laser != null && container == laser.displayContainer(hero) ? laser : null;
     }
 
     private void placeItems(Container container, Item podBlaster) {
