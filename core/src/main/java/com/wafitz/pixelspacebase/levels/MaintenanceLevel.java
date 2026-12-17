@@ -204,9 +204,9 @@ public class MaintenanceLevel extends RegularLevel {
             addItemToSpawn(new PetCarrier());
         }
 
-        // Medigel canisters are valuable equipment: at most one can appear in a run,
-        // with a flat rare chance on each maintenance deck.
-        if (!SpacebaseRun.limitedDrops.airTank.dropped() && Random.Int(4) == 0) {
+        // Guarantee one canister by the last Maintenance deck.
+        if (!SpacebaseRun.limitedDrops.airTank.dropped()
+                && (SpacebaseRun.depth == 4 || Random.Int(4) == 0)) {
             addItemToSpawn(new MedigelContainer());
             SpacebaseRun.limitedDrops.airTank.drop();
         }
