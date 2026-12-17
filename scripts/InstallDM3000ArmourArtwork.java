@@ -87,6 +87,8 @@ public class InstallDM3000ArmourArtwork {
             // Hold one backward lean throughout the glide so the chassis never rocks.
             int pose = frame;
             if (astromech && frame < 8) pose = frame < 2 ? 0 : 2;
+            // Keep the chassis at idle size while the claw reaches and grips.
+            if (astromech && (frame == 16 || frame == 17)) pose = 0;
             int[] box = bounds[pose];
             int width = box[2] - box[0] + 1;
             int height = box[3] - box[1] + 1;
@@ -105,7 +107,47 @@ public class InstallDM3000ArmourArtwork {
             }
             bounds(strip.getSubimage(frame * WIDTH * SCALE, 0, WIDTH * SCALE, HEIGHT * SCALE));
         }
+        if (astromech) {
+            claw(strip, 16,
+                    "   ####",
+                    "  #WWWS#",
+                    "###S###",
+                    "#WW#",
+                    "#SS#",
+                    "###S###",
+                    "  #SSSW#",
+                    "   ####");
+            claw(strip, 17,
+                    "",
+                    "     ####",
+                    "#####WWWS#",
+                    "#WWWWS##W#",
+                    "#SSSSS##S#",
+                    "#####SSSW#",
+                    "     ####");
+            for (int y = 0; y < strip.getHeight(); y++) {
+                for (int x = 0; x < WIDTH * SCALE; x++) {
+                    if (x >= 14 * ART_SCALE && y >= 13 * ART_SCALE && y < 21 * ART_SCALE) continue;
+                    int idle = strip.getRGB(x, y);
+                    if (idle != strip.getRGB(16 * WIDTH * SCALE + x, y)
+                            || idle != strip.getRGB(17 * WIDTH * SCALE + x, y)) {
+                        throw new IllegalStateException("Astromech chassis moved during operation");
+                    }
+                }
+            }
+        }
         return strip;
+    }
+
+    private static void claw(BufferedImage strip, int frame, String... rows) {
+        int[] colors = {0xff181820, 0xff8896a8, 0xffedf6ff};
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < rows[y].length(); x++) {
+                int color = "#SW".indexOf(rows[y].charAt(x));
+                if (color >= 0) block(strip, frame * WIDTH * SCALE + (14 + x) * ART_SCALE,
+                        (13 + y) * ART_SCALE, colors[color]);
+            }
+        }
     }
 
     private static void isolateCharacter(BufferedImage image) {
