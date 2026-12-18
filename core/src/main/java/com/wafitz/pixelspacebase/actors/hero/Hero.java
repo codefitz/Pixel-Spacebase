@@ -1394,7 +1394,7 @@ public class Hero extends Char {
             return false;
         }
 
-        if (target == pos || SpacebaseRun.level.isPlasmaCell(target)) {
+        if (target == pos) {
             path = null;
             return false;
         }

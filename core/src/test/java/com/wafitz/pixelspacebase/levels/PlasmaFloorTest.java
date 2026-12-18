@@ -21,7 +21,7 @@ import static org.junit.Assert.assertTrue;
 public class PlasmaFloorTest {
 
     @Test
-    public void heroDetoursAroundPlasmaOrStaysPut() {
+    public void heroOnlyEntersPlasmaAsTheDestination() {
         Level previousLevel = SpacebaseRun.level;
         Hero previousHero = SpacebaseRun.hero;
         try {
@@ -35,7 +35,13 @@ public class PlasmaFloorTest {
             assertEquals(8, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
             pass[8] = false;
             assertNull(SpacebaseRun.findPath(hero, 13, 15, pass, visible));
-            assertNull(SpacebaseRun.findPath(hero, 13, 14, pass, visible));
+            assertEquals(14, (int) SpacebaseRun.findPath(hero, 13, 14, pass, visible).getFirst());
+            level.map[15] = Terrain.WATER;
+            assertNull(SpacebaseRun.findPath(hero, 13, 15, pass, visible));
+            pass[8] = true;
+            assertEquals(8, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
+            pass[8] = false;
+            level.map[15] = Terrain.EMPTY;
             level.map[14] = Terrain.STABILIZED_PLASMA;
             assertEquals(14, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
         } finally {
