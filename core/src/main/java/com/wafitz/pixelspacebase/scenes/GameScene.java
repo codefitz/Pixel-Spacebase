@@ -50,7 +50,6 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.MedigelContainer;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.armor.Armor;
-import com.wafitz.pixelspacebase.items.armor.ClassArmor;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
@@ -403,8 +402,8 @@ public class GameScene extends PixelScene {
             @Override
             protected void onClick() {
                 Hero hero = SpacebaseRun.hero;
-                if (!canUseItemActions(hero) || !(hero.belongings.armor instanceof ClassArmor)) return;
-                ClassArmor armor = (ClassArmor) hero.belongings.armor;
+                Armor armor = hero.belongings.armor;
+                if (!canUseItemActions(hero) || armor == null) return;
                 String special = armor.specialAction(hero);
                 if (special != null) {
                     ready();
@@ -770,8 +769,8 @@ public class GameScene extends PixelScene {
         boolean showRepair = currentHero.isAlive() && pod != null && pod.partsRepairAction() != null;
         layoutChanged |= podRepair.setState(showRepair, canUseItems, true);
 
-        boolean showSpecial = currentHero.isAlive() && armor instanceof ClassArmor;
-        boolean canUseSpecial = showSpecial && ((ClassArmor) armor).specialAction(currentHero) != null;
+        boolean showSpecial = currentHero.isAlive() && armor != null && armor.isClassArmor();
+        boolean canUseSpecial = showSpecial && armor.specialAction(currentHero) != null;
         if (showSpecial) suitSpecial.setItemIcon(armor.image());
         layoutChanged |= suitSpecial.setState(showSpecial, canUseItems && canUseSpecial, true);
 

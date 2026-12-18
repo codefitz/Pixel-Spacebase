@@ -70,7 +70,46 @@ public class Armor extends EquipableItem {
     static final String AC_JETPACK_ON = "JETPACK_ON";
     static final String AC_JETPACK_OFF = "JETPACK_OFF";
 
+    static final String AC_SPECIAL = "SPECIAL";
+    private static final String KIT_CLASS = "kitClass";
+    private HeroClass kitClass;
+    private ClassArmor kit;
+
     public int tier;
+
+    // Keep the original suit equipped so its systems, attachments and quickslots stay intact.
+    public void applyKit(HeroClass heroClass) {
+        kitClass = heroClass;
+        kit = ClassArmor.forClass(heroClass);
+        name = kit.trueName();
+        image = kit.image();
+        defaultAction = AC_SPECIAL;
+        bones = false;
+        identify();
+        updateQuickslot();
+    }
+
+    private ClassArmor classArmor() {
+        if (kit != null) return kit;
+        return this instanceof ClassArmor ? (ClassArmor) this : null;
+    }
+
+    public boolean isClassArmor() {
+        return classArmor() != null;
+    }
+
+    public String specialAction(Hero hero) {
+        return isClassArmor() && hero.HP >= 3 && isEquipped(hero) ? AC_SPECIAL : null;
+    }
+
+    public String actionName(String action) {
+        return Messages.get(AC_SPECIAL.equals(action) ? classArmor() : this, "ac_" + action);
+    }
+
+    @Override
+    public String desc() {
+        return kit == null ? super.desc() : kit.desc() + "\n\n" + super.desc();
+    }
 
     /** Whether this armor provides a sealed life-support system in vacuum and harmful gas. */
     public boolean providesLifeSupport() {
@@ -117,6 +156,7 @@ public class Armor extends EquipableItem {
         bundle.put(UNFAMILIRIARITY, hitsToKnow);
         bundle.put(ENHANCEMENT, enhancement);
         bundle.put(FORCEFIELD, forcefield);
+        if (kitClass != null) bundle.put(KIT_CLASS, kitClass);
     }
 
     @Override
@@ -127,6 +167,7 @@ public class Armor extends EquipableItem {
         }
         enhance((Enhancement) bundle.get(ENHANCEMENT));
         forcefield = (WeakForcefield) bundle.get(FORCEFIELD);
+        if (bundle.contains(KIT_CLASS)) applyKit(bundle.getEnum(KIT_CLASS, HeroClass.class));
     }
 
     @Override
@@ -140,6 +181,7 @@ public class Armor extends EquipableItem {
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
         if (forcefield != null) actions.add(AC_DISARM);
+        if (specialAction(hero) != null) actions.add(AC_SPECIAL);
         return actions;
     }
 
@@ -147,6 +189,8 @@ public class Armor extends EquipableItem {
     public void execute(Hero hero, String action) {
 
         super.execute(hero, action);
+
+        if (AC_SPECIAL.equals(action) && isClassArmor()) classArmor().useSpecial(hero, this);
 
         if (action.equals(AC_DISARM) && forcefield != null) {
             WeakForcefield.CommanderShield forcefieldBuff = hero.buff(WeakForcefield.CommanderShield.class);
@@ -407,7 +451,7 @@ public class Armor extends EquipableItem {
 
     @Override
     public int cost() {
-        if (forcefield != null) return 0;
+        if (isClassArmor() || forcefield != null) return 0;
 
         int price = 20 * tier;
         if (hasGoodEnhancement()) {

@@ -24,6 +24,79 @@ import static org.junit.Assert.*;
 public class HoverPodSystemsTest {
 
     @Test
+    public void kitAddsEachClassSpecialWithoutReplacingSuitSystems() {
+        Hero hero = new Hero();
+        hero.HP = 10;
+        for (HeroClass type : HeroClass.values()) {
+            hero.heroClass = type;
+            for (Armor suit : new Armor[]{new Uniform(), new SpaceSuit(), new HunterSpaceSuit(),
+                    damagedPod(), new Loader()}) {
+                hero.belongings.armor = suit;
+                suit.upgrade();
+                int protection = suit.DRMax();
+                int strength = suit.STRReq();
+                HoverPodBlaster laser = HoverPod.equippedBlaster(hero);
+                if (laser != null) laser.upgrade();
+                suit.applyKit(type);
+
+                assertSame(suit, hero.belongings.armor);
+                assertEquals(6, hero.tier());
+                assertEquals(protection, suit.DRMax());
+                assertEquals(strength, suit.STRReq());
+                assertTrue(suit.actions(hero).contains("SPECIAL"));
+                assertEquals(suit instanceof SpaceSuit || suit instanceof HunterSpaceSuit, suit.providesLifeSupport());
+                assertEquals(suit instanceof HunterSpaceSuit, suit.hasHunterTracking());
+                assertEquals(suit instanceof HunterSpaceSuit, suit.actions(hero).contains("JETPACK_ON"));
+                if (laser != null) {
+                    assertTrue(hero.canPressFromAbove());
+                    assertTrue(suit.actions(hero).contains("TORCH_ON"));
+                    assertTrue(suit.actions(hero).contains("REPAIR_PARTS"));
+                    assertEquals(11, HoverPod.equipped(hero).integrity());
+                    assertSame(laser, HoverPod.equippedBlaster(hero));
+                    assertEquals(1, laser.level());
+                }
+                hero.belongings.armor = null;
+                assertFalse(suit.actions(hero).contains("SPECIAL"));
+            }
+        }
+    }
+
+    @Test
+    public void savedKitRestoresTheClassSpecialAlongsideAnActiveTorchAndDamagedPod() {
+        HashMap<String, Object> data = new HashMap<>();
+        Bundle save = new Bundle() {
+            @Override public void put(String key, int value) { data.put(key, value); }
+            @Override public void put(String key, boolean value) { data.put(key, value); }
+            @Override public void put(String key, Enum<?> value) { data.put(key, value); }
+            @Override public void put(String key, Bundlable value) { data.put(key, value); }
+            @Override public boolean contains(String key) { return data.containsKey(key); }
+            @Override public int getInt(String key) { return contains(key) ? (int) data.get(key) : 0; }
+            @Override public boolean getBoolean(String key) { return Boolean.TRUE.equals(data.get(key)); }
+            @Override public Bundlable get(String key) { return (Bundlable) data.get(key); }
+            @Override public <E extends Enum<E>> E getEnum(String key, Class<E> type) {
+                return type.cast(data.get(key));
+            }
+        };
+        HoverPod pod = damagedPod();
+        pod.storeInBundle(save);
+        save.put("torchOn", true);
+        pod.restoreFromBundle(save);
+        pod.applyKit(HeroClass.COMMANDER);
+        data.clear();
+        pod.storeInBundle(save);
+        Hero hero = new Hero();
+        hero.HP = 10;
+        HoverPod restored = new HoverPod();
+        restored.restoreFromBundle(save);
+        hero.belongings.armor = restored;
+        assertEquals(new SpaceWizard().image(), restored.image());
+        assertTrue(restored.actions(hero).contains("SPECIAL"));
+        assertTrue(restored.actions(hero).contains("TORCH_OFF"));
+        assertTrue(restored.actions(hero).contains("REPAIR_PARTS"));
+        assertEquals(10, restored.integrity());
+    }
+
+    @Test
     public void eachPodUpgradeAddsOneIntegrityWithoutClearingExistingDamage() {
         HoverPod pod = damagedPod();
         pod.upgrade(2);

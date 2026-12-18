@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.windows;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
 import com.wafitz.pixelspacebase.ui.ItemSlot;
@@ -75,7 +76,9 @@ public class WndItem extends Window {
             ArrayList<RedButton> line = new ArrayList<>();
             for (final String action : item.actions(SpacebaseRun.hero)) {
 
-                RedButton btn = new RedButton(Messages.get(item, "ac_" + action), 8) {
+                String label = item instanceof Armor ? ((Armor) item).actionName(action)
+                        : Messages.get(item, "ac_" + action);
+                RedButton btn = new RedButton(label, 8) {
                     @Override
                     protected void onClick() {
                         hide();

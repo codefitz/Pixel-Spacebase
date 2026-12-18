@@ -23,7 +23,7 @@ package com.wafitz.pixelspacebase.items.armor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.items.WeakForcefield;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Bundle;
@@ -32,7 +32,6 @@ import java.util.ArrayList;
 
 abstract public class ClassArmor extends Armor {
 
-    private static final String AC_SPECIAL = "SPECIAL";
     private static final float TIME_TO_SWITCH_JETPACK = 1f;
     private static final String HUNTER_JETPACK = "hunterJetpack";
     private static final String JETPACK_ON = "jetpackOn";
@@ -57,41 +56,17 @@ abstract public class ClassArmor extends Armor {
         super(6);
     }
 
-    public static ClassArmor upgrade(Hero owner, Armor armor) {
-
-        ClassArmor classArmor = null;
-
-        switch (owner.heroClass) {
-            case COMMANDER:
-                classArmor = new SpaceWizard();
-                WeakForcefield forcefield = armor.checkForcefield();
-                if (forcefield != null) {
-                    classArmor.applyForcefield(forcefield);
-                }
-                break;
-            case SHAPESHIFTER:
-                classArmor = new Eldridge();
-                break;
-            case DM3000:
-                classArmor = new DM3000Armor();
-                break;
-            case CAPTAIN:
-                classArmor = new PowerSuit();
-                break;
+    static ClassArmor forClass(HeroClass heroClass) {
+        switch (heroClass) {
+            case COMMANDER: return new SpaceWizard();
+            case SHAPESHIFTER: return new Eldridge();
+            case DM3000: return new DM3000Armor();
+            case CAPTAIN: return new PowerSuit();
+            default: throw new IllegalArgumentException(heroClass.name());
         }
-
-        classArmor.hunterJetpack = armor.hasHunterJetpack();
-        classArmor.jetpackOn = classArmor.hunterJetpack && armor.hunterJetpackOn();
-        classArmor.hunterTracking = armor.hasHunterTracking();
-        classArmor.lifeSupport = armor.providesLifeSupport();
-
-        classArmor.level(armor.level());
-        classArmor.armorTier = armor.tier;
-        classArmor.enhance(armor.enhancement);
-
-        return classArmor;
     }
 
+    // Older saves contain standalone class armor with a subset of the original suit's systems.
     private static final String ARMOR_TIER = "armortier";
 
     @Override
@@ -133,16 +108,9 @@ abstract public class ClassArmor extends Armor {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        actions.remove(AC_DISARM);
-        String special = specialAction(hero);
-        if (special != null) actions.add(special);
         String toggle = toggleAction(hero);
         if (toggle != null) actions.add(toggle);
         return actions;
-    }
-
-    public String specialAction(Hero hero) {
-        return hero.HP >= 3 && isEquipped(hero) ? AC_SPECIAL : null;
     }
 
     @Override
@@ -168,19 +136,17 @@ abstract public class ClassArmor extends Armor {
         }
 
         super.execute(hero, action);
+    }
 
-        if (action.equals(AC_SPECIAL)) {
-
-            if (hero.HP < 3) {
-                GLog.w(Messages.get(this, "low_hp"));
-            } else if (!isEquipped(hero)) {
-                GLog.w(Messages.get(this, "not_equipped", name()));
-            } else {
-                curUser = hero;
-                Camoflage.dispel();
-                doSpecial();
-            }
-
+    void useSpecial(Hero hero, Armor suit) {
+        if (hero.HP < 3) {
+            GLog.w(Messages.get(this, "low_hp"));
+        } else if (!suit.isEquipped(hero)) {
+            GLog.w(Messages.get(this, "not_equipped", suit.name()));
+        } else {
+            curUser = hero;
+            Camoflage.dispel();
+            doSpecial();
         }
     }
 

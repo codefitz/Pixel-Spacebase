@@ -310,7 +310,8 @@ public class Hero extends Char {
     }
 
     public int tier() {
-        return belongings.armor == null ? 0 : belongings.armor.tier;
+        if (belongings.armor == null) return 0;
+        return belongings.armor.isClassArmor() ? 6 : belongings.armor.tier;
     }
 
     @Override
