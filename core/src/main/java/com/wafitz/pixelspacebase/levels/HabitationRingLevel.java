@@ -143,7 +143,7 @@ public class HabitationRingLevel extends RegularLevel {
 
     @Override
     public String waterTex() {
-        return Assets.WATER_HABITATION_RING;
+        return Assets.SHOWER_WATER;
     }
 
     @Override

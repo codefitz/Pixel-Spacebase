@@ -31,8 +31,9 @@ The changing-room fixtures now also use editable frames in `tiles3.png`:
 | Frame (zero-based) | Artwork | Pixel origin (x, y) |
 | --- | --- | --- |
 | 66 | Bathroom floor | 128, 256 |
-| 67 | Shower | 192, 256 |
+| 67 | Shower, first frame | 192, 256 |
 | 68 | Lockers | 256, 256 |
 | 69 | Steam vent grille | 320, 256 |
+| 80–86 | Remaining shower frames | 0–384, 320 |
 
-Each frame is 64 × 64 pixels on the asset sheet, rendered at 16 × 16 game units. Fixture art was copied exactly from `ChangingRoomArtwork` with nearest-neighbour enlargement; that class is retained as the original artwork reference, and is no longer used to draw fixtures at runtime. The saved fixture kinds remain unchanged. Steam particles are still emitted separately.
+Each 64 × 64 frame renders at 16 × 16 game units. The shower cycles through frame 67 then 80–86 at 12 fps. Frames 48–63 provide transparent edges over the scrolling `shower_water.png` texture. `ChangingRoomArtwork` retains the original fixture designs for reference. Steam particles are emitted separately.

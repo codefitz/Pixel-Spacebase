@@ -5,8 +5,10 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.messages.Messages;
-import com.watabou.utils.Bundle;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
 import com.watabou.noosa.TextureFilm;
+import com.watabou.utils.Bundle;
 
 /** Persisted room decoration using editable frames from the Habitat tile sheet. */
 public class ChangingRoomTile extends CustomTileVisual {
@@ -16,7 +18,10 @@ public class ChangingRoomTile extends CustomTileVisual {
     public static final int VENT = 3;
 
     private static final String KIND = "changingRoomTileKind";
+    private static final int[] SPRAY = {67, 80, 81, 82, 83, 84, 85, 86};
     private int kind;
+    private TextureFilm film;
+    private float sprayFrame;
 
     public void setKind(int kind) {
         this.kind = kind;
@@ -28,7 +33,7 @@ public class ChangingRoomTile extends CustomTileVisual {
 
     private int artworkFrame() {
         switch (kind) {
-            case SHOWER: return 67;
+            case SHOWER: return SPRAY[(int) sprayFrame];
             case LOCKER: return 68;
             case VENT: return 69;
             default: return HabitationRingLevel.CHANGING_ROOM_FLOOR_VISUAL;
@@ -38,7 +43,8 @@ public class ChangingRoomTile extends CustomTileVisual {
     @Override
     public CustomTileVisual create() {
         texture(Assets.TILES_HABITATION_RING);
-        frame(new TextureFilm(texture, TILE_SIZE, TILE_SIZE).get(artworkFrame()));
+        film = new TextureFilm(texture, TILE_SIZE, TILE_SIZE);
+        frame(film.get(artworkFrame()));
         x = tileX * TILE_SIZE;
         y = tileY * TILE_SIZE;
         name = Messages.get(this, "name_" + suffix());
@@ -48,6 +54,11 @@ public class ChangingRoomTile extends CustomTileVisual {
     @Override
     public void update() {
         super.update();
+        if (kind == SHOWER && !Group.freezeEmitters) {
+            int previous = artworkFrame();
+            sprayFrame = (sprayFrame + Game.elapsed * 12f) % SPRAY.length;
+            if (artworkFrame() != previous) frame(film.get(artworkFrame()));
+        }
         int cell = tileX + tileY * SpacebaseRun.level.width();
         int terrain = SpacebaseRun.level.map[cell];
         // Keep exploded or otherwise altered terrain visible beneath decorations.
