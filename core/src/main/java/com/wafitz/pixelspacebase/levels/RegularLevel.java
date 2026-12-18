@@ -49,6 +49,7 @@ import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.levels.vents.WornVent;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Graph;
@@ -335,7 +336,30 @@ public abstract class RegularLevel extends Level {
         return false;
     }
 
+    boolean inTransporterRoom(int cell) {
+        if (!TeleporterPads.enabled(this)) return false;
+        int x = cell % width(), y = cell / width();
+        return containsCell(roomEntrance, x, y) || containsCell(roomExit, x, y);
+    }
+
+    private static boolean containsCell(Room room, int x, int y) {
+        return room != null && x >= room.left && x <= room.right && y >= room.top && y <= room.bottom;
+    }
+
     void placeSign() {
+        // Prefer a position beside the disk. Small rooms can use the compact pad.
+        if (TeleporterPads.enabled(this)) {
+            int x = entrance % width() <= (roomEntrance.left + roomEntrance.right) / 2
+                    ? roomEntrance.right - 1 : roomEntrance.left + 1;
+            int y = entrance / width() <= (roomEntrance.top + roomEntrance.bottom) / 2
+                    ? roomEntrance.bottom - 1 : roomEntrance.top + 1;
+            int corner = x + y * width();
+            if (corner != entrance && (map[corner] == Terrain.EMPTY || map[corner] == Terrain.EMPTY_DECO)
+                    && vents.get(corner) == null && findMob(corner) == null) {
+                map[corner] = Terrain.SIGN;
+                return;
+            }
+        }
         while (true) {
             int pos = pointToCell(roomEntrance.random());
             if (pos != entrance && vents.get(pos) == null && findMob(pos) == null) {
@@ -359,6 +383,7 @@ public abstract class RegularLevel extends Level {
             int pos = pointToCell(room.random());
             if (pos != entrance
                     && pos != exit
+                    && !inTransporterRoom(pos)
                     && map[pos] == Terrain.EMPTY
                     && vents.get(pos) == null
                     && mines.get(pos) == null
@@ -474,7 +499,7 @@ public abstract class RegularLevel extends Level {
     void paintWater() {
         boolean[] lake = water();
         for (int i = 0; i < length(); i++) {
-            if (map[i] == Terrain.EMPTY && lake[i]) {
+            if (map[i] == Terrain.EMPTY && lake[i] && !inTransporterRoom(i)) {
                 map[i] = Terrain.WATER;
             }
         }
@@ -496,7 +521,7 @@ public abstract class RegularLevel extends Level {
         }
 
         for (int i = width() + 1; i < length() - width() - 1; i++) {
-            if (map[i] == Terrain.EMPTY && lightedvent[i]) {
+            if (map[i] == Terrain.EMPTY && lightedvent[i] && !inTransporterRoom(i)) {
                 int count = 1;
                 for (int n : PathFinder.NEIGHBOURS8) {
                     if (lightedvent[i + n]) {
@@ -521,7 +546,7 @@ public abstract class RegularLevel extends Level {
         ArrayList<Integer> validCells = new ArrayList<>();
 
         for (int i = 0; i < length(); i++) {
-            if (map[i] == Terrain.EMPTY) {
+            if (map[i] == Terrain.EMPTY && !inTransporterRoom(i)) {
 
                 if (SpacebaseRun.depth == 1) {
                     //extra check to prevent annoying inactive vents in hallways on floor 1

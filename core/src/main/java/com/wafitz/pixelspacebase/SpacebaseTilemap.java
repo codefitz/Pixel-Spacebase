@@ -242,8 +242,6 @@ public class SpacebaseTilemap extends Tilemap {
             int bathroomVisual = ((HabitationRingLevel) SpacebaseRun.level).changingRoomFloorVisual(pos, tile);
             if (bathroomVisual >= 0) return bathroomVisual;
         }
-        int transporterVisual = HabitationRingLevel.transporterRoomVisual(SpacebaseRun.level, pos, tile);
-        if (transporterVisual >= 0) return transporterVisual;
         if (SpacebaseRun.level instanceof HolodeckBossLevel
                 && Y.Quest.isHolodeckPoweredDown()) {
             HolodeckBossLevel holodeck = (HolodeckBossLevel) SpacebaseRun.level;

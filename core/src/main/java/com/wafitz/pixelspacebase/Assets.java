@@ -126,7 +126,7 @@ public class Assets {
     public static final String BITH_ACOLYTE = "bith_acolyte.png";
 
     public static final String ITEMS = "items.png";
-    public static final String TELEPORT_PADS = "teleport_pads.png";
+    public static final String TRANSPORTER_ROOMS = "transporter_rooms.png";
     public static final String TERRAIN_FEATURES = "terrain_features.png";
 
     public static final String ESCAPE_BAY = "escape_bay.png";

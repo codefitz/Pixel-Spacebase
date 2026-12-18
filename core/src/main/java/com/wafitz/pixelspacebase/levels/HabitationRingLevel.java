@@ -61,11 +61,6 @@ public class HabitationRingLevel extends RegularLevel {
 
     public static final int TRANSPORTER_FLOOR_VISUAL = 64;
     public static final int CHANGING_ROOM_FLOOR_VISUAL = 66;
-    public static final int TRANSPORTER_WALL_VISUAL = 65;
-    private static final int HABITAT_BAY_FLOOR = 70;
-    private static final int HABITAT_BAY_WALL = 71;
-    private static final int HABITAT_BAY_LIGHT_WALL = 72;
-    private static final int HABITAT_BAY_PLATFORM = 73;
 
     /** Keep the bathroom floor independent of the deck floor and its random variants. */
     public int changingRoomFloorVisual(int pos, int terrain) {
@@ -76,59 +71,6 @@ public class HabitationRingLevel extends RegularLevel {
         int y = pos / width();
         return room != null && x > room.left && x < room.right
                 && y > room.top && y < room.bottom ? CHANGING_ROOM_FLOOR_VISUAL : -1;
-    }
-
-    /** Visual-only room treatment, derived from room bounds restored with existing saves. */
-    public static int transporterRoomVisual(Level level, int pos, int terrain) {
-        if (!(level instanceof RegularLevel)
-                || !Assets.TILES_HABITATION_RING.equals(level.tilesTex())) return -1;
-        RegularLevel regular = (RegularLevel) level;
-        int x = pos % level.width();
-        int y = pos / level.width();
-        Room room = containsRoomCell(regular.roomEntrance, x, y) ? regular.roomEntrance
-                : containsRoomCell(regular.roomExit, x, y) ? regular.roomExit : null;
-        if (room == null) return -1;
-
-        if (level instanceof HabitationRingLevel) {
-            switch (terrain) {
-                case Terrain.EMPTY:
-                case Terrain.EMPTY_DECO:
-                case Terrain.EMPTY_SP:
-                case Terrain.HIDDEN_VENT:
-                case Terrain.VENT:
-                case Terrain.EMBERS:
-                case Terrain.SPENT_MINE:
-                    int pad = room == regular.roomEntrance ? level.entrance : level.exit;
-                    HabitationRingLevel habitat = (HabitationRingLevel) level;
-                    int quadrant = habitat.platformQuadrant(pos, habitat.platformOrigin(room, pad));
-                    if (quadrant >= 0) return HABITAT_BAY_PLATFORM + quadrant;
-                    return terrain == Terrain.EMBERS || terrain == Terrain.SPENT_MINE ? -1 : HABITAT_BAY_FLOOR;
-                case Terrain.WALL:
-                case Terrain.WALL_DECO:
-                case Terrain.SECRET_DOOR:
-                    return y == room.top && x > room.left && x < room.right
-                            ? HABITAT_BAY_LIGHT_WALL : HABITAT_BAY_WALL;
-                default:
-                    return -1;
-            }
-        }
-
-        switch (terrain) {
-            case Terrain.EMPTY:
-            case Terrain.EMPTY_DECO:
-                return TRANSPORTER_FLOOR_VISUAL;
-            case Terrain.WALL:
-            case Terrain.WALL_DECO:
-                return TRANSPORTER_WALL_VISUAL;
-            default:
-                // Keep pads, doors, water, hazards and usable fixtures recognisable.
-                return -1;
-        }
-    }
-
-    private static boolean containsRoomCell(Room room, int x, int y) {
-        return room != null && x >= room.left && x <= room.right
-                && y >= room.top && y <= room.bottom;
     }
 
     {
@@ -151,23 +93,6 @@ public class HabitationRingLevel extends RegularLevel {
         // Habitat decks are no longer flooded, including the flooded-deck announcement.
         if (feeling == Feeling.WATER) feeling = Feeling.NONE;
         return super.build();
-    }
-
-    @Override
-    protected void paint() {
-        super.paint();
-        entrance = placeTransporterPad(roomEntrance, entrance);
-        exit = placeTransporterPad(roomExit, exit);
-    }
-
-    private int placeTransporterPad(Room room, int pad) {
-        int x = (room.left + room.right - 1) / 2;
-        int y = (room.top + room.bottom - 1) / 2;
-        int cell = x + y * width();
-        if (map[cell] != Terrain.EMPTY) return pad;
-        map[cell] = map[pad];
-        map[pad] = Terrain.EMPTY;
-        return cell;
     }
 
     // Grow the platform inward from the pad so it also fits around older saved pad positions.
@@ -391,7 +316,7 @@ public class HabitationRingLevel extends RegularLevel {
         }
         for (int i = 0; i < level.length(); i++) {
             if (level.map[i] == Terrain.WALL_DECO
-                    && transporterRoomVisual(level, i, level.map[i]) < 0) {
+                    && !(level instanceof RegularLevel && ((RegularLevel) level).inTransporterRoom(i))) {
                 group.add(new Smoke(i));
             }
         }

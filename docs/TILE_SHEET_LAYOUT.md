@@ -24,7 +24,7 @@ The image is generated from the canonical Maintenance / Operations sheet, `core/
 
 ## Habitat-specific floors
 
-In `tiles3.png`, frame `1` contains the copied transporter floor artwork and supplies the normal deck floor (with variants `38` and `47`). Frame `64` remains the transporter-room floor, and frame `65` remains its wall. Frame `66` contains the original frame `1` artwork and supplies the changing-room dry floor, without random variants. Water and room fixtures retain their own visuals.
+In `tiles3.png`, frame `1` contains the copied transporter floor artwork and supplies the normal deck floor (with variants `38` and `47`). Frames `64` and `65` retain the old transporter floor and wall. The Holodeck still uses the floor beneath its entrance. Frame `66` contains the original frame `1` artwork and supplies the changing-room dry floor, without random variants. Water and room fixtures retain their own visuals.
 
 The changing-room fixtures now also use editable frames in `tiles3.png`:
 
@@ -37,3 +37,18 @@ The changing-room fixtures now also use editable frames in `tiles3.png`:
 | 80–86 | Remaining shower frames | 0–384, 320 |
 
 Each 64 × 64 frame renders at 16 × 16 game units. The shower cycles through frame 67 then 80–86 at 12 fps. Frames 48–63 provide transparent edges over the scrolling `shower_water.png` texture. `ChangingRoomArtwork` retains the original fixture designs for reference. Steam particles are emitted separately.
+
+## Transporter rooms
+
+`transporter_rooms.png` uses 64 × 64 frames in 16 columns. Security starts at 0, Engineering at 16, Habitat and the workshop at 32, and Containment at 48. Add the following offsets to the sector start.
+
+| Offset | Artwork |
+| --- | --- |
+| 0–3 | Floor, wall, emitter bank, operator console |
+| 4–12 | White disk in row-major order across a 3 × 3 floor area |
+| 13 | Compact base for obstructed pads |
+| 14–15 | Pulsing arrival and departure markers |
+| 64–67 | Curved corners, top left through bottom right |
+| 68–70 | Left, right and bottom rails |
+
+Only the marked centre cell triggers travel. The room layer follows saved pad positions and falls back to the compact base when a fixture, hazard or wall interrupts the disk. Maintenance ladders and the escape hatch bypass the pad layer.

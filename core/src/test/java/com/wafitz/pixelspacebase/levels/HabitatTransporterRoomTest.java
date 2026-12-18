@@ -73,15 +73,57 @@ public class HabitatTransporterRoomTest {
         assertEquals(Terrain.ENTRANCE, level.map[level.entrance]);
         assertEquals(Terrain.EXIT, level.map[level.exit]);
         assertEquals(Terrain.OFFVENT, level.map[outside]);
-        assertPlatform(level, level.entrance);
-        assertPlatform(level, level.exit - level.width() - 1);
+        // The saved pads are too close to fixtures/walls for the full disk.
+        int[] frames = new int[level.length()];
+        TransporterRooms.paint(level, level.entrance, frames);
+        TransporterRooms.paint(level, level.exit, frames);
+        assertEquals(45, frames[level.entrance]);
+        assertEquals(45, frames[level.exit]);
         assertFalse(level.prepareTransporterRooms());
     }
 
-    private static void assertPlatform(HabitationRingLevel level, int origin) {
-        int[] cells = {origin, origin + 1, origin + level.width(), origin + level.width() + 1};
-        for (int quadrant = 0; quadrant < cells.length; quadrant++) {
-            assertEquals(73 + quadrant, HabitationRingLevel.transporterRoomVisual(level, cells[quadrant], Terrain.EMPTY));
+    @Test
+    public void sectorsShareTheDiskAndKeepObstructionsVisible() {
+        RegularLevel[] decks = {new SecurityBlockLevel(), new EngineeringLevel(),
+                new HabitationRingLevel(), new DeepContainmentDeckLevel(), new LastWorkshopLevel()};
+        int[] rows = {0, 16, 32, 48, 32};
+        for (int i = 0; i < decks.length; i++) {
+            RegularLevel level = decks[i];
+            level.map = new int[level.length()];
+            Arrays.fill(level.map, Terrain.EMPTY);
+            level.roomEntrance = new Room();
+            level.roomEntrance.set(1, 1, 7, 7);
+            level.roomExit = new Room();
+            level.roomExit.set(8, 1, 14, 7);
+            int w = level.width();
+            level.entrance = 4 + 4 * w;
+            level.exit = 11 + 4 * w;
+            level.map[level.entrance] = Terrain.ENTRANCE;
+            level.map[level.exit] = Terrain.EXIT;
+            int[] frames = new int[level.length()];
+            Arrays.fill(frames, -1);
+            level.map[w + 2] = Terrain.DOOR;
+            level.map[w + 3] = Terrain.WALL;
+            level.map[w + 6] = Terrain.OPEN_DOOR;
+            TransporterRooms.paint(level, level.entrance, frames);
+            assertEquals(-1, frames[w + 2]);
+            assertEquals(rows[i] + 3, frames[w + 3]);
+            assertEquals(-1, frames[w + 6]);
+            for (int pad : new int[]{level.entrance, level.exit}) {
+                TransporterRooms.paint(level, pad, frames);
+                for (int y = -1; y <= 1; y++) {
+                    for (int x = -1; x <= 1; x++) {
+                        assertEquals(rows[i] + 8 + 3 * y + x, frames[pad + y * w + x]);
+                    }
+                }
+                for (int terrain : new int[]{Terrain.DOOR, Terrain.WATER, Terrain.VENT, Terrain.SIGN, Terrain.BREAKER}) {
+                    level.map[pad + 1] = terrain;
+                    Arrays.fill(frames, -1);
+                    TransporterRooms.paint(level, pad, frames);
+                    assertEquals(-1, frames[pad + 1]);
+                    assertEquals(rows[i] + 13, frames[pad]);
+                }
+            }
         }
     }
 

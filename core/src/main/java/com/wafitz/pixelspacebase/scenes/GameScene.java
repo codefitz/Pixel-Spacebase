@@ -212,6 +212,8 @@ public class GameScene extends PixelScene {
         tiles = new SpacebaseTilemap();
         terrain.add(tiles);
 
+        teleporterPads = new TeleporterPads(SpacebaseRun.level, terrain);
+
         ripples = new Group();
         terrain.add(ripples);
 
@@ -229,7 +231,6 @@ public class GameScene extends PixelScene {
         levelVisuals = SpacebaseRun.level.addVisuals();
         add(levelVisuals);
 
-        teleporterPads = new TeleporterPads(SpacebaseRun.level);
         add(teleporterPads);
 
         heaps = new Group();
