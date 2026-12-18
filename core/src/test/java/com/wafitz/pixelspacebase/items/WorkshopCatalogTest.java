@@ -19,6 +19,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
 import org.junit.Test;
 
 import java.util.EnumSet;
@@ -38,6 +39,7 @@ public class WorkshopCatalogTest {
 
 
         List<WorkshopCatalog.Recipe> recipes = WorkshopCatalog.recipes();
+        assertEquals(800, recipe(recipes, Nanobots.class).price);
         Set<Class<?>> classes = new HashSet<>();
         EnumSet<WorkshopCatalog.Section> sections = EnumSet.noneOf(WorkshopCatalog.Section.class);
         for (WorkshopCatalog.Recipe recipe : recipes) {

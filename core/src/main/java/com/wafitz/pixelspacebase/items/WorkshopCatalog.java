@@ -21,6 +21,7 @@ import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
 import com.wafitz.pixelspacebase.mines.Mine;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 
@@ -56,7 +57,7 @@ public final class WorkshopCatalog {
             this.item = item;
             this.section = section(item);
             this.deck = deck;
-            this.price = Math.max(1, item.cost()) * markup;
+            this.price = item instanceof Nanobots ? 800 : Math.max(1, item.cost()) * markup;
         }
 
         public boolean alreadyGenerated() {

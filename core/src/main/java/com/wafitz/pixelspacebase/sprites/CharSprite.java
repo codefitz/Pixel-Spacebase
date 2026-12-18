@@ -262,6 +262,12 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
         return 0xFFBB0000;
     }
 
+    public void flashBlue() {
+        flash();
+        ra = ga = 0f;
+        rm = gm = 0.3f;
+    }
+
     public void flash() {
         ra = ba = ga = 1f;
         flashTime = FLASH_INTERVAL;
