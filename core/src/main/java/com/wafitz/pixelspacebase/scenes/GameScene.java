@@ -1199,7 +1199,17 @@ public class GameScene extends PixelScene {
         final com.wafitz.pixelspacebase.actors.hero.Hero hero = SpacebaseRun.hero;
         InterlevelScene.mode = mode;
         InterlevelScene.teleportTravel = departingScene != null
-                && TeleporterPads.isPad(SpacebaseRun.level, SpacebaseRun.level.map[hero.pos]);
+                && TeleporterPads.showsPad(SpacebaseRun.level, hero.pos, SpacebaseRun.level.map[hero.pos]);
+        if (departingScene != null && InterlevelScene.leavingThroughPodHatch()) {
+            hero.busy();
+            departingScene.addToFront(new FadeOutIn(0, 0.35f, 0, 0, new Callback() {
+                @Override
+                public void call() {
+                    Game.switchScene(InterlevelScene.class);
+                }
+            }));
+            return;
+        }
         if (!InterlevelScene.teleportTravel) {
             Game.switchScene(InterlevelScene.class);
             return;
@@ -1274,7 +1284,8 @@ public class GameScene extends PixelScene {
             } else if (time < fadeOutTime + holdTime + fadeInTime) {
                 alpha(1f - (time - fadeOutTime - holdTime) / fadeInTime);
             } else {
-                killAndErase();
+                if (fadeInTime > 0) killAndErase();
+                else { alpha(1f); active = false; }
                 if (callback != null) {
                     callback.call();
                 }

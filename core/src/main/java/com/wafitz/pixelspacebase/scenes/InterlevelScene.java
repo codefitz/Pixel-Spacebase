@@ -60,6 +60,12 @@ public class InterlevelScene extends PixelScene {
 
     public static Mode mode;
     // Presentation only: normal save/reload, falling and rescue travel use their existing flow.
+    static boolean leavingThroughPodHatch() {
+        if (mode != Mode.DESCEND || SpacebaseRun.hero == null || !(SpacebaseRun.level instanceof DeepContainmentCoreLevel)) return false;
+        int cell = SpacebaseRun.hero.pos;
+        return ((DeepContainmentCoreLevel) SpacebaseRun.level).isEscapePodHatch(cell, SpacebaseRun.level.map[cell]);
+    }
+
     public static boolean teleportTravel;
     public static int teleportColor = TeleporterPads.BLUE;
 
@@ -99,6 +105,7 @@ public class InterlevelScene extends PixelScene {
         message.x = (Camera.main.width - message.width()) / 2;
         message.y = (Camera.main.height - message.height()) / 2;
         align(message);
+        message.visible = !leavingThroughPodHatch();
         add(message);
 
         phase = Phase.FADE_IN;
