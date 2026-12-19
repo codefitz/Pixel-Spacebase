@@ -14,6 +14,7 @@ import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
@@ -57,7 +58,7 @@ public final class WorkshopCatalog {
             this.item = item;
             this.section = section(item);
             this.deck = deck;
-            this.price = item instanceof Nanobots ? 800 : Math.max(1, item.cost()) * markup;
+            this.price = fabricationPrice(item, markup, deck, Statistics.deepestFloor);
         }
 
         public boolean alreadyGenerated() {
@@ -68,6 +69,21 @@ public final class WorkshopCatalog {
             return (item instanceof Container || item instanceof Powercell || item instanceof EquippableModule)
                     && hero.belongings.getItem(item.getClass()) != null;
         }
+    }
+
+    public static int fabricationPrice(Item item, int markup, int unlockDeck, int deepestDeck) {
+        int base = Math.max(1, item.cost()) * markup;
+        if (item instanceof HunterScanner) base = HunterScanner.BASE_PRICE;
+        if (item instanceof Nanobots) base = 800;
+
+        // Add 10% of the original price per sector after unlocking.
+        int sectors = Math.max(0, (deepestDeck - 1) / 5 - (unlockDeck - 1) / 5);
+        return base + Math.round(base * sectors / 10f);
+    }
+
+    public static int detectorUnlockDeck() {
+        int suitDeck = Statistics.firstHunterSuitDeck;
+        return suitDeck > 0 ? Math.min(suitDeck, HUNTER_SUIT_DECK) : HUNTER_SUIT_DECK;
     }
 
     private WorkshopCatalog() {
@@ -97,9 +113,7 @@ public final class WorkshopCatalog {
         add(recipes, 6, 8, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
         add(recipes, 11, 15, Powercell.class, DroneController.class, WeaponTuner.class,
                 HunterItemScanner.class, HunterTrapScanner.class);
-        if (Statistics.biologicalDetectorFound) {
-            add(recipes, Math.max(1, Statistics.firstHunterSuitDeck), 15, BiologicalDetector.class);
-        }
+        add(recipes, detectorUnlockDeck(), 15, BiologicalDetector.class);
         add(recipes, 16, 25, Clone.class, EnhancementChip.class);
         Collections.sort(recipes, (first, second) -> {
             if (first.deck != second.deck) return first.deck - second.deck;

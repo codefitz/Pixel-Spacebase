@@ -10,6 +10,8 @@ import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.items.plasmids.FireGrenade;
 import com.wafitz.pixelspacebase.items.plasmids.GravLiftPlasmid;
@@ -20,6 +22,8 @@ import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.EnumSet;
@@ -30,6 +34,17 @@ import java.util.Set;
 import static org.junit.Assert.*;
 
 public class WorkshopCatalogTest {
+    private int previousDepth;
+
+    @Before public void startAtFirstDeck() {
+        previousDepth = Statistics.deepestFloor;
+        Statistics.deepestFloor = 1;
+    }
+
+    @After public void restoreDepth() {
+        Statistics.deepestFloor = previousDepth;
+    }
+
     @Test
     public void recipesAreCategorizedAndProgressByDeckWithoutIdentifyingStock() {
         Plasmid.initColors();
@@ -78,12 +93,26 @@ public class WorkshopCatalogTest {
         assertTrue(recipe(recipes, BrightHammer.class).price > recipe(recipes, Torch.class).price);
     }
 
+    @Test
+    public void pricesRiseOnlyWhenEnteringANewSectorAfterUnlock() {
+        for (Item scanner : new Item[]{new BiologicalDetector(), new HunterItemScanner(), new HunterTrapScanner()}) {
+            assertEquals(880, WorkshopCatalog.fabricationPrice(scanner, 15, 11, 10));
+            assertEquals(880, WorkshopCatalog.fabricationPrice(scanner, 15, 11, 15));
+            assertEquals(968, WorkshopCatalog.fabricationPrice(scanner, 15, 11, 16));
+            assertEquals(1056, WorkshopCatalog.fabricationPrice(scanner, 15, 11, 21));
+            assertEquals(440, scanner.resaleValue());
+        }
+        assertEquals(90, WorkshopCatalog.fabricationPrice(new Torch(), 3, 1, 5));
+        assertEquals(99, WorkshopCatalog.fabricationPrice(new Torch(), 3, 1, 6));
+        assertEquals(880, WorkshopCatalog.fabricationPrice(new Nanobots(), 5, 1, 6));
+    }
+
     private WorkshopCatalog.Recipe recipe(List<WorkshopCatalog.Recipe> recipes, Class<?> type) {
         return recipes.stream().filter(recipe -> recipe.item.getClass() == type).findFirst().get();
     }
 
     @Test
-    public void biologicalDetectorPickupUnlocksTheReplacementRecipe() {
+    public void biologicalDetectorUnlocksWithHunterSuitWithoutPickup() {
         Plasmid.initColors();
         Upgrade.initLabels();
         Module.initGems();
@@ -95,15 +124,19 @@ public class WorkshopCatalogTest {
         try {
             SpacebaseRun.hero = null;
             Statistics.biologicalDetectorFound = false;
-            Statistics.firstHunterSuitDeck = 7;
-            assertFalse(WorkshopCatalog.recipes().stream().anyMatch(r -> r.item instanceof BiologicalDetector));
+            for (int deck : new int[]{0, 16}) {
+                Statistics.firstHunterSuitDeck = deck;
+                assertEquals(WorkshopCatalog.HUNTER_SUIT_DECK,
+                        recipe(WorkshopCatalog.recipes(), BiologicalDetector.class).deck);
+            }
 
+            Statistics.firstHunterSuitDeck = 7;
+            WorkshopCatalog.Recipe detectorRecipe = recipe(WorkshopCatalog.recipes(), BiologicalDetector.class);
             Hero hero = new Hero();
             BiologicalDetector detector = new BiologicalDetector();
             assertTrue(detector.collect(hero.belongings.backpack));
-            WorkshopCatalog.Recipe detectorRecipe = recipe(WorkshopCatalog.recipes(), BiologicalDetector.class);
             assertEquals(7, detectorRecipe.deck);
-            assertEquals(3000, detectorRecipe.price);
+            assertEquals(880, detectorRecipe.price);
             assertTrue(detectorRecipe.alreadyOwned(hero));
             detector.detachAll(hero.belongings.backpack);
             assertFalse(detectorRecipe.alreadyOwned(hero));

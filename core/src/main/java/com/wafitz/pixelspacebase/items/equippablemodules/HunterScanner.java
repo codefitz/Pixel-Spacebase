@@ -8,7 +8,7 @@ import com.watabou.utils.Bundle;
 public abstract class HunterScanner extends EquippableModule {
 
     private static final String PURCHASE_PRICE = "purchasePrice";
-    private static final int FIRST_WORKSHOP_PRICE = 3000;
+    public static final int BASE_PRICE = 880;
 
     private int purchasePrice;
 
@@ -38,7 +38,6 @@ public abstract class HunterScanner extends EquippableModule {
 
     @Override
     public int cost() {
-        // Workshop fabrication multiplies this base price by floor progression.
         return 200;
     }
 
@@ -48,7 +47,7 @@ public abstract class HunterScanner extends EquippableModule {
 
     @Override
     public int resaleValue() {
-        return (purchasePrice > 0 ? purchasePrice : FIRST_WORKSHOP_PRICE) / 2;
+        return (purchasePrice > 0 ? purchasePrice : BASE_PRICE) / 2;
     }
 
     @Override

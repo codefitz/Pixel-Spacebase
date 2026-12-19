@@ -21,6 +21,7 @@
 package com.wafitz.pixelspacebase.windows;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
 import com.wafitz.pixelspacebase.items.EquipableItem;
@@ -28,6 +29,8 @@ import com.wafitz.pixelspacebase.items.DroneController;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.WorkshopCatalog;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.McGyvrModule;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -225,7 +228,9 @@ public class WndBotMake extends Window {
     }
 
     private int cost(Item item) {
-        int basePrice = item.cost() * 5 * (SpacebaseRun.depth / 5 + 1);
+        int unlockDeck = item instanceof HunterScanner ? WorkshopCatalog.HUNTER_SUIT_DECK : 1;
+        if (item instanceof BiologicalDetector) unlockDeck = WorkshopCatalog.detectorUnlockDeck();
+        int basePrice = WorkshopCatalog.fabricationPrice(item, 5, unlockDeck, Statistics.deepestFloor);
         return McGyvrModule.craftingPrice(SpacebaseRun.hero, basePrice);
     }
 

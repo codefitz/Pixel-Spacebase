@@ -29,7 +29,8 @@ Use the `1.0.7-dev` debug build for normal damage and instant full-health reviva
   - [ ] Playtest mixed melee and blaster merges, cancellation, equipped weapons, holster and quickslot updates, and save/reload. Check balance when feeding low-tier weapons into a stronger weapon.
 - [x] Add the Hull Listener, a blind enemy that tracks vibrations and marks a tile before a potentially lethal strike for 50% of maximum HP, rounded up. Eligible station decks can spawn one, capped at two appearances per run. Durability and evasion scale at spawn, with faster recovery on deeper decks.
   - [ ] Playtest hearing, the warning and dodge window, lethal damage, recovery, placement across depths, and save/reload during the wind-up.
-- [x] Add the Hunter suit's required Biological Detector with its green icon. Find one near the entrance on the first deck where the Hunter suit drops as loot. Picking it up unlocks workshop crafting for 3,000 parts.
+- [x] Add the Hunter suit's required Biological Detector with its green icon. Find one near the entrance on the first deck where the Hunter suit drops as loot. Workshop crafting unlocks on Deck 11 or the first Hunter suit drop, whichever comes first.
+- [x] Start all three Hunter scanners at 880 parts each. Add 10% of each recipe’s base price per sector reached after unlock, before crafting discounts.
   - [ ] Playtest the drop, recipe unlock and green life signs with the detector equipped in darkness.
 
 ## Decisions and Features to Scope
