@@ -108,7 +108,8 @@ public class Room extends Rect implements Graph.Node, Bundlable {
         CHANGING_ROOM(ChangingRoomPainter.class),
         EVA_LOCKER(EvaLockerPainter.class),
         EXTERIOR_PLATFORM(ExteriorPlatformPainter.class),
-        CHASM_ANNEX(null);
+        CHASM_ANNEX(null),
+        DETACHED(null);
 
         private Method paint;
 

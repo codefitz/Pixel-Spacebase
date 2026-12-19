@@ -45,6 +45,7 @@ import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.levels.vents.ChillingVent;
 import com.wafitz.pixelspacebase.levels.vents.ExplosiveVent;
 import com.wafitz.pixelspacebase.levels.vents.FireVent;
+import com.wafitz.pixelspacebase.levels.vents.TeleportationVent;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.levels.vents.WornVent;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -78,9 +79,22 @@ public abstract class RegularLevel extends Level {
     private int bridgeStart;
     private int bridgeStep;
 
+    // Generation only. The terrain and room types persist in the usual level bundle.
+    int mainEdge; // Last column (wide decks) or row (tall decks) of the main section.
+    int voidDoors;
+
     @Override
     protected boolean build() {
 
+        // Roll once per deck, even if the main room graph needs several attempts.
+        if (rooms == null && SpacebaseRun.depth >= 3) {
+            int span = Math.max(width(), height());
+            if (span >= 36 && Math.min(width(), height()) >= 18
+                    && feeling != Feeling.CHASM && Random.Int(3) == 0) {
+                mainEdge = span * 2 / 3 - 1;
+            }
+            if (Random.Int(3) == 0) voidDoors = Random.IntRange(1, 2);
+        }
         if (!initRooms()) {
             return false;
         }
@@ -190,6 +204,152 @@ public abstract class RegularLevel extends Level {
         return true;
     }
 
+    // Run once after decoration and hull cleanup, never when restoring an existing map.
+    void addVoidDoors() {
+        if (mainEdge == 0 && voidDoors == 0) return;
+
+        boolean[] walkable = new boolean[length()];
+        for (int i = 0; i < length(); i++) {
+            // Searchable doors and the Security Block's entrance key need no flight.
+            walkable[i] = insideMap(i) && !isPlasmaCell(i) && !isVacuum(i)
+                    && (passable[i] || map[i] == Terrain.SECRET_DOOR
+                    || this instanceof SecurityBlockLevel && map[i] == Terrain.LOCKED_DOOR);
+        }
+        PathFinder.buildDistanceMap(entrance, walkable, length());
+        ArrayList<Integer> doors = new ArrayList<>();
+        ArrayList<Integer> docks = new ArrayList<>();
+        int outward = width() >= height() ? 1 : width();
+        boolean canSplit = mainEdge > 0 && PathFinder.distance[exit] != Integer.MAX_VALUE;
+        for (int wall = 0; wall < length(); wall++) {
+            if (!insideMap(wall) || isDoorlessRoomBoundaryCell(wall)
+                    || (map[wall] != Terrain.WALL && map[wall] != Terrain.WALL_DECO)) continue;
+            for (int step : PathFinder.NEIGHBOURS4) {
+                if (!canOpenToSpace(wall, step)) continue;
+                if (canSplit && step == outward) {
+                    int opposite = oppositeDoor(wall, step);
+                    int cell = wall + step;
+                    while (cell < opposite && exteriorSpace[cell]) cell += step;
+                    if (cell == opposite && opposite - wall <= 7 * step) docks.add(wall);
+                } else {
+                    doors.add(wall);
+                }
+                break;
+            }
+        }
+
+        boolean addedWing = !docks.isEmpty() && addDetachedWing(docks, outward);
+        if (!addedWing && (voidDoors == 0 || doors.isEmpty())) return;
+        for (int count = 0; count < voidDoors && !doors.isEmpty(); count++) {
+            int door = doors.remove(Random.index(doors));
+            map[door] = Terrain.DOOR;
+            for (int step : PathFinder.NEIGHBOURS4) {
+                if (exteriorSpace[door + step]) setVacuum(door + step);
+            }
+            for (int step : PathFinder.NEIGHBOURS8) doors.remove(Integer.valueOf(door + step));
+        }
+        buildFlagMaps();
+        if (addedWing) cleanWalls();
+    }
+
+    private boolean canOpenToSpace(int wall, int step) {
+        int floor = wall - step;
+        if (PathFinder.distance[floor] == Integer.MAX_VALUE
+                || !insideMap(wall + step) || !insideMap(wall + 2 * step)
+                || !exteriorSpace[wall + step] || !exteriorSpace[wall + 2 * step]) return false;
+        Room room = room(floor);
+        return room != null && (room.type == Type.STANDARD || room.type == Type.TUNNEL
+                || room.type == Type.PASSAGE || room.type == Type.ENTRANCE || room.type == Type.EXIT);
+    }
+
+    private int oppositeDoor(int dock, int outward) {
+        // Leave at least two empty cells between the two hulls.
+        int start = mainEdge + 3;
+        return outward == 1 ? dock / width() * width() + start : start * width() + dock % width();
+    }
+
+    private boolean addDetachedWing(ArrayList<Integer> docks, int outward) {
+        int start = mainEdge + 3;
+        Rect bounds = new Rect(outward == 1 ? start : 0, outward == 1 ? 0 : start,
+                width() - 1, height() - 1);
+        int first = rooms.size();
+        split(bounds);
+        List<Room> wing = rooms.subList(first, rooms.size());
+        Room entry = null;
+        int dock = 0, door = 0;
+        while (entry == null && !docks.isEmpty()) {
+            dock = docks.remove(Random.index(docks));
+            door = oppositeDoor(dock, outward);
+            for (Room room : wing) {
+                if (room.inside(cellToPoint(door + outward))) {
+                    entry = room;
+                    break;
+                }
+            }
+        }
+        if (entry == null) {
+            wing.clear();
+            return false;
+        }
+
+        // Grow a separate tree. No edge in the normal room graph crosses the void.
+        linkNeighbours(wing);
+        ArrayList<Room> connected = new ArrayList<>();
+        connected.add(entry);
+        for (int i = 0; i < connected.size(); i++) {
+            Room room = connected.get(i);
+            for (Room next : room.neigbours) {
+                if (!connected.contains(next)) {
+                    room.connect(next);
+                    connected.add(next);
+                }
+            }
+        }
+
+        if (connected.size() != wing.size() || wing.size() < 3) {
+            wing.clear();
+            return false;
+        }
+        Painter.fill(this, bounds, Terrain.WALL);
+        ArrayList<Room> chambers = new ArrayList<>();
+        for (Room room : connected) {
+            placeDoors(room);
+            if (room != entry && room.connected.size() > 1) {
+                Type.TUNNEL.paint(this, room);
+            } else {
+                Painter.fill(this, room, 1, Terrain.EMPTY);
+                if (room != entry) chambers.add(room);
+            }
+            for (Room.Door internal : room.connected.values()) Painter.set(this, internal, Terrain.DOOR);
+            room.type = Type.DETACHED;
+        }
+        map[dock] = map[door] = Terrain.DOOR;
+        mapped[dock] = mapped[door] = true;
+        for (int cell = dock + outward; cell < door; cell += outward) setVacuum(cell);
+
+        stockDetachedWing(entry, door + outward, chambers);
+        return true;
+    }
+
+    private void stockDetachedWing(Room entry, int landing, ArrayList<Room> chambers) {
+        // A visible, one-use way home if temporary flight expires during exploration.
+        int vent;
+        do {
+            vent = pointToCell(entry.random());
+        } while (vent == landing);
+        map[vent] = Terrain.VENT;
+        TeleportationVent escape = new TeleportationVent();
+        escape.visible = true;
+        vents.put(vent, escape.set(vent));
+        Room cache = chambers.remove(Random.index(chambers));
+        drop(new Parts(25), pointToCell(cache.random())).type = Heap.Type.CHEST;
+        for (Room room : chambers) {
+            if (Random.Int(2) == 0) continue;
+            Mob mob = Bestiary.mob(SpacebaseRun.depth);
+            mob.pos = pointToCell(room.random());
+            mobs.add(mob);
+        }
+    }
+
     static boolean shouldAddChasmAnnex(int depth, int suitDeck) {
         return depth == CHASM_ANNEX_DECK && suitDeck > 0 && suitDeck < depth
                 && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR);
@@ -244,7 +404,8 @@ public abstract class RegularLevel extends Level {
         return true;
     }
 
-    boolean inChasmAnnexFootprint(int cell) {
+    boolean reservedForVoidCrossing(int cell) {
+        if (mainEdge > 0 && (width() >= height() ? cell % width() : cell / width()) > mainEdge) return true;
         if (chasmAnnex == null) return false;
         int x = cell % width();
         int y = cell / width();
@@ -403,20 +564,27 @@ public abstract class RegularLevel extends Level {
     boolean initRooms() {
 
         rooms = new ArrayList<>();
-        split(new Rect(0, 0, width() - 1, height() - 1));
+        Rect main = new Rect(0, 0, width() - 1, height() - 1);
+        if (mainEdge > 0) {
+            if (width() >= height()) main.right = mainEdge;
+            else main.bottom = mainEdge;
+        }
+        split(main);
 
         if (rooms.size() < 8) {
             return false;
         }
 
-        Room[] ra = rooms.toArray(new Room[0]);
-        for (int i = 0; i < ra.length - 1; i++) {
-            for (int j = i + 1; j < ra.length; j++) {
-                ra[i].addNeigbour(ra[j]);
+        linkNeighbours(rooms);
+        return true;
+    }
+
+    private static void linkNeighbours(List<Room> rooms) {
+        for (int i = 0; i < rooms.size(); i++) {
+            for (int j = i + 1; j < rooms.size(); j++) {
+                rooms.get(i).addNeigbour(rooms.get(j));
             }
         }
-
-        return true;
     }
 
     protected boolean assignRoomType() {

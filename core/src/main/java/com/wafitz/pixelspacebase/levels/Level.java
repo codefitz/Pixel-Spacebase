@@ -144,7 +144,7 @@ public abstract class Level implements Bundlable {
 
     public static boolean[] discoverable;
     private static boolean[] hullFootprint;
-    private static boolean[] exteriorSpace;
+    static boolean[] exteriorSpace;
 
     public Feeling feeling = Feeling.NONE;
     public boolean floorBreakerOn = true;
@@ -318,6 +318,7 @@ public abstract class Level implements Bundlable {
         buildFlagMaps();
         Plasma.seed(this);
         cleanWalls();
+        if (this instanceof RegularLevel) ((RegularLevel) this).addVoidDoors();
 
         createMobs();
         createItems();
@@ -598,7 +599,7 @@ public abstract class Level implements Bundlable {
                         if ((terrain != Terrain.WALL && terrain != Terrain.CHASM)
                                 || (station != null && station[cell] && interior)
                                 || (this instanceof RegularLevel
-                                && ((RegularLevel) this).inChasmAnnexFootprint(cell))
+                                && ((RegularLevel) this).reservedForVoidCrossing(cell))
                                 || findMob(cell) != null
                                 || heaps.get(cell) != null || mines.get(cell) != null
                                 || vents.get(cell) != null) {
@@ -1201,12 +1202,12 @@ public abstract class Level implements Bundlable {
             }
             discoverable[i] = touchesOpenCell && touchesGround && map[i] != Terrain.CHASM;
         }
-        hullFootprint = discoverable;
-        exteriorSpace = findExteriorSpace(width(), height(), discoverable);
         revealHull();
     }
 
     protected void revealHull() {
+        hullFootprint = discoverable;
+        exteriorSpace = findExteriorSpace(width(), height(), discoverable);
         if (mapped == null) return;
         for (int cell = 0; cell < length(); cell++) {
             if ((map[cell] == Terrain.WALL || map[cell] == Terrain.WALL_DECO)
