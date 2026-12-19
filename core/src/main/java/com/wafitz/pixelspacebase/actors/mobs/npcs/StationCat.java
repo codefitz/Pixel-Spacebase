@@ -465,6 +465,20 @@ public class StationCat extends NPC {
         return Quest.carried && !Quest.dead;
     }
 
+    public static boolean escapesWithHero() {
+        if (isCarried()) {
+            return PetCarrier.hasCat(SpacebaseRun.hero);
+        }
+        if (isFollowing() && SpacebaseRun.level != null) {
+            for (Mob mob : SpacebaseRun.level.mobs) {
+                if (mob instanceof StationCat && ((StationCat) mob).isActiveFollower()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private void carryInto(PetCarrier carrier) {
         carrier.putCat();
         following = false;

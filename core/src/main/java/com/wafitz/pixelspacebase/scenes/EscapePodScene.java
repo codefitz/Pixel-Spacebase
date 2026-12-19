@@ -61,7 +61,7 @@ public class EscapePodScene extends PixelScene {
 
         RenderedTextMultiline text = null;
         if (!noText) {
-            text = renderMultiline(Messages.get(this, StationCat.isCarried() ? "text_cat" : "text",
+            text = renderMultiline(Messages.get(this, StationCat.escapesWithHero() ? "text_cat" : "text",
                     RescueCradle.totalCradles()), 8);
             text.maxWidth(WIDTH);
             add(text);

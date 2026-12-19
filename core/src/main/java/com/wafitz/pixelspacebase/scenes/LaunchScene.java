@@ -226,7 +226,7 @@ public class LaunchScene extends PixelScene {
         bringToFront(station);
 
         Rescue.Launch launch = Rescue.launch();
-        if (launch == null ? StationCat.isCarried() : launch.cat) {
+        if (launch == null ? StationCat.escapesWithHero() : launch.cat) {
             cat = new SurfaceScene.Pet();
             cat.scale.set(cabin.height() * 0.26f / cat.height);
             add(cat);

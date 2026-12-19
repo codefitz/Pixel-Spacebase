@@ -69,7 +69,7 @@ public class SurfaceScene extends PixelScene {
 
         Rescue.Launch launch = Rescue.launch();
         boolean reunion = launch != null && launch.allRescued();
-        boolean carried = launch == null ? StationCat.isCarried() : launch.cat;
+        boolean carried = launch == null ? StationCat.escapesWithHero() : launch.cat;
         podX = w * (reunion ? 0.15f : 0.28f);
         podY = shore + (h - shore) * 0.40f;
         float scale = unit * 0.21f / 16;

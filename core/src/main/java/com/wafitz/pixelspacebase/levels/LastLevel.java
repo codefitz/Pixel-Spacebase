@@ -535,7 +535,7 @@ public class LastLevel extends Level {
             GameScene.show(new WndMessage(text));
             return;
         }
-        String text = Rescue.msg(StationCat.isCarried() ? "launch_cat" : "launch")
+        String text = Rescue.msg(StationCat.escapesWithHero() ? "launch_cat" : "launch")
                 + "\n" + Rescue.msg("departure", Rescue.saved(), Rescue.count(0), Rescue.count(-1));
         GameScene.show(new WndOptions(Rescue.msg("pod", number), text,
                 Rescue.msg("leave"), Rescue.msg(Rescue.active() ? "reserve" : "start"), Rescue.msg("stay")) {
@@ -551,7 +551,7 @@ public class LastLevel extends Level {
                     Rescue.showRoster();
                     return;
                 }
-                if (index != 0 || !Rescue.confirmLaunch(number, StationCat.isCarried())) return;
+                if (index != 0 || !Rescue.confirmLaunch(number, StationCat.escapesWithHero())) return;
                 Badges.validateVictory();
                 Badges.validateEnding(Rescue.launch().badge);
                 EscapePodScene.launch(LastLevel.class);

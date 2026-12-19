@@ -15,7 +15,7 @@ At any empty hatch, show the pod number, cat status and rescue count. Offer two 
 
 ## Rescue loop
 
-Rescue the five chapter survivors, Chief Engineer Leonard and the Quartermaster. The cat travels with the hero in its carrier. The hologram is a distress call and Y can leave independently.
+Rescue the five chapter survivors, Chief Engineer Leonard and the Quartermaster. The cat escapes if it is in a carrier equipped or stored in the hero’s backpack or actively following the hero on the launch deck. The hologram is a distress call and Y can leave independently.
 
 1. Reserve an empty pod to unlock Crew rescue in the journal. It lists seeded survivor decks, mission character locations, losses and pod assignments. Until the game has recorded a mission character’s deck it shows the search range.
 2. Travel back through the station. Reverse travel generates skipped decks and uses the normal approach for undefeated bosses. Missing chapter survivors can be placed on safe, reachable tiles. Confirmed deaths persist even before reservation.
@@ -59,7 +59,7 @@ Reuse the cockpit and beach backgrounds across all classes. Keep moving objects 
 - [x] Add the hatch option to reserve a pod and start the mission. Reconcile deck saves against the roster after interrupted transfers so retries cannot duplicate passengers or spend twice.
 - [x] Add Survivor dialogue and Portal Tunneler checks, journal progress and return travel. Leave ordinary dialogue, unpaired tunnelling and unrelated Y rescue travel intact.
 - [x] Replace the pickup-driven EscapePodScene flow for new runs. Audit Statistics.amuletObtained effects on respawns, music and bones. Keep the Deck 1 shortcut from becoming a second victory trigger. Retire the five sign-based RescueCradle and core-stabilisation route for new runs. Preserve the old route for saves already carrying the override or with cradle progress. Upgrade untouched saved bays without leaving a loose override. Keep legacy ranking and item aliases readable.
-- [x] Resolve the ending once at confirmed launch using rescued count and StationCat.isCarried(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
+- [x] Resolve the ending once at confirmed launch using rescued count and StationCat.escapesWithHero(). Record victory, class credit, ending badge and ranking before save deletion. Pass the result to the movie. Preserve existing happy-ending credit even when skipped. Avoid awarding anything on pairing, boarding, cancellation or rescue alone.
 - [x] Add the exterior station layer (`core/src/main/assets/escape_station.png`) and animate one capsule per occupied pod over the existing starfield. Legacy launches fly solo.
 - [x] Check staged Android 37 flights in portrait and landscape with zero, one and seven rescues across the test runs. Verify automatic transition, tap and Back.
 - [x] Show the class avatar at the controls, the receding station and the carried cat jumping onto the dashboard. Use the same cat on the surface.

@@ -6,6 +6,8 @@ import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Domination;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
+import com.wafitz.pixelspacebase.items.PetCarrier;
+import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
@@ -183,6 +185,33 @@ public class StationCatBehaviourTest {
         mob.initProperties(); mob.HP = mob.HT = 10; mob.pos = pos; mob.hostile = true;
         mob.HUNTING = mob.new Hunting(); mob.WANDERING = mob.new Wandering(); mob.state = mob.HUNTING;
         level.mobs.add(mob); return mob;
+    }
+
+    @Test
+    public void catEscapesInEquippedOrBackpackedCarrier() throws Exception {
+        StationCat.Quest.markCarried();
+        hero.belongings.backpack = allocate(Container.class);
+        hero.belongings.backpack.items = new java.util.ArrayList<>();
+        PetCarrier carrier = allocate(PetCarrier.class);
+        hero.belongings.misc2 = carrier;
+        assertFalse(StationCat.escapesWithHero());
+        field(PetCarrier.class, "hasCat").setBoolean(carrier, true);
+        assertTrue(StationCat.escapesWithHero());
+        hero.belongings.misc2 = null;
+        hero.belongings.backpack.items.add(carrier);
+        assertTrue(StationCat.escapesWithHero());
+        hero.belongings.backpack.items.clear();
+        assertFalse(StationCat.escapesWithHero());
+    }
+
+    @Test
+    public void freeCatMustBeFollowingOnLaunchDeck() throws Exception {
+        field(StationCat.Quest.class, "following").setBoolean(null, true);
+        assertFalse(StationCat.escapesWithHero());
+        TestCat follower = cat(22, true);
+        assertTrue(StationCat.escapesWithHero());
+        follower.ally = false;
+        assertFalse(StationCat.escapesWithHero());
     }
 
     private TestCat cat(int pos, boolean following) throws Exception {
