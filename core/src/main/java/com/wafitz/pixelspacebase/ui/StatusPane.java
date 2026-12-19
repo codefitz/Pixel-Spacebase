@@ -51,6 +51,8 @@ public class StatusPane extends Component {
     private static final int HP_BAR_WIDTH = 64;
     private static final int HP_BAR_HEIGHT = 9;
 
+    private static final int POD_BAR_HEIGHT = (HP_BAR_HEIGHT + 1) / 2;
+
     private static final int HP_BORDER = 0xFF8FA8A8;
     private static final int HP_TRACK = 0xFF14201F;
     private static final int HP_FILL = 0xFFE53945;
@@ -136,12 +138,13 @@ public class StatusPane extends Component {
         hpShield = new ColorBlock(1, 1, HP_SHIELD_FILL);
         add(hpShield);
 
-        podTrack = new ColorBlock(1, 1, 0xFF243337);
+        podTrack = new ColorBlock(1, 1, 0xFFAD9955);
         add(podTrack);
-        podFill = new ColorBlock(1, 1, 0xFF55DDC5);
+        podFill = new ColorBlock(1, 1, 0xFFFFDF35);
         add(podFill);
         podText = new BitmapText(PixelScene.pixelFont);
-        podText.hardlight(0xFF55DDC5);
+        podText.hardlight(0x171400);
+        podText.scale.set(0.75f);
         add(podText);
 
         hpText = new BitmapText(PixelScene.pixelFont);
@@ -190,18 +193,14 @@ public class StatusPane extends Component {
         PixelScene.align(compass);
 
         hpBorder.x = HP_BAR_X;
-        hpBorder.y = HP_BAR_Y;
         hpBorder.size(HP_BAR_WIDTH, HP_BAR_HEIGHT);
 
         hpTrack.x = hpFill.x = hpShield.x = HP_BAR_X + 1;
-        hpTrack.y = hpFill.y = hpShield.y = HP_BAR_Y + 1;
         hpTrack.size(HP_BAR_WIDTH - 2, HP_BAR_HEIGHT - 2);
 
         podTrack.x = podFill.x = HP_BAR_X;
-        podTrack.y = podFill.y = HP_BAR_Y - 2;
-        podTrack.size(HP_BAR_WIDTH, 2);
-        podText.x = HP_BAR_X + HP_BAR_WIDTH + 2;
-        podText.y = HP_BAR_Y - 3;
+        podTrack.y = podFill.y = 0;
+        podTrack.size(HP_BAR_WIDTH, POD_BAR_HEIGHT);
 
         expTrack.x = exp.x = HP_BAR_X;
         expTrack.y = exp.y = HP_BAR_Y + HP_BAR_HEIGHT + 2;
@@ -242,6 +241,10 @@ public class StatusPane extends Component {
             avatar.resetColor();
         }
 
+        HoverPod pod = HoverPod.equipped(SpacebaseRun.hero);
+        hpBorder.y = pod == null ? HP_BAR_Y : POD_BAR_HEIGHT;
+        hpTrack.y = hpFill.y = hpBorder.y + 1;
+
         float healthPercent = Math.max(0, Math.min(1, health / max));
         float shieldPercent = Math.max(0, Math.min(1, shield / max));
         hpFill.hardlight(healthPercent <= 0.25f ? HP_CRITICAL_FILL : healthPercent <= 0.5f ? HP_LOW_FILL : HP_FILL);
@@ -252,12 +255,14 @@ public class StatusPane extends Component {
         hpShield.y = hpTrack.y + HP_BAR_HEIGHT - 3;
         hpShield.visible = shield > 0;
 
-        HoverPod pod = HoverPod.equipped(SpacebaseRun.hero);
         podTrack.visible = podFill.visible = podText.visible = pod != null;
         if (pod != null) {
-            podFill.size(HP_BAR_WIDTH * (float) pod.integrity() / pod.maxIntegrity(), 2);
+            podFill.size(HP_BAR_WIDTH * (float) pod.integrity() / pod.maxIntegrity(), POD_BAR_HEIGHT);
             podText.text(pod.integrity() + "/" + pod.maxIntegrity());
             podText.measure();
+            podText.x = podTrack.x + (HP_BAR_WIDTH - podText.width()) / 2f;
+            podText.y = podTrack.y + (POD_BAR_HEIGHT - podText.baseLine()) / 2f;
+            PixelScene.align(podText);
         }
 
         hpText.text(Integer.toString((int) health));
@@ -295,7 +300,7 @@ public class StatusPane extends Component {
     private void layoutHealthText() {
         if (hpText != null) {
             hpText.x = HP_BAR_X + (HP_BAR_WIDTH - hpText.width()) / 2f;
-            hpText.y = HP_BAR_Y + (HP_BAR_HEIGHT - hpText.baseLine()) / 2f + 1f;
+            hpText.y = hpBorder.y + (HP_BAR_HEIGHT - hpText.baseLine()) / 2f + 1f;
             PixelScene.align(hpText);
         }
     }
