@@ -25,7 +25,10 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -111,6 +114,20 @@ public class QuickSlotButton extends Button implements WndContainer.Listener {
             @Override
             protected void onTouchUp() {
                 icon.resetColor();
+                updateBlasterTint();
+            }
+
+            @Override
+            public void item(Item item) {
+                super.item(item);
+                updateBlasterTint();
+            }
+
+            private void updateBlasterTint() {
+                if (item instanceof Blaster && !(item instanceof HoverPodBlaster)
+                        && SpacebaseRun.hero != null && SpacebaseRun.hero.heroClass == HeroClass.SHAPESHIFTER) {
+                    icon.tint(0x777777, ((Blaster) item).isHeld() ? 0f : 0.75f);
+                }
             }
         };
         slot.showParams(true, false, true);

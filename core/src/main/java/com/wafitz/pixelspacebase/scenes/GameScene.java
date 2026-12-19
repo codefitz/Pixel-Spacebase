@@ -777,9 +777,10 @@ public class GameScene extends PixelScene {
 
         Blaster selected = Blaster.selectedBlaster(currentHero);
         if (selected != null) {
-            switchWeapon.setItemIcon(!selected.isHeld() ? selected.image()
-                    : currentHero.belongings.weapon == null ? ItemSpriteSheet.WEAPON_HOLDER
-                    : currentHero.belongings.weapon.image());
+            int melee = currentHero.belongings.weapon == null ? ItemSpriteSheet.WEAPON_HOLDER
+                    : currentHero.belongings.weapon.image();
+            switchWeapon.setWeaponIcons(selected.isHeld() ? selected.image() : melee,
+                    selected.isHeld() ? melee : selected.image());
         }
         layoutChanged |= switchWeapon.setState(currentHero.isAlive() && selected != null, canUseItems, true);
 
@@ -852,6 +853,8 @@ public class GameScene extends PixelScene {
     private static class ItemActionTag extends Tag {
         private final Image icon;
         private int itemIcon = -1;
+        private ItemSprite alternate;
+        private int alternateIcon = -1;
 
         ItemActionTag(int color, Image icon) {
             super(color);
@@ -861,6 +864,18 @@ public class GameScene extends PixelScene {
             camera = uiCamera;
             bg.hardlight(color);
             visible = hotArea.active = false;
+        }
+
+        void setWeaponIcons(int active, int inactive) {
+            if (alternate == null) {
+                alternate = new ItemSprite(inactive, null);
+                alternate.scale.set(0.5f);
+                add(alternate);
+            } else if (alternateIcon != inactive) {
+                alternate.frame(inactive);
+            }
+            alternateIcon = inactive;
+            setItemIcon(active);
         }
 
         void setItemIcon(int image) {
@@ -873,6 +888,7 @@ public class GameScene extends PixelScene {
         boolean setState(boolean show, boolean enabled, boolean highlighted) {
             boolean changed = visible != show;
             visible = hotArea.active = show;
+            if (alternate != null) alternate.alpha(enabled ? 0.8f : 0.3f);
             icon.alpha(enabled ? (highlighted ? 1f : 0.6f) : 0.3f);
             return changed;
         }
@@ -882,6 +898,13 @@ public class GameScene extends PixelScene {
             super.layout();
             icon.x = centerX() - icon.width() / 2;
             icon.y = centerY() - icon.height() / 2;
+            if (alternate != null) {
+                icon.x -= 3;
+                icon.y -= 1;
+                alternate.x = right() - alternate.width() - 1;
+                alternate.y = bottom() - alternate.height() - 1;
+                align(alternate);
+            }
             align(icon);
         }
     }

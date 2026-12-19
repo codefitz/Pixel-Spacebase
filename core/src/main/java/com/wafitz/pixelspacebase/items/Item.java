@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Targeted;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.effects.Speck;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.missiles.HunterDisc;
@@ -214,7 +215,8 @@ public class Item implements Bundlable {
 
     protected void onThrow(int cell) {
         Char enemy = Actor.findChar(cell);
-        if (curUser.heroClass == HeroClass.SHAPESHIFTER && enemy != null && enemy != curUser) {
+        if (curUser.heroClass == HeroClass.SHAPESHIFTER && !(this instanceof Blaster)
+                && enemy != null && enemy != curUser) {
             if (Char.hit(curUser, enemy, false)) {
                 int damage = shapeshifterThrowDamage();
                 damage = Math.max(damage - enemy.drRoll(), 0);

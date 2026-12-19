@@ -100,6 +100,7 @@ public class WndContainer extends WndTabbed {
 
     private int nCols;
     private int nRows;
+    private final Blaster heldBlaster;
 
     protected int count;
     protected int col;
@@ -120,8 +121,12 @@ public class WndContainer extends WndTabbed {
         lastContainer = container;
 
         nCols = PixelSpacebase.landscape() ? COLS_L : COLS_P;
+        Blaster selected = Blaster.selectedBlaster(SpacebaseRun.hero);
+        heldBlaster = selected != null && selected.isHeld() ? selected : null;
         Item podBlaster = podBlaster(container);
         int slots = Belongings.BACKPACK_SIZE + 4 + 1 + (podBlaster == null ? 0 : 1);
+        if (container == SpacebaseRun.hero.belongings.backpack && heldBlaster != null
+                && SpacebaseRun.hero.belongings.weapon != null && !container.items.contains(heldBlaster)) slots++;
         nRows = (slots + nCols - 1) / nCols;
 
         int slotsWidth = SLOT_SIZE * nCols + SLOT_MARGIN * (nCols - 1);
@@ -194,7 +199,8 @@ public class WndContainer extends WndTabbed {
 
         // Equipped items
         Belongings stuff = SpacebaseRun.hero.belongings;
-        placeItem(stuff.weapon != null ? stuff.weapon : new Placeholder(ItemSpriteSheet.WEAPON_HOLDER));
+        Item weapon = heldBlaster != null ? heldBlaster : stuff.weapon;
+        placeItem(weapon != null ? weapon : new Placeholder(ItemSpriteSheet.WEAPON_HOLDER));
         placeItem(stuff.armor != null ? stuff.armor : new Placeholder(ItemSpriteSheet.ARMOR_HOLDER));
         placeItem(stuff.misc1 != null ? stuff.misc1 : new Placeholder(ItemSpriteSheet.MODULE_HOLDER));
         placeItem(stuff.misc2 != null ? stuff.misc2 : new Placeholder(ItemSpriteSheet.MODULE_HOLDER));
@@ -208,9 +214,12 @@ public class WndContainer extends WndTabbed {
 
         if (podBlaster != null) placeItem(podBlaster);
 
+        // Keep the equipped melee weapon accessible while the blaster is in hand.
+        if (backpack && heldBlaster != null && stuff.weapon != null) placeItem(stuff.weapon);
+
         // Items in the container
         for (Item item : container.items) {
-            placeItem(item);
+            if (item != heldBlaster) placeItem(item);
         }
 
         // Free Space
@@ -374,7 +383,7 @@ public class WndContainer extends WndTabbed {
             super.item(item);
             if (item != null) {
 
-                bg.texture(TextureCache.createSolid(item.isEquipped(SpacebaseRun.hero) ? EQUIPPED : NORMAL));
+                bg.texture(TextureCache.createSolid(item == heldBlaster || item.isEquipped(SpacebaseRun.hero) ? EQUIPPED : NORMAL));
                 if (item.malfunctioning && item.malfunctioningKnown) {
                     bg.ra = +0.3f;
                     bg.ga = -0.15f;
@@ -436,7 +445,7 @@ public class WndContainer extends WndTabbed {
         @Override
         protected void onClick() {
             if (item == null) return;
-            if (!lastContainer.contains(item) && !item.isEquipped(SpacebaseRun.hero)
+            if (item != heldBlaster && !lastContainer.contains(item) && !item.isEquipped(SpacebaseRun.hero)
                     && item != podBlaster(lastContainer)) {
 
                 hide();
