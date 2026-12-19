@@ -84,6 +84,12 @@ abstract public class Weapon extends KindOfWeapon {
             return Math.round(dmg * damageFactor);
         }
 
+        // Smallest base roll that rounds to at least the requested damage.
+        public int matchDamage(Convert source, int roll) {
+            if (source == this) return roll;
+            return (int) Math.ceil((source.damageFactor(roll) - 0.5f) / damageFactor);
+        }
+
         public float delayFactor(float dly) {
             return dly * delayFactor;
         }

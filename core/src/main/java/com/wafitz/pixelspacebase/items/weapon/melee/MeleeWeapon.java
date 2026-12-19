@@ -46,6 +46,7 @@ public class MeleeWeapon extends Weapon {
 
     public int tier;
     private boolean mirrored;
+    private int minAdjustment, maxAdjustment, strengthCap;
 
     @Override
     public boolean isMirrored() {
@@ -118,15 +119,19 @@ public class MeleeWeapon extends Weapon {
                 && (isEquipped(hero) || hero.belongings.backpack.contains(this));
     }
 
-    private void study(Hero hero) {
+    void study(Hero hero) {
         if (!canStudy(hero)) return;
 
         KindOfWeapon previous = hero.belongings.weapon;
+        boolean replacingShape = previous instanceof MeleeWeapon && previous != this
+                && ((MeleeWeapon) previous).isWeaponShape(hero);
         if (previous != null && previous != this && !previous.isMirrored()
                 && !previous.doUnequip(hero, true, false)) return;
 
         detachAll(hero.belongings.backpack);
+        if (replacingShape) inheritShape((MeleeWeapon) previous);
         mirrored = true;
+        levelKnown = true;
         bones = false;
         hero.belongings.weapon = this;
         malfunctioningKnown = true;
@@ -137,17 +142,63 @@ public class MeleeWeapon extends Weapon {
         hero.spendAndNext(TIME_TO_EQUIP);
     }
 
+    private void inheritShape(MeleeWeapon previous) {
+        if (previous.hasGoodEnhance() && (!hasGoodEnhance() || hasEnhance(previous.enhancement.getClass()))) {
+            enhancement = previous.enhancement;
+        }
+        if (!previous.malfunctioning) {
+            malfunctioning = false;
+            if (hasMalfunctionEnhance()) enhancement = null;
+        }
+
+        Convert tuning = convert == Convert.NONE ? previous.convert : convert;
+        int low = Math.max(tuning.matchDamage(convert, min()), tuning.matchDamage(previous.convert, previous.min()));
+        int high = Math.max(tuning.matchDamage(convert, max()), tuning.matchDamage(previous.convert, previous.max()));
+        convert = tuning;
+
+        // Keep the upgrade level for effects, without rescaling past the better damage roll.
+        level(Math.max(level(), previous.level()));
+        minAdjustment = low - super.min();
+        maxAdjustment = high - super.max();
+        strengthCap = previous.STRReq();
+    }
+
+    @Override
+    public int min() {
+        return super.min() + minAdjustment;
+    }
+
+    @Override
+    public int max() {
+        return super.max() + maxAdjustment;
+    }
+
+    @Override
+    public int STRReq() {
+        return strengthCap > 0 ? Math.min(strengthCap, super.STRReq()) : super.STRReq();
+    }
+
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put(MIRRORED, mirrored);
+        if (mirrored) {
+            bundle.put("shapeMin", minAdjustment);
+            bundle.put("shapeMax", maxAdjustment);
+            bundle.put("shapeStrength", strengthCap);
+        }
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         mirrored = bundle.getBoolean(MIRRORED);
-        if (mirrored) bones = false;
+        if (mirrored) {
+            bones = false;
+            minAdjustment = bundle.getInt("shapeMin");
+            maxAdjustment = bundle.getInt("shapeMax");
+            strengthCap = bundle.getInt("shapeStrength");
+        }
     }
 
     @Override
