@@ -201,7 +201,12 @@ public class ItemSprite extends MovieClip {
         if (this.emitter != null) this.emitter.killAndErase();
         emitter = null;
         applyVisitFrame(image);
-        if ((this.glowing = glowing) == null) {
+        this.glowing = glowing;
+        if (glowing != null && glowing.period == 0f) {
+            // A zero period gives the icon a steady tint.
+            tint(glowing.color, 0.55f);
+            this.glowing = null;
+        } else if (glowing == null) {
             resetColor();
         }
         return this;

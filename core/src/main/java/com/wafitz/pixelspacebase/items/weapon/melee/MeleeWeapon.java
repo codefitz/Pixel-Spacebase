@@ -28,6 +28,7 @@ import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
+import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.watabou.utils.Bundle;
@@ -41,6 +42,8 @@ public class MeleeWeapon extends Weapon {
     private static final String AC_STUDY = "STUDY";
     private static final String MIRRORED = "mirrored";
 
+    private static final ItemSprite.Glowing SHAPE_TINT = new ItemSprite.Glowing(0x36E65C, 0f);
+
     public int tier;
     private boolean mirrored;
 
@@ -52,6 +55,27 @@ public class MeleeWeapon extends Weapon {
     private boolean usesWeaponStudy(Hero hero) {
         return hero.heroClass == HeroClass.SHAPESHIFTER
                 && !(this instanceof LoaderArm) && !(this instanceof DM3000Launcher);
+    }
+
+    private boolean isWeaponShape() {
+        Hero hero = SpacebaseRun.hero;
+        return mirrored || (hero != null && usesWeaponStudy(hero) && isEquipped(hero));
+    }
+
+    @Override
+    public String name() {
+        return isWeaponShape() ? Messages.get(MeleeWeapon.class, "shape_name", super.name()) : super.name();
+    }
+
+    @Override
+    public String desc() {
+        String desc = super.desc();
+        return isWeaponShape() ? desc + "\n\n" + Messages.get(MeleeWeapon.class, "shape_desc") : desc;
+    }
+
+    @Override
+    public ItemSprite.Glowing glowing() {
+        return isWeaponShape() ? SHAPE_TINT : super.glowing();
     }
 
     @Override
@@ -110,7 +134,7 @@ public class MeleeWeapon extends Weapon {
         activate(hero);
         if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateArmor();
         updateQuickslot();
-        GLog.i(Messages.get(MeleeWeapon.class, "study_done", name()));
+        GLog.i(Messages.get(MeleeWeapon.class, "study_done", super.name()));
         hero.spendAndNext(TIME_TO_EQUIP);
     }
 

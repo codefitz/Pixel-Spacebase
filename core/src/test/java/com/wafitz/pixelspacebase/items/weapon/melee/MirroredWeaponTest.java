@@ -1,6 +1,8 @@
 package com.wafitz.pixelspacebase.items.weapon.melee;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import org.junit.Test;
@@ -28,6 +30,32 @@ public class MirroredWeaponTest {
         assertTrue(legacy.actions(hero).contains("THROW"));
         assertFalse(legacy.doEquip(hero));
         assertSame(hammer, hero.belongings.weapon);
+    }
+
+    @Test public void onlyEquippedShapeshifterWeaponsAndRestoredMirrorsShowAsShapes() {
+        Hero previous = SpacebaseRun.hero;
+        try {
+            Hero hero = SpacebaseRun.hero = new Hero();
+            Dagger dagger = new Dagger();
+            String desc = dagger.desc();
+            hero.belongings.weapon = dagger;
+            assertEquals("Dagger-shape", dagger.name());
+            assertEquals(0x36E65C, dagger.glowing().color);
+            assertTrue(dagger.desc().contains("The Shapeshifter has mimicked this weapon."));
+            hero.heroClass = HeroClass.CAPTAIN;
+            assertEquals("Dagger", dagger.name());
+            assertNull(dagger.glowing());
+            assertEquals(desc, dagger.desc());
+
+            hero.heroClass = HeroClass.SHAPESHIFTER;
+            hero.belongings.weapon = null;
+            assertEquals("Dagger", dagger.name());
+            dagger.restoreFromBundle(savedWeapon(true));
+            assertEquals("Dagger-shape", dagger.name());
+            assertEquals(0x36E65C, dagger.glowing().color);
+        } finally {
+            SpacebaseRun.hero = previous;
+        }
     }
 
     private Bundle savedWeapon(boolean mirrored) {
