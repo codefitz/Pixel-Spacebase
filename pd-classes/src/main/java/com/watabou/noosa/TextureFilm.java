@@ -80,8 +80,8 @@ public class TextureFilm {
 		
 		float uw = (float)width / texWidth;
 		float vh = (float)height / texHeight;
-		int cols = (int)(width( patch ) / width);
-		int rows = (int)(height( patch ) / height);
+		int cols = frameCount( width( patch ), width );
+		int rows = frameCount( height( patch ), height );
 		
 		for (int i=0; i < rows; i++) {
 			for (int j=0; j < cols; j++) {
@@ -92,6 +92,11 @@ public class TextureFilm {
 		}
 	}
 	
+	static int frameCount( float span, int frameSize ) {
+		// Normalized UVs can turn a 15-pixel row into 14.999999 pixels.
+		return Math.round( span ) / frameSize;
+	}
+
 	public void add( Object id, RectF rect ) {
 		frames.put( id, rect );
 	}
