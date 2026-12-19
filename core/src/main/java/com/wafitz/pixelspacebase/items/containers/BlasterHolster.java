@@ -57,7 +57,7 @@ public class BlasterHolster extends Container {
     public void onDetach() {
         super.onDetach();
         for (Item item : items) {
-            ((Blaster) item).stopCharging();
+            ((Blaster) item).onDetach();
         }
     }
 

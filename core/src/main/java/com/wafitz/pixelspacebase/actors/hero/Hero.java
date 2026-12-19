@@ -82,6 +82,7 @@ import com.wafitz.pixelspacebase.items.armor.enhancements.Forcefield;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Obfuscation;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Speed;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Viscosity;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.equippablemodules.GravityGun;
 import com.wafitz.pixelspacebase.items.equippablemodules.HoloPad;
 import com.wafitz.pixelspacebase.items.equippablemodules.StrongForcefield;
@@ -341,7 +342,7 @@ public class Hero extends Char {
             accuracy *= 0.5f;
         }
 
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
         int skill = attackSkill + (rangedWeapon != null && belongings.armor != null
                 && belongings.armor.hasHunterTracking() ? 1 : 0);
         if (wep != null) {
@@ -390,8 +391,9 @@ public class Hero extends Char {
                 dr = Math.max(dr, 0);
             }
         }
-        if (belongings.weapon != null)
-            dr += Random.NormalIntRange(0, belongings.weapon.defenseFactor(this));
+        KindOfWeapon weapon = meleeWeapon();
+        if (weapon != null)
+            dr += Random.NormalIntRange(0, weapon.defenseFactor(this));
         if (bark != null) dr += Random.NormalIntRange(0, bark.level());
 
         return dr;
@@ -399,7 +401,7 @@ public class Hero extends Char {
 
     @Override
     public int damageRoll() {
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
         int dmg;
         int bonus = ForceModule.getBonus(this, ForceModule.Force.class);
 
@@ -457,14 +459,20 @@ public class Hero extends Char {
         }
     }
 
+    public KindOfWeapon meleeWeapon() {
+        Blaster blaster = Blaster.selectedBlaster(this);
+        return blaster != null && blaster.isHeld() ? null : belongings.weapon;
+    }
+
     public boolean canSurpriseAttack() {
-        if (belongings.weapon == null || !(belongings.weapon instanceof Weapon))
+        KindOfWeapon weapon = meleeWeapon();
+        if (!(weapon instanceof Weapon))
             return true;
 
-        if (STR() < ((Weapon) belongings.weapon).STRReq())
+        if (STR() < ((Weapon) weapon).STRReq())
             return false;
 
-        return !(belongings.weapon instanceof Flail && rangedWeapon == null);
+        return !(weapon instanceof Flail && rangedWeapon == null);
 
     }
 
@@ -476,7 +484,7 @@ public class Hero extends Char {
         if (SpacebaseRun.level.adjacent(pos, enemy.pos))
             return true;
 
-        KindOfWeapon wep = SpacebaseRun.hero.belongings.weapon;
+        KindOfWeapon wep = meleeWeapon();
 
         if (wep != null && SpacebaseRun.level.distance(pos, enemy.pos) <= wep.reachFactor(this)) {
 
@@ -494,7 +502,7 @@ public class Hero extends Char {
     }
 
     public float attackDelay() {
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
         if (wep != null) {
 
             return wep.speedFactor(this);
@@ -1190,7 +1198,7 @@ public class Hero extends Char {
 
     @Override
     public int attackProc(Char enemy, int damage) {
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
 
         if (wep != null) damage = wep.proc(this, enemy, damage);
 

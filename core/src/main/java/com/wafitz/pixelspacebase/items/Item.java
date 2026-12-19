@@ -197,8 +197,7 @@ public class Item implements Bundlable {
         }
         // Refresh dynamic cache/ability actions before deciding what the slot does.
         ArrayList<String> available = actions(hero);
-        boolean specialAction = defaultAction != null && !AC_THROW.equals(defaultAction)
-                && !(this instanceof com.wafitz.pixelspacebase.items.blasters.Blaster);
+        boolean specialAction = defaultAction != null && !AC_THROW.equals(defaultAction);
         if (specialAction) {
             if (available.contains(defaultAction)) execute(hero, defaultAction);
             else if (this instanceof EquipableItem && available.contains("EQUIP")) execute(hero, "EQUIP");

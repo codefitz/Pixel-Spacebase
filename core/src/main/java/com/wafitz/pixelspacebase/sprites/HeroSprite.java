@@ -122,7 +122,7 @@ public class HeroSprite extends CharSprite {
             return;
         }
         boolean rescueArtwork = PixelDungeonSkins.active();
-        boolean mirrored = !rescueArtwork && hero.belongings.weapon != null
+        boolean mirrored = !rescueArtwork && hero.meleeWeapon() != null
                 && hero.belongings.weapon.isMirrored();
         if (mirrored) {
             texture(mirrorSheet(hero.belongings.weapon.image()));
