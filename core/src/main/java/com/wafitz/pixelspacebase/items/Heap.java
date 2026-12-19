@@ -32,6 +32,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.ConfusedShapeshifter;
 import com.wafitz.pixelspacebase.actors.mobs.Turret;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.Splash;
@@ -88,7 +89,21 @@ public class Heap implements Bundlable {
         CMD_TERMINAL,
         EMPTY_SPACESUIT,
         REMAINS,
-        CONFUSEDSHAPESHIFTER
+        CONFUSEDSHAPESHIFTER,
+        PLASMID_VENDOR(ItemSpriteSheet.PLASMID_VENDOR),
+        MODS_STATION(ItemSpriteSheet.MODS_STATION),
+        KITCHENETTE(ItemSpriteSheet.KITCHENETTE),
+        RECYCLE_BIN(ItemSpriteSheet.RECYCLE_BIN);
+
+        final int stationImage;
+
+        Type() {
+            this(0);
+        }
+
+        Type(int stationImage) {
+            this.stationImage = stationImage;
+        }
     }
 
     public Type type = Type.HEAP;
@@ -100,7 +115,12 @@ public class Heap implements Bundlable {
 
     public LinkedList<Item> items = new LinkedList<>();
 
+    public boolean isStation() {
+        return type.stationImage != 0;
+    }
+
     public int image() {
+        if (isStation()) return type.stationImage;
         switch (type) {
             case HEAP:
             case TO_MAKE:
@@ -149,6 +169,14 @@ public class Heap implements Bundlable {
             case WORKSHOP_UPGRADE:
                 GameScene.show(new WndLeonard(new ItemSprite(image(), null),
                         Messages.get(WndLeonard.class, "merge_equipment"), hero, false));
+                return;
+            case RECYCLE_BIN:
+                MakerBot.render();
+                return;
+            case PLASMID_VENDOR:
+            case MODS_STATION:
+            case KITCHENETTE:
+                WndWorkshop.open(this);
                 return;
             case MAKER_BENCH:
                 if (SpacebaseRun.level instanceof AlienPlanetLevel) ((AlienPlanetLevel) SpacebaseRun.level).openBench();
@@ -539,6 +567,7 @@ public class Heap implements Bundlable {
 
     @Override
     public String toString() {
+        if (isStation()) return Messages.get(this, type.name());
         switch (type) {
             case CHEST:
             case CONFUSEDSHAPESHIFTER:
@@ -567,6 +596,7 @@ public class Heap implements Bundlable {
     }
 
     public String info() {
+        if (isStation()) return Messages.get(this, type.name() + "_desc");
         switch (type) {
             case CHEST:
             case CONFUSEDSHAPESHIFTER:

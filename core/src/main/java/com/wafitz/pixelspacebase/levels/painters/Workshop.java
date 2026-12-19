@@ -49,6 +49,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedList;
 
 public class Workshop extends Painter {
@@ -124,6 +125,11 @@ public class Workshop extends Painter {
         int[] storageCells = storageCells(level, workshop);
         int upgradePos = upgradeBenchPosition(level, workshop);
         ArrayList<Integer> itemCells = itemCells(level, workshop, makerPos, upgradePos, storageCells);
+        for (Room.Door door : room.connected.values()) {
+            Point entry = nearestInteriorPoint(workshop, door);
+            itemCells.remove(Integer.valueOf(entry.x + entry.y * level.width()));
+        }
+        placeStations(level, workshop, itemCells);
         int pos = itemStartIndex(level, itemCells, room.entrance());
         boolean hasChip = Random.Int(12) == 0;
         level.drop(new SynthesizedFood(), itemCells.get(pos++ % itemCells.size()));
@@ -458,6 +464,44 @@ public class Workshop extends Painter {
             }
         }
         return false;
+    }
+
+    public static void restoreStations(Level level, Room room) {
+        if (!canHostFixedLayout(room)) return;
+        Rect area = fixedWorkshop(room);
+        ArrayList<Integer> cells = itemCells(level, area, makerBotPosition(level, area),
+                upgradeBenchPosition(level, area), storageCells(level, area));
+        cells.removeIf(cell -> !isWorkshopFloor(level.map[cell]) || level.heaps.get(cell) != null
+                || level.findMob(cell) != null);
+        placeStations(level, area, cells);
+    }
+
+    private static void placeStations(Level level, Rect area, ArrayList<Integer> cells) {
+        int left = area.left + 1 + (area.top + 2) * level.width();
+        int right = left + area.width() - 3;
+        int lower = (area.height() - 4) * level.width();
+        int[] preferred = {left, right, left + lower, right + lower};
+        Heap.Type[] stations = {Heap.Type.PLASMID_VENDOR, Heap.Type.MODS_STATION,
+                Heap.Type.KITCHENETTE, Heap.Type.RECYCLE_BIN};
+        EnumSet<Heap.Type> existing = EnumSet.noneOf(Heap.Type.class);
+        for (Heap heap : level.heaps.values()) existing.add(heap.type);
+
+        for (int i = 0; i < stations.length && !cells.isEmpty(); i++) {
+            if (existing.contains(stations[i])) continue;
+            int cell = preferred[i];
+            int outside = cell + (i % 2 == 0 ? -1 : 1);
+
+            // Move along the wall if a door or supplies occupy the usual spot.
+            if (level.map[outside] != Terrain.WALL || !cells.contains(cell)) cell += i < 2 ? level.width() : -level.width();
+            if (!cells.contains(cell)) cell = cells.get(0);
+            cells.remove(Integer.valueOf(cell));
+
+            // During generation and restore the active scene can belong to another deck.
+            Heap heap = new Heap();
+            heap.type = stations[i];
+            heap.pos = cell;
+            level.heaps.put(cell, heap);
+        }
     }
 
     private static int itemStartIndex(Level level, ArrayList<Integer> itemCells, Point entrance) {

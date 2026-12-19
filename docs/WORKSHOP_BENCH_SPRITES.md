@@ -1,12 +1,16 @@
 # Workshop bench sprites
 
-The Upgrade Bench and Salvage Station use their own 64 x 64 item-atlas frames in `core/src/main/assets/items.png`:
+Workshop fixtures use individual 64 x 64 item-atlas frames in `core/src/main/assets/items.png`:
 
 | Object | Atlas column | Atlas row | Constant |
 | --- | ---: | ---: | --- |
 | Upgrade bench | 8 | 1 | `UPGRADE_BENCH` |
-| Salvage Station (`MAKER_BENCH`) | 9 | 1 | `BREAKDOWN_BENCH` |
+| Workbench (`MAKER_BENCH`) | 9 | 1 | `BREAKDOWN_BENCH` |
+| Plasmid Vending Machine | 12 | 1 | `PLASMID_VENDOR` |
+| Mods Station | 13 | 1 | `MODS_STATION` |
+| Kitchenette | 14 | 1 | `KITCHENETTE` |
+| Recycle Bin | 15 | 1 | `RECYCLE_BIN` |
 
 Columns and rows are zero-based. The command terminal remains at column 2, row 1. Standalone sprites are in `art/workshop-benches/` for further edits.
 
-The Upgrade Bench is a low steel worktable with a vise and a cyan upward chevron. The Salvage Station is an upright recycler with an amber hopper and a salvage tray. Both were generated using the item-atlas container row as a style reference, sampled at their 16 × 16 logical display size, then expanded to 64 × 64 with nearest-neighbour sampling for the atlas.
+The Upgrade Bench is a low steel worktable with a vise and a cyan upward chevron. The Workbench has an amber hopper and a parts tray. The other stations show coloured injectors, a cyan circuit board, a steaming microwave and a green recycling bin. Each logical pixel covers a 4 × 4 block in the atlas.

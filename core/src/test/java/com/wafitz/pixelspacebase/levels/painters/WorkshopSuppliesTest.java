@@ -40,8 +40,18 @@ public class WorkshopSuppliesTest {
                 TestLevel level = new TestLevel();
                 Room workshop = new Room();
                 workshop.set(1, 1, 8, 8);
-                workshop.connected.put(new Room(), new Room.Door(4, 1));
+                workshop.connected.put(new Room(), new Room.Door(1, 3));
                 Workshop.paint(level, workshop);
+                HashSet<Integer> images = new HashSet<>();
+                for (Heap fixture : level.heaps.values()) {
+                    if (!fixture.isStation()) continue;
+                    assertTrue(images.add(fixture.image()));
+                    assertEquals(Terrain.EMPTY_SP, level.map[fixture.pos]);
+                    assertNotEquals("!!!NO TEXT FOUND!!!", fixture.toString());
+                    assertNotEquals("!!!NO TEXT FOUND!!!", fixture.info());
+                }
+                assertEquals(4, images.size());
+                assertNull(level.heaps.get(32));
                 assertEquals("Deck " + deck, deck == 1 || deck == 22 ? 1 : 0, level.torches);
                 assertEquals(deck % 5 == 3 ? 1 : 0,
                         Arrays.stream(level.map).filter(tile -> tile == Terrain.REPAIR_BAY).count());
@@ -73,6 +83,13 @@ public class WorkshopSuppliesTest {
             TestLevel previous = new TestLevel();
             Workshop.paint(current, room);
             Workshop.paint(previous, room);
+            // Simulate a visited deck where supplies occupy a new station's preferred spot.
+            Heap supply = new Heap();
+            previous.heaps.put(32, supply);
+            Workshop.restoreStations(previous, room);
+            Workshop.restoreStations(previous, room);
+            assertSame(supply, previous.heaps.get(32));
+            assertEquals(4, previous.heaps.values().stream().filter(Heap::isStation).count());
             assertNull(current.heaps.get(72));
             assertFalse(Workshop.installStorage(current, 0));
             assertTrue(Workshop.installStorage(current, 44));

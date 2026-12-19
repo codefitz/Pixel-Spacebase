@@ -28,6 +28,7 @@ public class LootIndicator extends Tag {
 
     private ItemSlot slot;
 
+    private final Item station = new Item();
     private Item lastItem = null;
     private int lastQuantity = 0;
 
@@ -69,7 +70,11 @@ public class LootIndicator extends Tag {
             Heap heap = SpacebaseRun.level.heaps.get(SpacebaseRun.hero.pos);
             if (heap != null) {
 
-                Item item =
+                if (heap.isStation() && station.image != heap.image()) {
+                    station.image = heap.image();
+                    lastItem = null;
+                }
+                Item item = heap.isStation() ? station :
                         heap.type == Heap.Type.CHEST || heap.type == Heap.Type.WORKSHOP_STORAGE || heap.type == Heap.Type.CONFUSEDSHAPESHIFTER ? ItemSlot.CHEST :
                                 heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.JAMMED_CHEST ? ItemSlot.LOCKED_CHEST :
                                         heap.type == Heap.Type.CRYSTAL_CHEST ? ItemSlot.CRYSTAL_CHEST :

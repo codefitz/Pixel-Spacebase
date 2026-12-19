@@ -18,6 +18,7 @@ import com.wafitz.pixelspacebase.items.plasmids.GravLiftPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.HealingPlasmid;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
@@ -62,9 +63,19 @@ public class WorkshopCatalogTest {
             assertTrue(recipe.price > 0);
             assertNotEquals(recipe.item.getClass().getSimpleName(), "Item", recipe.item.trueName());
             sections.add(recipe.section);
+            if (recipe.item instanceof GrenadeUpgrade) {
+                assertEquals(WorkshopCatalog.Section.ORDNANCE, recipe.section);
+            } else if (recipe.item instanceof Upgrade) {
+                assertEquals(WorkshopCatalog.Section.UPGRADES, recipe.section);
+            }
+            if (recipe.item instanceof Module || recipe.item instanceof BiologicalDetector)
+                assertEquals(WorkshopCatalog.Section.MODULES, recipe.section);
+            if (recipe.item instanceof Plasmid && !((Plasmid) recipe.item).isGrenade())
+                assertEquals(WorkshopCatalog.Section.PLASMIDS, recipe.section);
         }
 
-        assertEquals(EnumSet.complementOf(EnumSet.of(WorkshopCatalog.Section.BACKPACK)), sections);
+        assertEquals(EnumSet.complementOf(EnumSet.of(WorkshopCatalog.Section.WORKBENCH,
+                WorkshopCatalog.Section.BACKPACK, WorkshopCatalog.Section.MODS)), sections);
         assertFalse(classes.contains(DM3000Launcher.class));
         WorkshopCatalog.Recipe grenade = recipe(recipes, FireGrenade.class);
         assertEquals(WorkshopCatalog.Section.ORDNANCE, grenade.section);
@@ -73,7 +84,7 @@ public class WorkshopCatalogTest {
         assertEquals(90, recipe(recipes, Torch.class).price);
         assertEquals(1, recipe(recipes, TorchBattery.class).deck);
         assertEquals(1, recipe(recipes, SynthesizedFood.class).deck);
-        assertEquals(WorkshopCatalog.Section.EVERYTHING_ELSE, recipe(recipes, SynthesizedFood.class).section);
+        assertEquals(WorkshopCatalog.Section.FOOD, recipe(recipes, SynthesizedFood.class).section);
         assertEquals(1, recipe(recipes, HealingPlasmid.class).deck);
         assertEquals(1, recipe(recipes, GravLiftPlasmid.class).deck);
         WorkshopCatalog.Recipe spaceSuit = recipe(recipes, SpaceSuit.class);

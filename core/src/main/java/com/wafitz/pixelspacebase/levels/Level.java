@@ -415,7 +415,7 @@ public abstract class Level implements Bundlable {
         Collection<Bundlable> collection = bundle.getCollection(HEAPS);
         for (Bundlable h : collection) {
             Heap heap = (Heap) h;
-            if (!heap.isEmpty() || heap.type == Heap.Type.WORKSHOP_STORAGE || heap.type == Heap.Type.WORKSHOP_UPGRADE || heap.type == Heap.Type.MAKER_BENCH)
+            if (!heap.isEmpty() || heap.isStation() || heap.type == Heap.Type.WORKSHOP_STORAGE || heap.type == Heap.Type.WORKSHOP_UPGRADE || heap.type == Heap.Type.MAKER_BENCH)
                 heaps.put(heap.pos, heap);
         }
 
@@ -1342,7 +1342,7 @@ public abstract class Level implements Bundlable {
                 GameScene.add(heap);
             }
 
-        } else if (heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST) {
+        } else if (heap.isStation() || heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST) {
 
             int n;
             do {

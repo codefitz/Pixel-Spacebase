@@ -3,7 +3,9 @@ package com.wafitz.pixelspacebase.windows;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
+import com.wafitz.pixelspacebase.items.food.MysteryMeat;
+import com.wafitz.pixelspacebase.items.food.ChargrilledMeat;
+import com.wafitz.pixelspacebase.items.food.Food;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
@@ -39,7 +41,13 @@ public class WndWorkshop extends Window {
     private final List<Recipe> recipes = new ArrayList<>();
 
     public static void open(Heap bench) {
-        GameScene.show(new WndWorkshop(bench, null));
+        Section root = Section.WORKBENCH;
+        switch (bench.type) {
+            case PLASMID_VENDOR: root = Section.PLASMIDS; break;
+            case MODS_STATION: root = Section.MODS; break;
+            case KITCHENETTE: root = Section.FOOD; break;
+        }
+        GameScene.show(new WndWorkshop(bench, root));
     }
 
     private WndWorkshop(Heap bench, Section section) {
@@ -49,7 +57,7 @@ public class WndWorkshop extends Window {
         int height = Math.min(152, PixelScene.uiCamera.height - 20);
         resize(width, height);
 
-        if (section == null || section == Section.BACKPACK) {
+        if (section == Section.WORKBENCH || section == Section.BACKPACK || section == Section.MODS) {
             List<Section> categories = new ArrayList<>();
             for (Section category : Section.values()) {
                 if (category.parent == section) categories.add(category);
@@ -67,16 +75,15 @@ public class WndWorkshop extends Window {
                 add(button);
                 y += rowHeight;
             }
-            String lastAction = section == Section.BACKPACK ? "back" : "recycle";
+            String lastAction = section == Section.BACKPACK ? "back" : "close";
             RedButton action = new RedButton(label(lastAction)) {
                 @Override
                 protected void onClick() {
                     if (section == Section.BACKPACK) {
-                        switchTo(null);
+                        switchTo(section.parent);
                         return;
                     }
                     hide();
-                    MakerBot.render();
                 }
             };
             action.setRect(0, y, width, rowHeight - 2);
@@ -84,10 +91,13 @@ public class WndWorkshop extends Window {
             return;
         }
 
-        RedButton back = new RedButton(label("back")) {
+        String action = section == Section.FOOD ? "cook" : section == Section.PLASMIDS ? "close" : "back";
+        RedButton back = new RedButton(label(action)) {
             @Override
             protected void onClick() {
-                switchTo(section.parent);
+                if (section == Section.FOOD) microwave();
+                else if (section == Section.PLASMIDS) hide();
+                else switchTo(section.parent);
             }
         };
         back.setRect(0, 0, back.reqWidth() + 4, HEADER_HEIGHT - 2);
@@ -149,11 +159,38 @@ public class WndWorkshop extends Window {
         return label("parts", price);
     }
 
-    private boolean canBuild(Recipe recipe) {
+    private void microwave() {
+        Hero hero = SpacebaseRun.hero;
+        MysteryMeat meat = hero.belongings.getItem(MysteryMeat.class);
+        if (meat == null || Level.blocksItem(meat)) {
+            GameScene.show(new WndMessage(label("no_meat")));
+            return;
+        }
+        GameScene.show(new WndOptions(label("cook"), label("cook_stack", meat.quantity()),
+                label("cook"), label("cancel")) {
+            @Override
+            protected void onSelect(int index) {
+                if (index != 0 || !atBench() || hero.belongings.getItem(MysteryMeat.class) != meat) return;
+                Food cooked = ChargrilledMeat.make(meat);
+                meat.detachAll(hero.belongings.backpack);
+                if (cooked.doPickUp(hero)) {
+                    GLog.p(label("cooked", cooked.quantity()));
+                    WndWorkshop.this.hide();
+                } else {
+                    meat.collect(hero.belongings.backpack);
+                }
+            }
+        });
+    }
+
+    private boolean atBench() {
         return SpacebaseRun.hero.isAlive()
                 && SpacebaseRun.level.heaps.get(bench.pos) == bench
-                && (SpacebaseRun.hero.pos == bench.pos || SpacebaseRun.level.adjacent(SpacebaseRun.hero.pos, bench.pos))
-                && Statistics.deepestFloor >= recipe.deck && SpacebaseRun.parts >= price(recipe)
+                && (SpacebaseRun.hero.pos == bench.pos || SpacebaseRun.level.adjacent(SpacebaseRun.hero.pos, bench.pos));
+    }
+
+    private boolean canBuild(Recipe recipe) {
+        return atBench() && Statistics.deepestFloor >= recipe.deck && SpacebaseRun.parts >= price(recipe)
                 && !recipe.alreadyOwned(SpacebaseRun.hero) && !recipe.alreadyGenerated()
                 && !Level.blocksItem(recipe.item);
     }
@@ -165,7 +202,7 @@ public class WndWorkshop extends Window {
             GameScene.show(new WndTitledMessage(ItemSprite.forShop(recipe.item), name, details));
             return;
         }
-        GameScene.show(new WndOptions(name, details, label("build"), label("cancel")) {
+        GameScene.show(new WndOptions(name, details, label(section == Section.PLASMIDS || section == Section.FOOD ? "buy" : "build"), label("cancel")) {
             @Override
             protected void onSelect(int index) {
                 if (index != 0 || !canBuild(recipe)) return;

@@ -59,6 +59,11 @@ public class ItemSpriteSheet {
     public static final int QUANTUM_CHEST = CONTAINERS + 10;
     public static final int PORTABLE_QUANTUM_CHEST = CONTAINERS + 11;
 
+    public static final int PLASMID_VENDOR = CONTAINERS + 12;
+    public static final int MODS_STATION = CONTAINERS + 13;
+    public static final int KITCHENETTE = CONTAINERS + 14;
+    public static final int RECYCLE_BIN = CONTAINERS + 15;
+
     private static final int SINGLE_USE = xy(1, 3);   //32 slots
     public static final int CLONE = SINGLE_USE;
     public static final int ENHANCEMENTCHIP = SINGLE_USE + 1;

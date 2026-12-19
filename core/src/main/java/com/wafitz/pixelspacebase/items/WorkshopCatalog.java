@@ -18,6 +18,8 @@ import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.modules.Module;
+import com.wafitz.pixelspacebase.items.food.Food;
 import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
@@ -34,7 +36,9 @@ public final class WorkshopCatalog {
     public static final int HUNTER_SUIT_DECK = 11;
 
     public enum Section {
-        BACKPACK, ORDNANCE, UTILITY, PLASMIDS, BLASTERS,
+        WORKBENCH, PLASMIDS, FOOD, MODS,
+        BACKPACK(WORKBENCH), ORDNANCE(WORKBENCH), BLASTERS(WORKBENCH),
+        UPGRADES(MODS), MODULES(MODS),
         ARMOR(BACKPACK), BACKPACK_EXTENSIONS(BACKPACK), WEAPONS(BACKPACK), EVERYTHING_ELSE(BACKPACK);
 
         public final Section parent;
@@ -163,11 +167,13 @@ public final class WorkshopCatalog {
         if (item instanceof Plasmid) {
             return ((Plasmid) item).isGrenade() ? Section.ORDNANCE : Section.PLASMIDS;
         }
+        if (item instanceof Food) return Section.FOOD;
+        if (item instanceof Module || item instanceof EquippableModule) return Section.MODULES;
         if (item.goesInOrdnanceKit() || item instanceof GrenadeUpgrade || item instanceof MissileWeapon
                 || item instanceof Mine.Device || item instanceof Bomb) {
             return Section.ORDNANCE;
         }
-        if (item.goesInUtilityKit() || item instanceof Upgrade) return Section.UTILITY;
+        if (item instanceof Upgrade) return Section.UPGRADES;
         if (item instanceof Armor) return Section.ARMOR;
         if (item instanceof Container) return Section.BACKPACK_EXTENSIONS;
         if (item instanceof Weapon) return Section.WEAPONS;

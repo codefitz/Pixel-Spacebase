@@ -1119,6 +1119,8 @@ public abstract class RegularLevel extends Level {
                 roomEntrance = r;
             } else if (r.type == Type.EXIT || r.type == Type.BOSS_EXIT) {
                 roomExit = r;
+            } else if (r.type == Type.WORKSHOP) {
+                Workshop.restoreStations(this, r);
             } else if (r.type == Type.CHASM_ANNEX) {
                 chasmAnnex = r;
                 bridgeStart = bundle.getInt("chasmBridgeStart");
