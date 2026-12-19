@@ -110,6 +110,10 @@ public class Bomb extends Item {
     }
 
     public void explode(int cell) {
+        explode(cell, null);
+    }
+
+    public void explode(int cell, Char protectedChar) {
         //We're blowing up, so no need for a fuse anymore.
         this.fuse = null;
 
@@ -143,7 +147,7 @@ public class Bomb extends Item {
                     heap.explode();
 
                 Char ch = Actor.findChar(c);
-                if (ch != null) {
+                if (ch != null && ch != protectedChar) {
                     //those not at the center of the blast take damage less consistently.
                     int minDamage = c == cell ? SpacebaseRun.depth + 5 : 1;
                     int maxDamage = 10 + SpacebaseRun.depth * 2;

@@ -26,7 +26,6 @@ import com.wafitz.pixelspacebase.actors.blobs.Plasma;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
-import com.wafitz.pixelspacebase.actors.mobs.RupturedCrewSuit;
 import com.wafitz.pixelspacebase.items.Bomb;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
@@ -247,17 +246,22 @@ public class HoverPod extends Armor {
         updateQuickslot();
     }
 
-    public void absorbHit(Hero hero) {
+    public void absorbHit(Hero hero, Object source) {
         if (!isEquipped(hero) || integrity <= 0) return;
-        integrity--;
+        int loss = 1;
+        if (source instanceof Char) {
+            Char attacker = (Char) source;
+            if (attacker.properties().contains(Char.Property.BOSS)) loss = 3;
+            else if (attacker.properties().contains(Char.Property.MINIBOSS)) loss = 2;
+        }
+        integrity = Math.max(0, integrity - loss);
         updateQuickslot();
         if (integrity > 0) {
-            hero.sprite.showStatus(CharSprite.WARNING, "%d/%d", integrity, maxIntegrity());
+            if (hero.sprite != null) hero.sprite.showStatus(CharSprite.WARNING, "%d/%d", integrity, maxIntegrity());
         } else {
             GLog.w(Messages.get(this, "destroyed"));
-            // Remove the pod before the blast so its own explosion reaches the hero.
             forceUnequip(hero);
-            new Bomb().explode(hero.pos);
+            new Bomb().explode(hero.pos, hero);
         }
     }
 
@@ -288,7 +292,6 @@ public class HoverPod extends Armor {
     }
 
     public static boolean blocksImpact(Object source) {
-        if (source instanceof Bomb || source instanceof RupturedCrewSuit) return false;
         return source instanceof Char || source instanceof Item || source instanceof Vent
                 || source instanceof Plasma
                 || source instanceof Mine || source == LightningVent.LIGHTNING;

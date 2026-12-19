@@ -6,6 +6,13 @@ import com.wafitz.pixelspacebase.actors.blobs.HealingTank;
 import com.wafitz.pixelspacebase.actors.blobs.RepairBay;
 import com.wafitz.pixelspacebase.actors.blobs.WellWater;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.Hunger;
+import com.wafitz.pixelspacebase.actors.buffs.Poison;
+import com.wafitz.pixelspacebase.actors.mobs.DM300;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
+import com.wafitz.pixelspacebase.actors.mobs.ToughXeno;
+import com.wafitz.pixelspacebase.actors.mobs.RupturedCrewSuit;
+import com.wafitz.pixelspacebase.items.Bomb;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
@@ -22,6 +29,27 @@ import java.util.HashMap;
 import static org.junit.Assert.*;
 
 public class HoverPodSystemsTest {
+
+    @Test
+    public void attacksAndExplosionsCostIntegrityEvenWhenDamageExceedsHeroHealth() {
+        Hero hero = new Hero();
+        hero.HP = 10;
+        HoverPod pod = new HoverPod();
+        hero.belongings.armor = pod;
+        int remaining = pod.integrity();
+        for (Object source : new Object[]{new HullListener(), new RupturedCrewSuit(), new Bomb()}) {
+            hero.damage(50, source);
+            assertEquals(10, hero.HP);
+            assertEquals(--remaining, pod.integrity());
+        }
+        hero.damage(50, new ToughXeno());
+        assertEquals(remaining - 2, pod.integrity());
+        hero.damage(50, new DM300());
+        assertEquals(remaining - 5, pod.integrity());
+        assertEquals(10, hero.HP);
+        assertFalse(HoverPod.blocksImpact(new Hunger()));
+        assertFalse(HoverPod.blocksImpact(new Poison()));
+    }
 
     @Test
     public void kitAddsEachClassSpecialWithoutReplacingSuitSystems() {

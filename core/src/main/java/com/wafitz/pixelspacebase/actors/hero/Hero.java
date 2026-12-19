@@ -1255,8 +1255,8 @@ public class Hero extends Char {
 
         HoverPod pod = HoverPod.equipped(this);
         boolean hullStrike = src instanceof HullListener;
-        if (dmg > 0 && pod != null && !hullStrike && HoverPod.blocksImpact(src)) {
-            pod.absorbHit(this);
+        if (dmg > 0 && pod != null && HoverPod.blocksImpact(src)) {
+            pod.absorbHit(this, src);
             return;
         }
 

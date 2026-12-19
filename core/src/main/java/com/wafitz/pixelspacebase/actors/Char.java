@@ -139,7 +139,7 @@ public abstract class Char extends Actor {
                 HoverPod pod = HoverPod.equipped((Hero) enemy);
                 if (pod != null && enemy.buff(TimeFolder.timeStasis.class) == null) {
                     if (visibleFight) Sample.INSTANCE.play(Assets.SND_HIT);
-                    pod.absorbHit((Hero) enemy);
+                    pod.absorbHit((Hero) enemy, this);
                     enemy.sprite.flash();
                     return true;
                 }
