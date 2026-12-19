@@ -370,6 +370,18 @@ public class ContainmentMass extends Mob {
         }
     }
 
+    /** Y's parting gift tracks the hero even beyond normal sight. */
+    public static class SummonedAngel extends RottingFist {
+        @Override protected Char chooseEnemy() {
+            state = HUNTING;
+            return SpacebaseRun.hero;
+        }
+
+        @Override protected boolean seesEnemy(Char enemy) {
+            return enemy == SpacebaseRun.hero && enemy.isAlive();
+        }
+    }
+
     public static class BurningFist extends Mob {
 
         {

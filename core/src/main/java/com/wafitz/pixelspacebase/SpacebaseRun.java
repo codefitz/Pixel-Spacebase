@@ -534,6 +534,7 @@ public class SpacebaseRun {
 
         SpacebaseRun.level = level;
         PathFinder.setMapSize(level.width(), level.height());
+        if (Statistics.yGone()) level.mobs.removeIf(Y::isY);
         LastLevel.Rescue.reconcile(level, pos);
         Workshop.reconcileStorageChest(level);
         Actor.init();
@@ -559,8 +560,8 @@ public class SpacebaseRun {
             journey.arrived(depth);
             journey = journey.resumeSuspendedRescue(hero);
         }
-        YRescuer.placeOn(level);
-        if (level.isDoorlessRoomCell(hero.pos)) {
+        if (!Statistics.yGone()) YRescuer.placeOn(level);
+        if (!Statistics.yGone() && level.isDoorlessRoomCell(hero.pos)) {
             Buff.affect(hero, StrandedRoomRescue.class);
         } else {
             Buff.detach(hero, StrandedRoomRescue.class);
@@ -1233,7 +1234,7 @@ public class SpacebaseRun {
 
     }
 
-    /** Maze routes may use torch sight, never stored exploration or Hunter scans. */
+    /** Maze routes may use explored or mapped terrain, including old torchlight. */
     private static boolean restrictMazeRoute(Char ch, int target) {
         if (ch != hero || !(level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel)) return true;
         com.wafitz.pixelspacebase.levels.DarkMazeLevel maze =

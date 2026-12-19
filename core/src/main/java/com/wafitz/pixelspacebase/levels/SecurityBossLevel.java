@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.levels;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Bones;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
@@ -355,7 +356,7 @@ public class SecurityBossLevel extends Level {
                 buildFlagMaps();
                 cleanWalls();
                 GameScene.resetMap();
-                summonMazeYInterludes(maze);
+                if (!Statistics.yGone()) summonMazeYInterludes(maze);
 
                 GameScene.flash(0xFFFFFF);
                 Sample.INSTANCE.play(Assets.SND_BLAST);
@@ -406,7 +407,7 @@ public class SecurityBossLevel extends Level {
                 clearEntities(null);
 
                 maskedPrisoner.die(SpacebaseRun.hero);
-                summonYInterlude();
+                if (!Statistics.yGone()) summonYInterlude();
 
                 for (Item item : storedItems)
                     drop(item, randomSecurityCell());

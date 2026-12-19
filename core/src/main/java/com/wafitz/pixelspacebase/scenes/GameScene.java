@@ -29,7 +29,6 @@ import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.buffs.Hunger;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
-import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
@@ -559,16 +558,12 @@ public class GameScene extends PixelScene {
         Camera.main.target = hero;
 
         if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
-            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel) {
-                GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.AlienPlanetLevel.class, "arrival"));
+            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel
+                    || SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
+                GLog.h(Messages.get(SpacebaseRun.level, Statistics.yGone() ? "stranded" : "arrival"));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-                if (journey != null && journey.isPunishment() && InterlevelScene.mode == InterlevelScene.Mode.RETURN) {
-                    GLog.n("%s: \"%s\"", Messages.get(Y.class, "name"), Messages.get(Y.class, "zap_punishment"));
-                }
                 String arrival = SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? "arrival_dm3000" : "arrival";
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.DarkMazeLevel.class, arrival));
-            } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
-                GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.PixelDungeonLevel.class, "arrival"));
             } else if (SpacebaseRun.depth < Statistics.deepestFloor) {
                 GLog.h(Messages.get(this, "welcome_back"), SpacebaseRun.depth, SpacebaseRun.hero.givenName());
             } else {
@@ -715,7 +710,18 @@ public class GameScene extends PixelScene {
             mazeExit = maze.exitReached;
             if (mazeExit && SpacebaseRun.hero.isAlive() && !Actor.isActing() && !hero.isMoving && rescue != null
                     && rescue.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.VISITING) {
-                rescue.requestReturn();
+                if (!maze.chase) rescue.requestReturn();
+                else if (!mazeResultShown) {
+                    mazeResultShown = true;
+                    int parts = maze.resultingParts(SpacebaseRun.parts);
+                    show(new WndMessage(Messages.get(maze, maze.caught ? "caught" : "escaped", parts)) {
+                        @Override public void hide() {
+                            super.hide();
+                            SpacebaseRun.parts = parts;
+                            rescue.requestReturn();
+                        }
+                    });
+                }
                 return;
             }
         }
@@ -909,6 +915,7 @@ public class GameScene extends PixelScene {
         }
     }
 
+    private boolean mazeResultShown;
     private com.wafitz.pixelspacebase.ui.MazeNavigationFeedback mazeMovement;
     private boolean tagAttack = false;
     private boolean tagLoot = false;
@@ -1422,10 +1429,7 @@ public class GameScene extends PixelScene {
             return;
         }
 
-        boolean hiddenMazeCell = SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel
-                && cell != SpacebaseRun.level.exit && cell >= 0 && cell < SpacebaseRun.level.length()
-                && !SpacebaseRun.visible[cell];
-        if (cell < 0 || cell >= SpacebaseRun.level.length() || hiddenMazeCell
+        if (cell < 0 || cell >= SpacebaseRun.level.length()
                 || (!(SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel && cell == SpacebaseRun.level.exit)
                 && !SpacebaseRun.level.visited[cell] && !SpacebaseRun.level.mapped[cell])) {
             GameScene.show(new WndMessage(Messages.get(GameScene.class, "dont_know")));

@@ -68,6 +68,14 @@ public class SpacebaseRunVisibilityTest {
         SpacebaseRun.hero.heroClass = HeroClass.COMMANDER;
         maze.updateFieldOfView(SpacebaseRun.hero, sight);
         assertFalse(sight[maze.entrance + 1]);
+        assertTrue(maze.navigationVisible(maze.entrance + Light.DISTANCE));
+        int scanned = maze.entrance + Light.DISTANCE + 2;
+        assertFalse(maze.navigationVisible(scanned));
+        maze.mapped[scanned] = true;
+        maze.updateFieldOfView(SpacebaseRun.hero, sight);
+        assertTrue(maze.navigationVisible(scanned));
+        assertFalse(sight[scanned]);
+        assertEquals(scanned, maze.navigationTarget(maze.entrance, scanned));
     }
 
     @Test

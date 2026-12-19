@@ -21,6 +21,9 @@
 package com.wafitz.pixelspacebase.actors.mobs.npcs;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
+import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
 import com.wafitz.pixelspacebase.Journal;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.Actor;
@@ -58,6 +61,37 @@ public class Y extends NPC {
 
     private boolean seenBefore = false;
 
+    public static boolean isY(Char ch) {
+        return ch instanceof Y || ch instanceof YRescuer || ch instanceof YInterlude || ch instanceof YTrader;
+    }
+
+    public static void onZap(NPC y, Hero hero) {
+        Statistics.recordYZap();
+        if (!Statistics.yGone()) {
+            YRescueJourney.beginPunishment(hero).departWith(y);
+            return;
+        }
+        // Commit the swap with the shot, even if the game saves during the farewell.
+        GameScene.show(new WndQuest(y, Messages.get(Y.class, "last_straw")) {
+            @Override public void hide() {
+                super.hide();
+                hero.next();
+            }
+        });
+        Quest.abandon();
+        Buff.detach(hero, StrandedRoomRescue.class);
+        for (Mob mob : SpacebaseRun.level.mobs.toArray(new Mob[0])) {
+            if (isY(mob)) {
+                mob.destroy();
+                if (mob.sprite != null) mob.sprite.killAndErase();
+            }
+        }
+        ContainmentMass.SummonedAngel angel = new ContainmentMass.SummonedAngel();
+        angel.pos = y.pos;
+        angel.aggro(hero);
+        GameScene.add(angel);
+    }
+
     public static void rescueStrandedHero(boolean refused, Runnable finishCountdown) {
         Level level = SpacebaseRun.level;
         Hero hero = SpacebaseRun.hero;
@@ -89,7 +123,7 @@ public class Y extends NPC {
                 if (ticket.phase != YRescueJourney.Phase.STRANDED) {
                     ticket.requestReturn();
                 } else if (ticket.beginDeparture(SpacebaseRun.depth)) {
-                    ticket.travel();
+                    ticket.departWith(y);
                 } else {
                     ticket.requestReturn();
                 }
@@ -270,6 +304,7 @@ public class Y extends NPC {
         }
 
         public static void onEmitterAcquired(Hero hero) {
+            if (Statistics.yGone()) return;
             if (hero != null) {
                 HardLightEmitter emitters = hero.belongings.getItem(HardLightEmitter.class);
                 if (emitters != null && emitters.quantity() >= REQUIRED_EMITTERS) {
@@ -313,7 +348,7 @@ public class Y extends NPC {
         }
 
         public static void spawn(HabitationRingLevel level) {
-            if (!spawned && SpacebaseRun.depth > 16 && Random.Int(20 - SpacebaseRun.depth) == 0) {
+            if (!Statistics.yGone() && !spawned && SpacebaseRun.depth > 16 && Random.Int(20 - SpacebaseRun.depth) == 0) {
 
                 Y npc = new Y();
                 do {
@@ -353,6 +388,13 @@ public class Y extends NPC {
                     SpacebaseRun.level.drop(new HardLightEmitter().quantity(missing), pos).sprite.drop();
                 }
             }
+        }
+
+        private static void abandon() {
+            given = false;
+            reward = null;
+            // The fifth hit can be on a different deck from the original quest.
+            Journal.records.removeIf(record -> record.feature == Journal.Feature.ARP);
         }
 
         public static void complete() {

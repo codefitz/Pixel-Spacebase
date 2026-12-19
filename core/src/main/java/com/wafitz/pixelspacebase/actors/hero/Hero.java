@@ -1435,9 +1435,7 @@ public class Hero extends Char {
 
         } else {
 
-            // Maze visibility is transient: recalculate each step instead of retaining
-            // a route that may leave the torchlight after movement or light expiry.
-            boolean newPath = maze != null;
+            boolean newPath = false;
             if (path == null || path.isEmpty() || !SpacebaseRun.level.adjacent(pos, path.getFirst()))
                 newPath = true;
             else if (path.getLast() != target)

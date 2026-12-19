@@ -1,6 +1,9 @@
 package com.wafitz.pixelspacebase.levels;
 
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.AlienResident;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
@@ -26,6 +29,8 @@ public class DarkMazeLevel extends Level {
     public static final int SCAN_RADIUS = 4;
     public boolean[] hunterScanned;
     public volatile boolean exitReached;
+    public boolean chase, caught;
+    private static final int HEAD_START = 8;
     // Navigation feedback is transient; it does not disclose maze geometry.
     public String navigationMessage;
     public volatile int navigationRevision;
@@ -85,16 +90,81 @@ public class DarkMazeLevel extends Level {
         return true;
     }
 
+    @Override protected void revealHull() { }
+
+    // Called only when preparing a new arrival, never when resuming a saved chase.
+    public int startVisit() {
+        exitReached = caught = false;
+        mobs.removeIf(mob -> mob instanceof Pursuer);
+        chase = Statistics.yVisitedMaze;
+        Statistics.yVisitedMaze = true;
+        if (!chase) return entrance;
+
+        PathFinder.buildDistanceMap(exit, passable, length);
+        int farthest = entrance;
+        for (int i = 0; i < length; i++) {
+            if (PathFinder.distance[i] < Integer.MAX_VALUE
+                    && PathFinder.distance[i] > PathFinder.distance[farthest]) farthest = i;
+        }
+        Pursuer alien = new Pursuer();
+        alien.pos = farthest;
+        mobs.add(alien);
+        // The entrance is often the farthest cell. Give the hero a head start.
+        return PathFinder.find(farthest, exit, passable).get(HEAD_START - 1);
+    }
+
+    public static class Pursuer extends AlienResident {
+        @Override protected boolean act() {
+            DarkMazeLevel maze = (DarkMazeLevel) SpacebaseRun.level;
+            int target = SpacebaseRun.hero.pos;
+            if (maze.exitReached) return false;
+            if (maze.adjacent(pos, target) || pos == target) {
+                maze.catchHero();
+                return false;
+            }
+            int step = PathFinder.getStep(pos, target, passable);
+            spend(1.25f * TICK);
+            if (step < 0) return true;
+            // A following companion must not permanently block a one-tile corridor.
+            Char blocker = Actor.findChar(step);
+            if (blocker != null) {
+                if (blocker.properties().contains(Property.IMMOVABLE)) return true;
+                blocker.move(pos, true);
+                blocker.sprite.place(pos);
+            }
+            int from = pos;
+            move(step);
+            sprite.move(from, pos);
+            return true;
+        }
+
+        @Override public boolean interact() {
+            ((DarkMazeLevel) SpacebaseRun.level).catchHero();
+            return false;
+        }
+    }
+
+    private void catchHero() {
+        if (exitReached) return;
+        caught = true;
+        exitReached = true;
+    }
+
+    public int resultingParts(int parts) {
+        if (!chase || !exitReached) return parts;
+        return caught ? 0 : (int) Math.min(Integer.MAX_VALUE, 2L * parts);
+    }
+
     public boolean canStep(int from, int to) {
         return from >= 0 && from < length && to >= 0 && to < length
                 && distance(from, to) == 1;
     }
 
     public boolean navigationVisible(int cell) {
-        return cell >= 0 && cell < length && fieldOfView[cell];
+        return cell >= 0 && cell < length && (visited[cell] || mapped[cell]);
     }
 
-    /** Route to a lit destination; otherwise feel one step toward the tap. */
+    /** Route to a known destination; otherwise feel one step toward the tap. */
     public int navigationTarget(int from, int target) {
         if (from < 0 || from >= length || target < 0 || target >= length) return -1;
         if (navigationVisible(target)) return target;
@@ -148,8 +218,14 @@ public class DarkMazeLevel extends Level {
         }
         if (ch == SpacebaseRun.hero) {
             SpacebaseRun.hero.mindVisionEnemies.clear();
-            Arrays.fill(visited, false); Arrays.fill(mapped, false);
-            System.arraycopy(sight, 0, visited, 0, length);
+            for (int i = 0; i < length; i++) {
+                if (sight[i] || distance(ch.pos, i) <= 1) visited[i] = true;
+            }
+            if (chase) {
+                for (Mob mob : mobs) {
+                    if (mob instanceof Pursuer && adjacent(ch.pos, mob.pos)) sight[mob.pos] = true;
+                }
+            }
             scanFromHero();
         }
     }
@@ -161,6 +237,8 @@ public class DarkMazeLevel extends Level {
     }
     @Override public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
+        bundle.put("mazeChase", chase);
+        bundle.put("mazeCaught", caught);
         bundle.put("hunterScanned", hunterScanned); bundle.put("mazeExitReached", exitReached);
     }
     @Override public void restoreFromBundle(Bundle bundle) {
@@ -168,7 +246,8 @@ public class DarkMazeLevel extends Level {
         hunterScanned = bundle.contains("hunterScanned") ? bundle.getBooleanArray("hunterScanned") : new boolean[length];
         exitReached = bundle.getBoolean("mazeExitReached");
         floorBreakerOn = false; viewDistance = litViewDistance = 0;
-        Arrays.fill(visited, false); Arrays.fill(mapped, false);
+        chase = bundle.getBoolean("mazeChase");
+        caught = bundle.getBoolean("mazeCaught");
     }
     @Override public String tileName(int tile) {
         return Messages.get(this, tile == Terrain.EXIT ? "exit_name" : tile == Terrain.WALL ? "wall_name" : "floor_name");

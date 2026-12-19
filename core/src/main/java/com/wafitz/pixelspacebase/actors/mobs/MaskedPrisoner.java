@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.actors.mobs;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.blobs.ToxicGas;
@@ -116,7 +117,9 @@ public class MaskedPrisoner extends Mob {
         //phase 1 of the fight is over
         if (beforeHitHP > HT / 2 && HP <= HT / 2) {
             HP = (HT / 2) - 1;
-            GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, "masked_prisoner_interesting"));
+            if (!Statistics.yGone()) {
+                GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, "masked_prisoner_interesting"));
+            }
             ((SecurityBossLevel) SpacebaseRun.level).progress();
             BossHealthBar.bleed(true);
 

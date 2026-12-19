@@ -1,6 +1,11 @@
 package com.wafitz.pixelspacebase.actors.buffs;
 
+import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.windows.WndQuest;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
@@ -74,7 +79,6 @@ public class YRescueJourney extends Buff {
     }
 
     public static YRescueJourney beginPunishment(Hero hero) {
-        if (Statistics.yPunishedZap) return null;
         YRescueJourney previous = hero.buff(YRescueJourney.class);
         if (previous != null) previous.detach();
 
@@ -85,7 +89,6 @@ public class YRescueJourney extends Buff {
         punishment.destinationIdentity = PUNISHMENT_MAZE;
         punishment.phase = Phase.DEPARTING;
         punishment.suspendedRescue = previous;
-        Statistics.yPunishedZap = true;
         return punishment;
     }
 
@@ -136,6 +139,21 @@ public class YRescueJourney extends Buff {
         InterlevelScene.rescueScatter = phase == Phase.DEPARTING;
     }
 
+    public void departWith(NPC y) {
+        if (destination != Destination.DARK_MAZE) {
+            travel();
+            return;
+        }
+        String message = Messages.get(Y.class, isPunishment() ? "zap_punishment" : "maze_departure");
+        if (Statistics.yVisitedMaze) message += "\n\n" + Messages.get(Y.class, "maze_chase");
+        GameScene.show(new WndQuest(y, message) {
+            @Override public void hide() {
+                super.hide();
+                travel();
+            }
+        });
+    }
+
     public void travel() {
         configureTravel();
         InterlevelScene.mode = InterlevelScene.Mode.RETURN;
@@ -150,6 +168,8 @@ public class YRescueJourney extends Buff {
     public void arrived(int depth) {
         String origin = isPunishment() ? punishmentOriginIdentity() : "";
         boolean atOrigin = origin.isEmpty() ? !SpacebaseRun.isRescueSideLevel() : SpacebaseRun.matchesRescueLevel(origin);
+        // Older saves may already be inside a maze without a visit flag.
+        if (destination == Destination.DARK_MAZE && atDestination(depth)) Statistics.yVisitedMaze = true;
         if (atOrigin && depth == sourceDepth && (phase == Phase.RETURNING || phase == Phase.VISITING)) {
             phase = Phase.COMPLETE;
         } else if (atDestination(depth) && phase == Phase.DEPARTING) {
@@ -239,6 +259,10 @@ public class YRescueJourney extends Buff {
             resolutionReady = true;
         }
         extractionShown = true;
+        if (Statistics.yGone()) {
+            requestReturn();
+            return;
+        }
         final com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer y = new com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer();
         y.pos = SpacebaseRun.hero.pos;
         for (int cell : new int[]{y.pos - 1, y.pos + 1, y.pos - SpacebaseRun.level.width(), y.pos + SpacebaseRun.level.width()}) {

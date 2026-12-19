@@ -2,6 +2,8 @@ package com.wafitz.pixelspacebase.ui;
 
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
@@ -14,6 +16,8 @@ public class MazeNavigationMarkers extends Group {
     private final DarkMazeLevel maze;
     private final HeroSprite source;
     private final Image hero;
+    private CharSprite pursuer;
+    private Image alien;
     private final ColorBlock[] nearbyFloors = new ColorBlock[9];
     private final ColorBlock[] nearbyWalls = new ColorBlock[9];
 
@@ -35,6 +39,13 @@ public class MazeNavigationMarkers extends Group {
         block(x + 13, y + 2, 1, 12);
         block(x + 5, y + 7, 6, 2);
         block(x + 9, y + 5, 2, 6);
+        for (Mob mob : maze.mobs) {
+            if (mob instanceof DarkMazeLevel.Pursuer) {
+                pursuer = mob.sprite;
+                alien = new Image(pursuer);
+                add(alien);
+            }
+        }
         hero = new Image(sprite); add(hero);
     }
 
@@ -45,6 +56,12 @@ public class MazeNavigationMarkers extends Group {
 
     @Override public void update() {
         super.update();
+        if (alien != null) {
+            alien.flipHorizontal = pursuer.flipHorizontal;
+            alien.copy(pursuer);
+            alien.x = pursuer.x;
+            alien.y = pursuer.y;
+        }
         hero.flipHorizontal = source.flipHorizontal; hero.flipVertical = source.flipVertical;
         hero.copy(source);
         hero.x = source.x; hero.y = source.y;

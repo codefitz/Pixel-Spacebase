@@ -20,14 +20,13 @@
  */
 package com.wafitz.pixelspacebase.items.blasters;
 
+import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.HullListener;
-import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
-import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
@@ -481,15 +480,13 @@ public abstract class Blaster extends Item {
             int distance = curBlaster.malfunctioning ? bolt.dist : curBlaster.zapDistance(bolt);
             Char hit = Actor.findChar(bolt.path.get(distance));
             int aimedDistance = bolt.path.indexOf(target);
-            if (aimedDistance > 0 && aimedDistance <= distance && (aimed instanceof Y || aimed instanceof YRescuer)) {
+            if (aimedDistance > 0 && aimedDistance <= distance && Y.isY(aimed)) {
                 hit = aimed;
             }
-            YRescueJourney punishment = hit instanceof Y || hit instanceof YRescuer
-                    ? YRescueJourney.beginPunishment(user) : null;
-            if (punishment != null) {
+            if (Y.isY(hit)) {
                 Camoflage.dispel();
                 curBlaster.blasterUsed(false);
-                punishment.travel();
+                Y.onZap((NPC) hit, user);
                 return;
             }
 

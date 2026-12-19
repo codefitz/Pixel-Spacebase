@@ -44,8 +44,17 @@ public class Statistics {
     public static int rescueCradleDepths = 0;
     public static int yRescueDepartures = 0;
     public static int sealedRoomFalls = 0;
-    public static boolean yPunishedZap;
+    public static boolean yVisitedMaze;
     public static boolean breachShortcutMelted;
+    private static int yZaps;
+
+    public static boolean yGone() {
+        return yZaps >= 5;
+    }
+
+    public static void recordYZap() {
+        yZaps++;
+    }
 
     public static void reset() {
 
@@ -68,7 +77,8 @@ public class Statistics {
         rescueCradleDepths = 0;
         yRescueDepartures = 0;
         sealedRoomFalls = 0;
-        yPunishedZap = false;
+        yVisitedMaze = false;
+        yZaps = 0;
         breachShortcutMelted = false;
 
     }
@@ -102,7 +112,8 @@ public class Statistics {
         bundle.put(RESCUE_CRADLES, rescueCradleDepths);
         bundle.put("yRescueDepartures", yRescueDepartures);
         bundle.put(SEALED_ROOM_FALLS, sealedRoomFalls);
-        bundle.put("yPunishedZap", yPunishedZap);
+        bundle.put("yVisitedMaze", yVisitedMaze);
+        bundle.put("yZaps", yZaps);
         bundle.put("breachShortcutMelted", breachShortcutMelted);
     }
 
@@ -122,7 +133,9 @@ public class Statistics {
         rescueCradleDepths = bundle.getInt(RESCUE_CRADLES);
         yRescueDepartures = Math.max(0, bundle.getInt("yRescueDepartures"));
         sealedRoomFalls = Math.max(0, bundle.getInt(SEALED_ROOM_FALLS));
-        yPunishedZap = bundle.getBoolean("yPunishedZap");
+        yVisitedMaze = bundle.getBoolean("yVisitedMaze") || bundle.getBoolean("yPunishedZap");
+        yZaps = bundle.getInt("yZaps");
+        if (bundle.getBoolean("yPunishedZap")) yZaps = Math.max(1, yZaps);
         breachShortcutMelted = bundle.getBoolean("breachShortcutMelted");
     }
 

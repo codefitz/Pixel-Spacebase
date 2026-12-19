@@ -21,6 +21,7 @@
 package com.wafitz.pixelspacebase.levels.painters;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.blobs.RepairBay;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
@@ -477,6 +478,7 @@ public class Workshop extends Painter {
 
     private static void placeMakerBot(Level level, int pos) {
         if (level instanceof LastWorkshopLevel) {
+            if (Statistics.yGone()) return;
             Mob makerbot = new YTrader();
             makerbot.pos = pos;
             level.mobs.add(makerbot);

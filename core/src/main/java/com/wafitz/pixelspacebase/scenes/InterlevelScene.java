@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.scenes;
 
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
@@ -264,7 +265,9 @@ public class InterlevelScene extends PixelScene {
 
         Actor.fixTime();
         int targetDepth = SpacebaseRun.fallTargetDepth();
-        Buff.affect(SpacebaseRun.hero, YRescueJourney.class).recordFall(SpacebaseRun.depth, SpacebaseRun.hero.pos);
+        if (!Statistics.yGone()) {
+            Buff.affect(SpacebaseRun.hero, YRescueJourney.class).recordFall(SpacebaseRun.depth, SpacebaseRun.hero.pos);
+        }
         Workshop.carryStockFrom(SpacebaseRun.level);
         StationCat.carryFollowerFrom(SpacebaseRun.level);
         SpacebaseRun.saveAll();
@@ -369,7 +372,8 @@ public class InterlevelScene extends PixelScene {
             level = !arrivalIdentity.isEmpty() ? SpacebaseRun.loadOrCreateRescueLevel(arrivalIdentity)
                     : SpacebaseRun.loadOrCreateLevel(returnDepth);
             if (toBoss) ticket.captureBossBaseline(level);
-            landing = toBoss ? level.rescueBossLandingCell() : toPlanet || toMaze || toDungeon ? level.entrance : rescueScatter ? YRescuer.randomReachableCell(level, -1)
+            landing = toMaze ? ((DarkMazeLevel) level).startVisit()
+                    : toBoss ? level.rescueBossLandingCell() : toPlanet || toDungeon ? level.entrance : rescueScatter ? YRescuer.randomReachableCell(level, -1)
                     : returnAtEntrance ? YRescuer.safeReturnCell(level, ticket == null ? -1 : ticket.sourcePos) : returnPos;
             if (landing < 0 && journeyTravel) throw new IOException("No usable Y rescue landing cell");
             if (journeyTravel) {
