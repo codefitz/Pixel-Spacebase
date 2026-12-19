@@ -55,6 +55,11 @@ public class Lazer extends Item {
     }
 
     @Override
+    public int resaleValue() {
+        return 5;
+    }
+
+    @Override
     public boolean isUpgradable() {
         return false;
     }

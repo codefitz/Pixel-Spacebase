@@ -35,6 +35,11 @@ public class HardLightEmitter extends Item {
     }
 
     @Override
+    public int resaleValue() {
+        return 5 * quantity;
+    }
+
+    @Override
     public boolean isUpgradable() {
         return false;
     }
