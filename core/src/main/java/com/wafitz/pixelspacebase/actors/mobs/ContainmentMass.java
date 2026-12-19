@@ -63,7 +63,7 @@ import java.util.HashSet;
 
 public class ContainmentMass extends Mob {
 
-    private static final int MOTE_INTERVAL = 5;
+    private static final int MOTE_INTERVAL = 2;
     private static final int MOTE_LIMIT = 2;
     private static final String MOTE_TURNS = "moteTurns";
     private int moteTurns = -1;

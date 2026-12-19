@@ -20,7 +20,7 @@ Use the `1.0.7-dev` debug build for normal damage and instant full-health reviva
   - [ ] Check both sprites at normal game scale, including the Predator's attack and the Hunter suit's flight animation.
 - [x] Replace Yog Duza with the Breach Child, a child suspended inside a breach in the light. The Verdigris and Cinder Angels shield it while alive. An adjacent hit can trigger a repulsion pulse in place of spawning grubs; previously saved grubs can still load.
   - [x] Place one or two reactor grubs beside an inactive vent on newly generated Command decks 22–24. A wounded grub flees to the nearest reachable inactive vent.
-  - [x] Add fragile Breach Motes to the final fight. The Child starts shedding them after it comes into view, one every five turns with at most two alive. Motes disappear after a hit or when the Child dies.
+  - [x] Add fragile Breach Motes to the final fight. The Child starts shedding them after it comes into view, one every two turns with at most two alive. Motes disappear after a hit or when the Child dies.
   - [ ] Verify the angels' size, attack animations and shielding, the Breach Child's repulsion and mote cadence, and grub escapes in game. Check a restored encounter and confirm victory opens the escape route.
 - [x] Add an optional Deck 1 escape-pod airlock shortcut into the Breach Child arena, with a warning and a choice to turn back.
   - [x] Add a return door inside the arena. Retreating to Deck 1 while either angel survives melts the airlock shut for that run.
