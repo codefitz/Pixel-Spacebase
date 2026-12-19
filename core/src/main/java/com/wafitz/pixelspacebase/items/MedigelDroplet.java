@@ -63,7 +63,12 @@ public class MedigelDroplet extends Item {
                 hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
                 hero.sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "value", effect));
             } else {
-                GLog.i(Messages.get(this, "already_full"));
+                if (hero.HP < hero.HT) {
+                    GLog.w(Messages.get(this, "no_healing", hero.HP, hero.HT, quantity,
+                            vial == null ? "-" : vial.status()));
+                } else {
+                    GLog.i(Messages.get(this, vial == null ? "container_needed" : "container_full"));
+                }
                 return false;
             }
 
