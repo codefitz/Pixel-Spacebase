@@ -57,25 +57,24 @@ public class MeleeWeapon extends Weapon {
                 && !(this instanceof LoaderArm) && !(this instanceof DM3000Launcher);
     }
 
-    private boolean isWeaponShape() {
-        Hero hero = SpacebaseRun.hero;
+    public boolean isWeaponShape(Hero hero) {
         return mirrored || (hero != null && usesWeaponStudy(hero) && isEquipped(hero));
     }
 
     @Override
     public String name() {
-        return isWeaponShape() ? Messages.get(MeleeWeapon.class, "shape_name", super.name()) : super.name();
+        return isWeaponShape(SpacebaseRun.hero) ? Messages.get(MeleeWeapon.class, "shape_name", super.name()) : super.name();
     }
 
     @Override
     public String desc() {
         String desc = super.desc();
-        return isWeaponShape() ? desc + "\n\n" + Messages.get(MeleeWeapon.class, "shape_desc") : desc;
+        return isWeaponShape(SpacebaseRun.hero) ? desc + "\n\n" + Messages.get(MeleeWeapon.class, "shape_desc") : desc;
     }
 
     @Override
     public ItemSprite.Glowing glowing() {
-        return isWeaponShape() ? SHAPE_TINT : super.glowing();
+        return isWeaponShape(SpacebaseRun.hero) ? SHAPE_TINT : super.glowing();
     }
 
     @Override

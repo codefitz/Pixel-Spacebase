@@ -288,7 +288,7 @@ public class Armor extends EquipableItem {
 
     private void detachFromHero(Hero hero) {
         hero.belongings.armor = null;
-        ((HeroSprite) hero.sprite).updateArmor();
+        if (hero.sprite != null) ((HeroSprite) hero.sprite).updateArmor();
 
         WeakForcefield.CommanderShield forcefieldBuff = hero.buff(WeakForcefield.CommanderShield.class);
         if (forcefieldBuff != null) forcefieldBuff.setArmor(null);
