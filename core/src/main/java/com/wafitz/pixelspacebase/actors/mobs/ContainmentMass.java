@@ -38,6 +38,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Terror;
 import com.wafitz.pixelspacebase.actors.buffs.Vertigo;
 import com.wafitz.pixelspacebase.effects.particles.ElmoParticle;
 import com.wafitz.pixelspacebase.effects.particles.ShadowParticle;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.blasters.WaveBlaster;
 import com.wafitz.pixelspacebase.items.keys.MasterKeycard;
 import com.wafitz.pixelspacebase.items.upgrades.PsionicBlastUpgrade;
@@ -152,7 +153,7 @@ public class ContainmentMass extends Mob {
         for (Mob fist : fists)
             fist.beckon(pos);
 
-        dmg >>= fists.size();
+        if (!(src instanceof PhaseRifle)) dmg >>= fists.size();
 
         super.damage(dmg, src);
 

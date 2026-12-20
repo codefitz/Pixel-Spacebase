@@ -61,6 +61,10 @@ public class WorkshopCatalogTest {
 
         List<WorkshopCatalog.Recipe> recipes = WorkshopCatalog.recipes();
         assertEquals(800, recipe(recipes, Nanobots.class).price);
+        WorkshopCatalog.Recipe rifle = recipe(recipes, PhaseRifle.class);
+        assertEquals(6, rifle.deck);
+        assertEquals(640, rifle.price);
+        assertEquals(896, WorkshopCatalog.fabricationPrice(rifle.item, 8, rifle.deck, 26));
         Set<Class<?>> classes = new HashSet<>();
         EnumSet<WorkshopCatalog.Section> sections = EnumSet.noneOf(WorkshopCatalog.Section.class);
         for (WorkshopCatalog.Recipe recipe : recipes) {

@@ -114,7 +114,7 @@ public final class WorkshopCatalog {
         add(recipes, 1, 3, Torch.class);
         add(recipes, 1, 5, SynthesizedFood.class, TorchBattery.class,
                 PortableRender.class, OrdnanceKit.class);
-        add(recipes, 6, 8, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
+        add(recipes, 6, 8, PhaseRifle.class, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
         add(recipes, 11, 15, Powercell.class, DroneController.class, WeaponTuner.class,
                 HunterItemScanner.class, HunterTrapScanner.class);
         add(recipes, detectorUnlockDeck(), 15, BiologicalDetector.class);
@@ -176,7 +176,7 @@ public final class WorkshopCatalog {
         if (item instanceof Upgrade) return Section.UPGRADES;
         if (item instanceof Armor) return Section.ARMOR;
         if (item instanceof Container) return Section.BACKPACK_EXTENSIONS;
-        if (item instanceof Weapon) return Section.WEAPONS;
+        if (item instanceof Weapon || item instanceof PhaseRifle) return Section.WEAPONS;
         return Section.EVERYTHING_ELSE;
     }
 }

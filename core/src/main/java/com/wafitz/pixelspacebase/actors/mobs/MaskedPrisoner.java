@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.actors.hero.HeroSubClass;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.TrainingManual;
 import com.wafitz.pixelspacebase.items.equippablemodules.PortableMaker;
 import com.wafitz.pixelspacebase.items.upgrades.MappingUpgrade;
@@ -115,7 +116,7 @@ public class MaskedPrisoner extends Mob {
 
         //phase 1 of the fight is over
         if (beforeHitHP > HT / 2 && HP <= HT / 2) {
-            HP = (HT / 2) - 1;
+            HP = src instanceof PhaseRifle ? HT / 2 : (HT / 2) - 1;
             if (!Statistics.yGone()) {
                 GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, this instanceof CaptainBoss ? "captain_interesting" : "masked_prisoner_interesting"));
             }
