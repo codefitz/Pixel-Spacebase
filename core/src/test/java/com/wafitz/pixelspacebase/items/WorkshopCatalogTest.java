@@ -18,11 +18,16 @@ import com.wafitz.pixelspacebase.items.plasmids.GravLiftPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.HealingPlasmid;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.upgrades.EchoLocationUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
+import com.wafitz.pixelspacebase.items.upgrades.KnockoutUpgrade;
+import com.wafitz.pixelspacebase.items.upgrades.PanicUpgrade;
+import com.wafitz.pixelspacebase.items.upgrades.PsionicBlastUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
+import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -102,6 +107,22 @@ public class WorkshopCatalogTest {
         assertEquals(21, recipe(recipes, BrightHammer.class).deck);
         assertEquals(WorkshopCatalog.Section.WEAPONS, recipe(recipes, BrightHammer.class).section);
         assertTrue(recipe(recipes, BrightHammer.class).price > recipe(recipes, Torch.class).price);
+    }
+
+    @Test
+    public void shopPreviewsShowGrenadesWithoutRevealingCaches() {
+        Upgrade.initLabels();
+        assertGrenadePreview(new EchoLocationUpgrade(), ItemSpriteSheet.ECHO_GRENADE);
+        assertGrenadePreview(new PanicUpgrade(), ItemSpriteSheet.PANIC_GRENADE);
+        assertGrenadePreview(new KnockoutUpgrade(), ItemSpriteSheet.KNOCKOUT_GRENADE);
+        assertGrenadePreview(new PsionicBlastUpgrade(), ItemSpriteSheet.PSIONIC_GRENADE);
+    }
+
+    private void assertGrenadePreview(GrenadeUpgrade grenade, int image) {
+        assertEquals(image, grenade.unsealedImage());
+        assertNotNull(grenade.unsealedGlow());
+        assertEquals(ItemSpriteSheet.SEALED_STORAGE, grenade.image());
+        assertNull(grenade.glowing());
     }
 
     @Test

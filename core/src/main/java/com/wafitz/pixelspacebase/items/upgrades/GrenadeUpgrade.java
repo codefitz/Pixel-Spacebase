@@ -70,13 +70,16 @@ public abstract class GrenadeUpgrade extends Upgrade {
     }
 
     @Override
-    public int image() {
-        return isSealed() ? super.image() : grenadeImage();
+    public int unsealedImage() {
+        return grenadeImage();
     }
 
     @Override
     public ItemSprite.Glowing glowing() {
-        if (isSealed()) return null;
+        return isSealed() ? null : unsealedGlow();
+    }
+
+    public ItemSprite.Glowing unsealedGlow() {
         if (glow == null) glow = new ItemSprite.Glowing(grenadeColor());
         return glow;
     }

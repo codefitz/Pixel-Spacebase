@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -94,7 +95,8 @@ public class ItemSprite extends MovieClip {
         if (item instanceof Plasmid) image = ((Plasmid) item).unsealedImage();
         else if (item instanceof Upgrade) image = ((Upgrade) item).unsealedImage();
         else image = item.image();
-        return new ItemSprite(image, null);
+        Glowing glow = item instanceof GrenadeUpgrade ? ((GrenadeUpgrade) item).unsealedGlow() : null;
+        return new ItemSprite(image, glow);
     }
 
     protected void originToCenter() {
