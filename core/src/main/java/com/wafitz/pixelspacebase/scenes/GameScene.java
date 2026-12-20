@@ -701,7 +701,7 @@ public class GameScene extends PixelScene {
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney rescue = SpacebaseRun.hero.buff(
                 com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
         if (rescue != null && rescue.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING)
-            rescue.showBossExtraction();
+            rescue.showExtraction();
 
         boolean mazeExit = false;
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {

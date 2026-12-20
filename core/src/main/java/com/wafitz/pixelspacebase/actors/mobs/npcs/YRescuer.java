@@ -129,6 +129,7 @@ public class YRescuer extends NPC {
     @Override public boolean interact() {
         final YRescueJourney ticket = SpacebaseRun.hero.buff(YRescueJourney.class);
         if (ticket == null || ticket.sourceDepth < 1) return false;
+        ticket.markYFound();
         sprite.turnTo(pos, SpacebaseRun.hero.pos);
         GameScene.show(new WndOptions(Messages.get(Y.class, "name"),
                 Messages.get(Y.class, ticket.destination == YRescueJourney.Destination.PIXEL_DUNGEON

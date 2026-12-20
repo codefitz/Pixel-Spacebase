@@ -37,6 +37,35 @@ public class YRescueTest {
         } finally { Statistics.deepestFloor = before; }
     }
 
+    @Test public void stationSearchCountsOnlyDestinationTurnsAndSurvivesReload() {
+        int depth = SpacebaseRun.depth;
+        try {
+            YRescueJourney journey = new YRescueJourney();
+            journey.recordFall(3);
+            journey.rescueDepth = 24;
+            journey.phase = YRescueJourney.Phase.VISITING;
+            SpacebaseRun.depth = 23;
+            journey.recordHeroTurn();
+            SpacebaseRun.depth = 24;
+            for (int i = 0; i < 49; i++) journey.recordHeroTurn();
+            IntBundle saved = new IntBundle();
+            journey.storeInBundle(saved);
+            journey = new YRescueJourney();
+            journey.restoreFromBundle(saved);
+            assertFalse(journey.searchExpired());
+            journey.recordHeroTurn();
+            assertTrue(journey.searchExpired());
+            journey.destination = YRescueJourney.Destination.BOSS;
+            assertFalse(journey.searchExpired());
+            journey.destination = YRescueJourney.Destination.STATION;
+            journey.markYFound();
+            journey.storeInBundle(saved);
+            journey = new YRescueJourney();
+            journey.restoreFromBundle(saved);
+            assertFalse(journey.searchExpired());
+        } finally { SpacebaseRun.depth = depth; }
+    }
+
     @Test public void ticketPersistsAndAnotherFallPreservesAnActiveOrigin() {
         YRescueJourney original = new YRescueJourney();
         original.recordFall(12);

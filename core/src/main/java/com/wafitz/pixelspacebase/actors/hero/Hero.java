@@ -20,6 +20,8 @@
  */
 package com.wafitz.pixelspacebase.actors.hero;
 
+import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.Bones;
@@ -524,6 +526,8 @@ public class Hero extends Char {
             com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue rescue = buff(
                     com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue.class);
             if (rescue != null) rescue.recordHeroTurn();
+            YRescueJourney journey = buff(YRescueJourney.class);
+            if (journey != null) journey.recordHeroTurn();
         }
         TimeFolder.timeFreeze buff = buff(TimeFolder.timeFreeze.class);
         if (!(buff != null && buff.processTime(time))) {
@@ -596,9 +600,13 @@ public class Hero extends Char {
     public boolean act() {
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel
                 && ((com.wafitz.pixelspacebase.levels.DarkMazeLevel) SpacebaseRun.level).exitReached) return false;
-        com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
-        if (journey != null && journey.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING) return false;
+        YRescueJourney journey = buff(YRescueJourney.class);
+        if (journey != null && isAlive() && journey.searchExpired()) {
+            interrupt();
+            resting = false;
+            journey.phase = YRescueJourney.Phase.RESOLVING;
+        }
+        if (journey != null && journey.phase == YRescueJourney.Phase.RESOLVING) return false;
 
         super.act();
 
@@ -877,8 +885,7 @@ public class Hero extends Char {
             if (heap != null) {
                 Item item = heap.peek();
                 if (item.doPickUp(this)) {
-                    com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                            com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
+                    YRescueJourney journey = buff(YRescueJourney.class);
                     if (journey != null) journey.recordArenaLoot(item);
                     heap.pickUp();
 
@@ -1043,24 +1050,24 @@ public class Hero extends Char {
 
             curAction = null;
 
-            if (StationCat.isFollowing() && SpacebaseRun.bossLevel(SpacebaseRun.depth + 1)) {
-                GameScene.show(new WndOptions(
-                        Messages.get(this, "cat_boss_title"),
-                        Messages.get(this, "cat_boss_warning"),
-                        Messages.get(this, "cat_boss_bring"),
-                        Messages.get(this, "cat_boss_leave")) {
-                    @Override
-                    protected void onSelect(int index) {
-                        if (index == 1) {
-                            StationCat.abandonFollower(SpacebaseRun.level);
-                        }
-                        proceedDescend();
+            YRescueJourney journey = buff(YRescueJourney.class);
+            if (journey != null && journey.visitingStation()) {
+                GameScene.show(new WndOptions(Messages.get(Y.class, "name"),
+                        Messages.get(Y.class, "rescue_exit", journey.sourceDepth),
+                        Messages.get(Y.class, "rescue_continue"), Messages.get(Y.class, "rescue_ask")) {
+                    @Override protected void onSelect(int index) {
+                        if (index == 0) confirmCatAndDescend();
+                        else journey.requestReturn();
+                    }
+
+                    @Override public void onBackPressed() {
+                        hide();
+                        ready();
                     }
                 });
-                return false;
+            } else {
+                confirmCatAndDescend();
             }
-
-            proceedDescend();
             return false;
 
         } else if (getCloser(stairs)) {
@@ -1073,7 +1080,30 @@ public class Hero extends Char {
         }
     }
 
+    private void confirmCatAndDescend() {
+        if (StationCat.isFollowing() && SpacebaseRun.bossLevel(SpacebaseRun.depth + 1)) {
+            GameScene.show(new WndOptions(
+                    Messages.get(this, "cat_boss_title"),
+                    Messages.get(this, "cat_boss_warning"),
+                    Messages.get(this, "cat_boss_bring"),
+                    Messages.get(this, "cat_boss_leave")) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index == 1) {
+                        StationCat.abandonFollower(SpacebaseRun.level);
+                    }
+                    proceedDescend();
+                }
+            });
+        } else {
+            proceedDescend();
+        }
+    }
+
     private void proceedDescend() {
+            YRescueJourney journey = buff(YRescueJourney.class);
+            if (journey != null && journey.visitingStation()) journey.detach();
+
             Buff buff = buff(TimeFolder.timeFreeze.class);
             if (buff != null) buff.detach();
 
@@ -1242,9 +1272,8 @@ public class Hero extends Char {
 
     @Override
     public void damage(int dmg, Object src) {
-        com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
-        if (journey != null && journey.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING) return;
+        YRescueJourney journey = buff(YRescueJourney.class);
+        if (journey != null && journey.phase == YRescueJourney.Phase.RESOLVING) return;
         if (buff(TimeFolder.timeStasis.class) != null)
             return;
 
@@ -1765,8 +1794,7 @@ public class Hero extends Char {
             return;
         }
 
-        com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
+        YRescueJourney journey = buff(YRescueJourney.class);
         if (journey != null && journey.rescueLethalDefeat()) return;
 
         Clone clone = null;

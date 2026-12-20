@@ -38,6 +38,25 @@ public class YRescueJourney extends Buff {
     public Bundle bossBaseline;
     public boolean bossCommitted;
     private boolean extractionShown;
+    private int searchTurns;
+    private boolean foundY;
+
+    public void markYFound() {
+        foundY = true;
+    }
+
+    public boolean visitingStation() {
+        return phase == Phase.VISITING && destination == Destination.STATION
+                && sourceDepth > 0 && atDestination(SpacebaseRun.depth) && !Statistics.yGone();
+    }
+
+    public void recordHeroTurn() {
+        if (!foundY && visitingStation()) searchTurns++;
+    }
+
+    public boolean searchExpired() {
+        return !foundY && searchTurns >= 50 && visitingStation();
+    }
     private YRescueJourney suspendedRescue;
     public transient volatile boolean resolutionReady;
     private java.util.HashMap<Integer, Integer> acquiredArenaLoot = new java.util.HashMap<>();
@@ -248,7 +267,7 @@ public class YRescueJourney extends Buff {
         resolutionReady = false;
     }
 
-    public void showBossExtraction() {
+    public void showExtraction() {
         if (phase != Phase.RESOLVING || extractionShown || com.wafitz.pixelspacebase.actors.Actor.isActing()) return;
         if (!resolutionReady) {
             try { SpacebaseRun.saveAll(); }
@@ -261,6 +280,15 @@ public class YRescueJourney extends Buff {
         extractionShown = true;
         if (Statistics.yGone()) {
             requestReturn();
+            return;
+        }
+        if (destination == Destination.STATION) {
+            GameScene.show(new WndQuest(new YRescuer(), Messages.get(Y.class, "rescue_timeout", sourceDepth)) {
+                @Override public void hide() {
+                    super.hide();
+                    requestReturn();
+                }
+            });
             return;
         }
         final com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer y = new com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer();
@@ -284,6 +312,8 @@ public class YRescueJourney extends Buff {
 
     @Override public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
+        bundle.put("foundY", foundY);
+        bundle.put("searchTurns", searchTurns);
         bundle.put("journeyVersion", 1);
         bundle.put("sourceDepth", sourceDepth);
         bundle.put("sourcePos", sourcePos);
@@ -309,6 +339,8 @@ public class YRescueJourney extends Buff {
 
     @Override public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        foundY = bundle.getBoolean("foundY");
+        searchTurns = bundle.getInt("searchTurns");
         sourceDepth = bundle.contains("sourceDepth") ? bundle.getInt("sourceDepth") : -1;
         sourcePos = bundle.contains("sourcePos") ? bundle.getInt("sourcePos") : -1;
         rescueDepth = bundle.contains("rescueDepth") ? bundle.getInt("rescueDepth") : -1;
