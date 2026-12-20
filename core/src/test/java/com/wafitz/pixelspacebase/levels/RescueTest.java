@@ -1,5 +1,10 @@
 package com.wafitz.pixelspacebase.levels;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.items.Generator;
+import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Survivor;
 import com.wafitz.pixelspacebase.items.equippablemodules.PortableMaker;
 import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.watabou.utils.Bundle;
@@ -29,6 +34,47 @@ public class RescueTest {
 
     @After public void reset() {
         Rescue.reset();
+    }
+
+    @Test public void depletedModulePoolStillDropsHighTierGear() {
+        Generator.reset();
+        float[] modules = Generator.Category.EQUIPPABLE_MODULE.probs;
+        Generator.Category.EQUIPPABLE_MODULE.probs = new float[modules.length];
+        try {
+            for (int i = 0; i < 100; i++) {
+                Item loot = Generator.survivorLoot();
+                assertNotNull(loot);
+                if (loot instanceof Armor) {
+                    assertTrue(((Armor) loot).tier >= 3);
+                } else {
+                    boolean highTier = false;
+                    for (int tier = 3; tier <= 5; tier++) {
+                        highTier |= java.util.Arrays.asList(Generator.wepTiers[tier - 1].classes).contains(loot.getClass());
+                    }
+                    assertTrue(highTier);
+                }
+            }
+        } finally {
+            Generator.Category.EQUIPPABLE_MODULE.probs = modules;
+            Generator.reset();
+        }
+    }
+
+    @Test public void survivorLossOnlyAwardsLootOnceEvenAfterReload() {
+        int depth = SpacebaseRun.depth;
+        try {
+            SpacebaseRun.depth = RegularLevel.survivorDepth(SpacebaseRun.seed, 0);
+            Survivor survivor = new Survivor();
+            assertTrue(Rescue.lost(survivor));
+            assertFalse(Rescue.lost(survivor));
+            Rescue.storeInBundle(save);
+            Rescue.reset();
+            Rescue.restoreFromBundle(save);
+            assertEquals(-1, Rescue.passengers[0]);
+            assertFalse(Rescue.lost(survivor));
+        } finally {
+            SpacebaseRun.depth = depth;
+        }
     }
 
     @Test public void pairingNeedsATunnelerButNoChargeOrMission() {

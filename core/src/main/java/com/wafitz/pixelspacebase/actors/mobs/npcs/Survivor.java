@@ -20,7 +20,10 @@
  */
 package com.wafitz.pixelspacebase.actors.mobs.npcs;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.items.Generator;
+import com.wafitz.pixelspacebase.levels.LastLevel;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.SurvivorSprite;
 import com.watabou.utils.Random;
@@ -28,8 +31,9 @@ import com.watabou.utils.Bundle;
 
 public class Survivor extends NPC {
     @Override public void die(Object cause) {
-        com.wafitz.pixelspacebase.levels.LastLevel.Rescue.lost(this);
+        boolean lost = LastLevel.Rescue.lost(this);
         super.die(cause);
+        if (lost) SpacebaseRun.level.drop(Generator.survivorLoot(), pos).sprite.drop();
     }
 
     private int appearance = Random.Int(2);

@@ -224,9 +224,11 @@ public class LastLevel extends Level {
             return -1;
         }
 
-        public static void lost(Survivor npc) {
+        public static boolean lost(Survivor npc) {
             int i = slot(npc);
-            if (i >= 0 && !SpacebaseRun.isRescueSideLevel() && passengers[i] == 0) passengers[i] = -1;
+            if (i < 0 || SpacebaseRun.isRescueSideLevel() || passengers[i] != 0) return false;
+            passengers[i] = -1;
+            return true;
         }
 
         public static void reconcile(Level level, int arrival) {
