@@ -690,24 +690,25 @@ public abstract class Level implements Bundlable {
                 ? new Item[]{new Parts(Random.IntRange(5, 12)), new TorchBattery()}
                 : new Item[]{new Parts(Random.IntRange(5, 12)), new TorchBattery(), new SynthesizedFood()};
         Random.shuffle(supplies);
-        placeFallRoomLoot(supplies[0], doorlessRoomCenter);
+        placeRoomLoot(supplies[0], doorlessRoomCenter);
         if (Random.Int(2) == 0) {
             int cell = doorlessRoomCenter + 1;
-            placeFallRoomLoot(supplies[1], doorlessRoomRadius > 0 && map[cell] == Terrain.EMPTY
+            placeRoomLoot(supplies[1], doorlessRoomRadius > 0 && map[cell] == Terrain.EMPTY
                     ? cell : doorlessRoomCenter);
         }
         if (Random.Int(5) != 0) return;
 
-        Item reward;
-        if (SpacebaseRun.isChallenged(Challenges.NO_ARMOR) || Random.Int(2) == 0) {
-            reward = Generator.randomWeapon(SpacebaseRun.depth / 5 + 1);
-        } else {
-            reward = Generator.randomArmor(SpacebaseRun.depth / 5 + 1);
-        }
-        if (reward != null) placeFallRoomLoot(reward, doorlessRoomCenter);
+        Item reward = bonusEquipment();
+        if (reward != null) placeRoomLoot(reward, doorlessRoomCenter);
     }
 
-    private void placeFallRoomLoot(Item item, int cell) {
+    static Item bonusEquipment() {
+        int sector = SpacebaseRun.depth / 5 + 1;
+        return SpacebaseRun.isChallenged(Challenges.NO_ARMOR) || Random.Int(2) == 0
+                ? Generator.randomWeapon(sector) : Generator.randomArmor(sector);
+    }
+
+    Heap placeRoomLoot(Item item, int cell) {
         // The destination level may be loading off-screen. This is placed loot, not a drop action.
         Heap heap = heaps.get(cell);
         if (heap == null) {
@@ -716,6 +717,7 @@ public abstract class Level implements Bundlable {
             heaps.put(cell, heap);
         }
         heap.drop(item);
+        return heap;
     }
 
     private int doorlessRoomHalfHeight() {

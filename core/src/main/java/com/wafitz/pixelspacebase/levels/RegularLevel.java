@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.HolodeckLegionary;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Survivor;
+import com.wafitz.pixelspacebase.items.plasmids.GravLiftPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
@@ -340,13 +341,27 @@ public abstract class RegularLevel extends Level {
         TeleportationVent escape = new TeleportationVent();
         escape.visible = true;
         vents.put(vent, escape.set(vent));
-        Room cache = chambers.remove(Random.index(chambers));
-        drop(new Parts(25), pointToCell(cache.random())).type = Heap.Type.CHEST;
+
+        // Chambers are in breadth-first order, so the last is a longest trip from the dock.
+        Room cache = chambers.get(chambers.size() - 1);
         for (Room room : chambers) {
-            if (Random.Int(2) == 0) continue;
-            Mob mob = Bestiary.mob(SpacebaseRun.depth);
-            mob.pos = pointToCell(room.random());
-            mobs.add(mob);
+            int cell = pointToCell(room.random());
+            Heap loot = placeRoomLoot(new Parts().random(), cell);
+            if (room == cache) {
+                loot.type = Heap.Type.CHEST;
+                Item gear = bonusEquipment();
+                if (gear != null) loot.drop(gear);
+                loot.drop(new GravLiftPlasmid());
+            }
+
+            int guards = chambers.size() == 1 ? 2 : 1;
+            for (int i = 0; i < guards; i++) {
+                Mob mob = Bestiary.mob(SpacebaseRun.depth);
+                do {
+                    mob.pos = pointToCell(room.random());
+                } while (!isUnoccupied(mob.pos));
+                mobs.add(mob);
+            }
         }
     }
 

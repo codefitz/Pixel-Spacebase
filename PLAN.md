@@ -74,6 +74,7 @@ Previous build and playthrough results are in the [v1.0.6 release record](docs/P
 
 - [ ] Confirm normal Habitat fire spread and burning after sprinkler removal on newly generated and existing decks, including travel/save/reload. Controlled legacy-buff retirement and Medigel suppression checks passed; the sprinkler implementation in the v1.0.5 archive is historical and superseded by this change.
 - [x] Add occasional hull doors opening into space and optional detached wings on larger regular decks from Deck 3. Both transporters stay on the main section.
+  - [x] Guard every detached dead end and stock it with deck-scaled parts. Put bonus gear and a Grav-Lift Plasmid in a far chest.
   - [ ] Fly out and back through a standalone door, cross to a detached wing by flight and Portal Tunneler, then check the return vent and save/reload on both sides.
 - [ ] Confirm exterior platforms look like exposed bridges and new layouts leave two tiles of open space at the tip; existing saved layouts should remain intact.
 - [ ] Confirm shared hull corners retain interior fog while revealing only exterior hull walls; enclosed gaps stay covered. Check that Engineering decks, including floor 11, have no black exterior rectangles.

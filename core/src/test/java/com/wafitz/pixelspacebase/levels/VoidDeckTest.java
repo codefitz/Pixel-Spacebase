@@ -1,7 +1,10 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.plasmids.GravLiftPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.levels.painters.Painter;
 import com.wafitz.pixelspacebase.levels.vents.TeleportationVent;
@@ -58,11 +61,12 @@ public class VoidDeckTest {
         boolean[] visible = SpacebaseRun.visible;
         Level previous = SpacebaseRun.level;
         try {
-            SpacebaseRun.depth = 4;
+            int[] depths = {4, 7, 13, 17, 23};
             SpacebaseRun.level = null;
             Plasmid.initColors();
             Random.seed(4793);
             for (int i = 0; i < 80; i++) {
+                SpacebaseRun.depth = depths[i % depths.length];
                 int span = 36 + i % 16;
                 RegularLevel deck = i % 2 == 0 ? station(span, 24) : station(24, span);
                 SpacebaseRun.visible = new boolean[deck.length()];
@@ -70,13 +74,39 @@ public class VoidDeckTest {
                 deck.addVoidDoors();
                 assertNotNull(PathFinder.find(deck.entrance, deck.exit, Level.passable));
                 assertTrue(deck.rooms.size() >= 4);
-                Heap cache = deck.heaps.values().get(0);
-                assertEquals(Heap.Type.CHEST, cache.type);
+                assertTrue(deck.mobs.size() >= 2);
+                HashSet<Room> guarded = new HashSet<>();
+                for (Mob mob : deck.mobs) {
+                    assertEquals(Terrain.EMPTY, deck.map[mob.pos]);
+                    assertNull(deck.heaps.get(mob.pos));
+                    assertSame(mob, deck.findMob(mob.pos));
+                    guarded.add(deck.room(mob.pos));
+                }
+                Heap cache = null;
+                for (Heap heap : deck.heaps.values()) {
+                    assertTrue(guarded.remove(deck.room(heap.pos)));
+                    assertTrue(heap.items.stream().anyMatch(item -> item instanceof Parts));
+                    if (heap.type == Heap.Type.CHEST) {
+                        assertNull(cache);
+                        cache = heap;
+                    }
+                }
+                assertTrue(guarded.isEmpty());
+                assertNotNull(cache);
+                assertEquals(3, cache.items.size());
+                assertTrue(cache.items.stream().anyMatch(item -> item instanceof GravLiftPlasmid));
                 assertEquals(Room.Type.DETACHED, deck.room(cache.pos).type);
                 assertNull(PathFinder.find(deck.entrance, cache.pos, Level.passable));
                 assertTrue(deck.vents.values().get(0) instanceof TeleportationVent);
                 assertTrue(deck.vents.values().get(0).visible);
                 int vent = deck.vents.values().get(0).pos;
+                Room entry = deck.room(vent);
+                for (Room room : deck.rooms) {
+                    if (room.type == Room.Type.DETACHED && room != entry && room.connected.size() == 1) {
+                        assertTrue(deck.heaps.values().stream().anyMatch(heap -> deck.room(heap.pos) == room));
+                    }
+                }
+                assertFalse(deck.mobs.stream().anyMatch(mob -> deck.room(mob.pos) == entry));
                 boolean[] flying = Level.passable.clone();
                 for (int cell = 0; cell < deck.length(); cell++) flying[cell] |= Level.avoid[cell];
                 assertNotNull(PathFinder.find(deck.entrance, cache.pos, flying));
