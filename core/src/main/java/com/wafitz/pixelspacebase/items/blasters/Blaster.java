@@ -136,6 +136,11 @@ public abstract class Blaster extends Item {
         return null;
     }
 
+    public static void stowSelected(Hero hero) {
+        Blaster blaster = selectedBlaster(hero);
+        if (blaster != null) blaster.held = false;
+    }
+
     public boolean isHeld() {
         return held;
     }

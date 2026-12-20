@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.items.armor;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.KindOfWeapon;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -83,6 +84,7 @@ public class Loader extends Armor {
         if (arm == null) arm = new LoaderArm();
         else arm.detachAll(hero.belongings.backpack);
 
+        Blaster.stowSelected(hero);
         hero.belongings.weapon = arm;
         arm.activate(hero);
         arm.updateQuickslot();
