@@ -767,8 +767,7 @@ public class GameScene extends PixelScene {
         boolean canUseItems = canUseItemActions(currentHero);
         MedigelContainer gel = currentHero.belongings.getItem(MedigelContainer.class);
         boolean hasEmergencyAction = gel != null && gel.emergencyAction(currentHero) != null;
-        boolean showEmergency = currentHero.isAlive() && gel != null
-                && (gel.isEquipped(currentHero) || hasEmergencyAction);
+        boolean showEmergency = currentHero.isAlive() && hasEmergencyAction;
         layoutChanged |= emergencyMedigel.setState(showEmergency, canUseItems && hasEmergencyAction, true);
 
         Armor armor = currentHero.belongings.armor;

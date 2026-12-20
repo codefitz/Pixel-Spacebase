@@ -10,6 +10,7 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.items.containers.Container;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -47,6 +48,20 @@ public class MedigelCleanseTest {
     }
 
     @After public void restoreLevel() { SpacebaseRun.level = previousLevel; }
+
+    @Test public void injuredHeroFillsBackpackContainerBeforeHealing() throws Exception {
+        hero.heroClass = HeroClass.CAPTAIN;
+        hero.belongings.backpack = allocate(Container.class);
+        hero.belongings.backpack.items = new java.util.ArrayList<>();
+        hero.belongings.backpack.items.add(gel);
+        volume(9);
+        assertFalse(gel.actions(hero).contains("EQUIP"));
+        MedigelDroplet drop = allocate(MedigelDroplet.class);
+        drop.quantity(1);
+        assertTrue(drop.doPickUp(hero));
+        assertTrue(gel.isFull());
+        assertEquals(7, hero.HP);
+    }
 
     @Test public void acidAloneIsRemovedForOneChargeWithoutHealing() {
         affect(new Acid());
@@ -168,6 +183,7 @@ public class MedigelCleanseTest {
 
     private static class TestHero extends Hero {
         HashSet<Buff> activeBuffs;
+        @Override public void spendAndNext(float time) { }
         @Override public <T extends Buff> T buff(Class<T> type) {
             for (Buff buff : activeBuffs) if (type.isInstance(buff)) return type.cast(buff);
             return null;

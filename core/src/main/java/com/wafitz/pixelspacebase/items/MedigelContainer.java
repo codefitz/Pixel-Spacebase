@@ -38,7 +38,7 @@ import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
 
-public class MedigelContainer extends KindofMisc {
+public class MedigelContainer extends Item {
 
     private static final int MAX_VOLUME = 10;
 
@@ -83,17 +83,6 @@ public class MedigelContainer extends KindofMisc {
             actions.add(hero.heroClass == HeroClass.DM3000 ? AC_CLEANSE : AC_EXTINGUISH);
         }
         return actions;
-    }
-
-    @Override
-    public boolean doEquip(Hero hero) {
-        if ((hero.belongings.misc1 instanceof MedigelContainer && hero.belongings.misc1 != this)
-                || (hero.belongings.misc2 instanceof MedigelContainer && hero.belongings.misc2 != this)) {
-            GLog.w(Messages.get(this, "already_equipped"));
-            return false;
-        }
-
-        return super.doEquip(hero);
     }
 
     @Override

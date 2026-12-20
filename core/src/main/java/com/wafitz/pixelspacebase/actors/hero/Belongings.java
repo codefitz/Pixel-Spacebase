@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.actors.hero;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.MedigelContainer;
 import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
@@ -139,15 +140,19 @@ public class Belongings implements Iterable<Item> {
             armor.activate(owner);
         }
 
-        misc1 = (EquipableItem) bundle.get(MISC1);
-        if (misc1 != null) {
-            misc1.activate(owner);
-        }
+        misc1 = restoreMisc((Item) bundle.get(MISC1));
+        misc2 = restoreMisc((Item) bundle.get(MISC2));
+    }
 
-        misc2 = (EquipableItem) bundle.get(MISC2);
-        if (misc2 != null) {
-            misc2.activate(owner);
+    private EquipableItem restoreMisc(Item item) {
+        // Preserve previously equipped containers even when the backpack is full.
+        if (item instanceof MedigelContainer) {
+            backpack.items.add(item);
+            return null;
         }
+        EquipableItem equipment = (EquipableItem) item;
+        if (equipment != null) equipment.activate(owner);
+        return equipment;
     }
 
     @SuppressWarnings("unchecked")
