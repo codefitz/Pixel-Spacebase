@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.items.DroneController;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.PetCarrier;
 import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
@@ -203,6 +204,7 @@ public class WndBotMake extends Window {
             ((DroneController.ActivatedDrone) item).releaseDrone();
         }
         item.detachAll(hero.belongings.backpack);
+        if (item instanceof PetCarrier) ((PetCarrier) item).onRecycled();
 
         int price = item.resaleValue();
 

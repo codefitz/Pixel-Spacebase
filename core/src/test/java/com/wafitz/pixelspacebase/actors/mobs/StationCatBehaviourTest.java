@@ -7,6 +7,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Domination;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.items.PetCarrier;
+import com.wafitz.pixelspacebase.items.MedigelContainer;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
@@ -67,6 +68,22 @@ public class StationCatBehaviourTest {
         for (Field f : questState.keySet()) f.set(null, questState.get(f));
         field(StationCat.class, "carriedCat").set(null, previousCarried);
         actors.clear(); actors.addAll(previousActors);
+    }
+
+    @Test
+    public void recyclingOnlyKillsACatInsideTheCarrier() {
+        PetCarrier carrier = new PetCarrier();
+        assertTrue(carrier.resaleValue() > 0);
+        assertTrue(new MedigelContainer().resaleValue() > 0);
+        carrier.onRecycled();
+        StationCat.Quest.markCarried();
+        assertTrue(StationCat.isCarried());
+        carrier.putCat();
+        carrier.onRecycled();
+        assertFalse(carrier.hasCat());
+        assertFalse(StationCat.isCarried());
+        StationCat.Quest.markCarried();
+        assertFalse(StationCat.isCarried());
     }
 
     @Test public void followingCatPreemptsAnExistingHeroTargetEvenWhenHeroIsCloser() throws Exception {

@@ -349,6 +349,11 @@ public class StationCat extends NPC {
     public void die(Object src) {
         Sample.INSTANCE.play(Assets.SND_LULLABY, 0.7f, 0.7f, 0.8f);
         GLog.w(Messages.get(this, "dies"));
+        markDead();
+        super.die(src);
+    }
+
+    public static void markDead() {
         Quest.dead = true;
         Quest.following = false;
         Quest.gone = false;
@@ -356,7 +361,6 @@ public class StationCat extends NPC {
         carriedCat = null;
         Quest.returningCat = null;
         Quest.returnDepth = -1;
-        super.die(src);
     }
 
     @Override

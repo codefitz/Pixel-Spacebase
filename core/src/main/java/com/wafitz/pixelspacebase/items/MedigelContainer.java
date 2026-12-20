@@ -181,6 +181,11 @@ public class MedigelContainer extends Item {
     }
 
     @Override
+    public int resaleValue() {
+        return 50;
+    }
+
+    @Override
     public boolean isUpgradable() {
         return false;
     }
