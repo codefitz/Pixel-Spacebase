@@ -21,6 +21,7 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Challenges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
@@ -28,6 +29,7 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.Hologram;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.effects.Ripple;
 import com.wafitz.pixelspacebase.items.MedigelContainer;
+import com.wafitz.pixelspacebase.items.armor.Uniform;
 import com.wafitz.pixelspacebase.items.PetCarrier;
 import com.wafitz.pixelspacebase.levels.vents.AlarmVent;
 import com.wafitz.pixelspacebase.levels.vents.ChillingVent;
@@ -202,6 +204,11 @@ public class MaintenanceLevel extends RegularLevel {
     protected void createItems() {
         if (SpacebaseRun.depth == 4) {
             addItemToSpawn(new PetCarrier());
+        }
+
+        int uniformDeck = 1 + (int) Math.abs(SpacebaseRun.seed % 3);
+        if (SpacebaseRun.depth == uniformDeck && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR)) {
+            addItemToSpawn(new Uniform());
         }
 
         // Guarantee one canister by the last Maintenance deck.
