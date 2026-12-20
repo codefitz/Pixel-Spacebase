@@ -143,8 +143,8 @@ public class StatusPane extends Component {
         podFill = new ColorBlock(1, 1, 0xFFFFDF35);
         add(podFill);
         podText = new BitmapText(PixelScene.pixelFont);
-        podText.hardlight(0x171400);
-        podText.scale.set(0.75f);
+        podText.hardlight(0xFFFFFF);
+        podText.scale.set(0.6f);
         add(podText);
 
         hpText = new BitmapText(PixelScene.pixelFont);
@@ -261,7 +261,7 @@ public class StatusPane extends Component {
             podText.text(pod.integrity() + "/" + pod.maxIntegrity());
             podText.measure();
             podText.x = podTrack.x + (HP_BAR_WIDTH - podText.width()) / 2f;
-            podText.y = podTrack.y + (POD_BAR_HEIGHT - podText.baseLine()) / 2f;
+            podText.y = podTrack.y + (POD_BAR_HEIGHT - podText.height()) / 2f;
             PixelScene.align(podText);
         }
 
