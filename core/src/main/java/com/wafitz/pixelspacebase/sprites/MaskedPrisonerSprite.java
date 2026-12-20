@@ -24,7 +24,6 @@ import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
-import com.wafitz.pixelspacebase.items.weapon.missiles.Shuriken;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.watabou.noosa.TextureFilm;
@@ -32,29 +31,33 @@ import com.watabou.utils.Callback;
 
 public class MaskedPrisonerSprite extends MobSprite {
 
-    private Animation cast;
+    private final Animation cast;
+    private final int projectile;
 
     public MaskedPrisonerSprite() {
-        super();
+        this(false);
+    }
 
-        texture(Assets.MASKED_PRISONER);
-
-        TextureFilm frames = new TextureFilm(texture, 14, 16);
+    protected MaskedPrisonerSprite(boolean captain) {
+        projectile = captain ? ItemSpriteSheet.HUNTERDISC : ItemSpriteSheet.SHURIKEN;
+        texture(captain ? Assets.CLASS_ARMOR_CAPTAIN : Assets.MASKED_PRISONER);
+        TextureFilm frames = new TextureFilm(texture, captain ? ClassArmorArtwork.FRAME_SIZE : 14, 16);
 
         idle = new Animation(2, true);
         idle.frames(frames, 0, 0, 0, 1);
-
         run = new Animation(15, false);
-        run.frames(frames, 2, 3, 4, 5, 0);
-
         attack = new Animation(15, false);
-        attack.frames(frames, 6, 7, 7, 0);
-
-        cast = attack.clone();
-
         die = new Animation(8, false);
-        die.frames(frames, 8, 9, 10, 10, 10, 10, 10, 10);
-
+        if (captain) {
+            run.frames(frames, 2, 3, 4, 5, 6, 7, 0);
+            attack.frames(frames, 13, 14, 15, 0);
+            die.frames(frames, 0, 16, 17, 17, 16);
+        } else {
+            run.frames(frames, 2, 3, 4, 5, 0);
+            attack.frames(frames, 6, 7, 7, 0);
+            die.frames(frames, 8, 9, 10, 10, 10, 10, 10, 10);
+        }
+        cast = attack.clone();
         play(run.clone());
     }
 
@@ -81,7 +84,7 @@ public class MaskedPrisonerSprite extends MobSprite {
             final Char enemy = Actor.findChar(cell);
 
             ((MissileSprite) parent.recycle(MissileSprite.class)).
-                    reset(ch.pos, cell, new Shuriken(), new Callback() {
+                    reset(ch.pos, cell, projectile, null, new Callback() {
                         @Override
                         public void call() {
                             ch.next();

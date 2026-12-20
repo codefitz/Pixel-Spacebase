@@ -59,8 +59,7 @@ public class MaskedPrisoner extends Mob {
     {
         spriteClass = MaskedPrisonerSprite.class;
 
-        //HP = HT = 120; - one shot for testing
-        HP = HT = 1;
+        HP = HT = 120;
         EXP = 20;
         defenseSkill = 20;
 
@@ -118,7 +117,7 @@ public class MaskedPrisoner extends Mob {
         if (beforeHitHP > HT / 2 && HP <= HT / 2) {
             HP = (HT / 2) - 1;
             if (!Statistics.yGone()) {
-                GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, "masked_prisoner_interesting"));
+                GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, this instanceof CaptainBoss ? "captain_interesting" : "masked_prisoner_interesting"));
             }
             ((SecurityBossLevel) SpacebaseRun.level).progress();
             BossHealthBar.bleed(true);
@@ -141,8 +140,7 @@ public class MaskedPrisoner extends Mob {
             SpacebaseRun.level.drop(new TrainingManual(), pos).sprite.drop();
         }
 
-        GameScene.bossSlain();
-        super.die(cause);
+        resolveFight(cause);
 
         Badges.validateBossSlain();
 
@@ -153,6 +151,11 @@ public class MaskedPrisoner extends Mob {
 
         yell(Messages.get(this, "defeated"));
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.bossVictory();
+    }
+
+    protected void resolveFight(Object cause) {
+        GameScene.bossSlain();
+        super.die(cause);
     }
 
     @Override
@@ -249,6 +252,11 @@ public class MaskedPrisoner extends Mob {
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        if (HT == 1) {
+            // Old test saves reached the maze with -1 HP.
+            HT = 120;
+            HP = HP > 0 ? HT : HT / 2 - 1;
+        }
         BossHealthBar.assignBoss(this);
         if (HP <= HT / 2) BossHealthBar.bleed(true);
     }

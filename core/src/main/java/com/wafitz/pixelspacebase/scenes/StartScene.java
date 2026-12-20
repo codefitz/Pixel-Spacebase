@@ -77,6 +77,7 @@ public class StartScene extends PixelScene {
     private Group unlock;
     private RenderedTextMultiline unlockShapeshifter;
     private RenderedTextMultiline unlockDM3000;
+    private RenderedTextMultiline unlockCaptain;
 
     public static HeroClass curClass;
 
@@ -209,6 +210,8 @@ public class StartScene extends PixelScene {
         unlock.add(unlockShapeshifter);
         unlockDM3000 = createUnlockText(Messages.get(this, "unlock_dm3000"), width, w / 2f, buttonY);
         unlock.add(unlockDM3000);
+        unlockCaptain = createUnlockText(Messages.get(this, "unlock_captain"), width, w / 2f, buttonY);
+        unlock.add(unlockCaptain);
         unlock.visible = false;
 
         ExitButton btnExit = new ExitButton();
@@ -300,6 +303,9 @@ public class StartScene extends PixelScene {
 
     private boolean isUnlocked(HeroClass cl) {
         switch (cl) {
+            case CAPTAIN:
+                // Keep pre-lock Captain saves playable.
+                return Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2) || GamesInProgress.check(cl) != null;
             case DM3000:
                 return dm3000Unlocked;
             case SHAPESHIFTER:
@@ -312,6 +318,7 @@ public class StartScene extends PixelScene {
     private void showUnlockMessage(HeroClass cl) {
         unlock.visible = true;
         unlockShapeshifter.visible = cl == HeroClass.SHAPESHIFTER;
+        unlockCaptain.visible = cl == HeroClass.CAPTAIN;
         unlockDM3000.visible = cl == HeroClass.DM3000;
     }
 

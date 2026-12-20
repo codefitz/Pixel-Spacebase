@@ -22,6 +22,7 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Bones;
+import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.PixelSpacebase;
@@ -29,6 +30,8 @@ import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.actors.mobs.CaptainBoss;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.MaskedPrisoner;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YInterlude;
@@ -164,7 +167,13 @@ public class SecurityBossLevel extends Level {
 
     @Override
     protected void createMobs() {
-        maskedPrisoner = new MaskedPrisoner(); //We want to keep track of the masked prisoner independently of other mobs, he's not always in the level.
+        // The same boss leaves the map during the maze and returns in the arena.
+        maskedPrisoner = Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2) || SpacebaseRun.hero.heroClass == HeroClass.CAPTAIN
+                ? new MaskedPrisoner() : new CaptainBoss();
+    }
+
+    public boolean isCaptainFight() {
+        return maskedPrisoner instanceof CaptainBoss;
     }
 
     public Actor respawner() {
@@ -509,7 +518,7 @@ public class SecurityBossLevel extends Level {
                 continue;
             }
 
-            YInterlude y = new YInterlude(-1, i + 1);
+            YInterlude y = new YInterlude(-1, i + 1, isCaptainFight());
             y.pos = pos;
             GameScene.add(y);
             if (y.sprite != null) {
@@ -566,7 +575,7 @@ public class SecurityBossLevel extends Level {
             return;
         }
 
-        YInterlude y = new YInterlude(SpacebaseRun.hero.pos);
+        YInterlude y = new YInterlude(SpacebaseRun.hero.pos, 0, isCaptainFight());
         y.pos = pos;
         GameScene.add(y);
         if (y.sprite != null) {
