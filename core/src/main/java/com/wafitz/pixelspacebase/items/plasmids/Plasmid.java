@@ -31,6 +31,8 @@ import com.wafitz.pixelspacebase.actors.buffs.Burning;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.effects.Splash;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
+import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.ItemStatusHandler;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -285,7 +287,7 @@ public class Plasmid extends Item {
 
             Badges.validateAllPlasmidIdentified();
             if (SpacebaseRun.hero != null) {
-                SpacebaseRun.hero.belongings.backpack.sortOrdnanceItems();
+                SpacebaseRun.hero.belongings.backpack.sortIntoKit(goesInOrdnanceKit() ? OrdnanceKit.class : PlasmidKit.class);
                 updateQuickslot();
             }
         }

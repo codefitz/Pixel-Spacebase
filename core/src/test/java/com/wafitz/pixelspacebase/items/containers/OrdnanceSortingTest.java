@@ -4,6 +4,7 @@ import com.wafitz.pixelspacebase.QuickSlot;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.upgrades.DiagnosticScanUpgrade;
 import org.junit.Test;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -20,6 +21,31 @@ public class OrdnanceSortingTest {
 
     @Test public void fullKitLeavesGrenadeInOriginalContainer() throws Exception {
         checkSorting(true, false);
+    }
+
+    @Test public void revealedDiagnosticScanMovesFromBackpackToUtilityKit() throws Exception {
+        Hero oldHero = SpacebaseRun.hero;
+        QuickSlot oldSlots = SpacebaseRun.quickslot;
+        SpacebaseRun.hero = null;
+        SpacebaseRun.quickslot = new QuickSlot();
+        try {
+            Container backpack = allocate(Container.class);
+            backpack.items = new ArrayList<>();
+            UtilityKit kit = allocate(UtilityKit.class);
+            kit.items = new ArrayList<>();
+            kit.size = 1;
+            DiagnosticScanUpgrade scan = allocate(DiagnosticScanUpgrade.class);
+            backpack.items.add(kit);
+            backpack.items.add(scan);
+            SpacebaseRun.quickslot.setSlot(0, scan);
+            backpack.sortIntoKit(UtilityKit.class);
+            assertFalse(backpack.items.contains(scan));
+            assertSame(scan, kit.items.get(0));
+            assertSame(scan, SpacebaseRun.quickslot.getItem(0));
+        } finally {
+            SpacebaseRun.hero = oldHero;
+            SpacebaseRun.quickslot = oldSlots;
+        }
     }
 
     private void checkSorting(boolean full, boolean merge) throws Exception {
@@ -44,7 +70,7 @@ public class OrdnanceSortingTest {
             existing.ordnance = merge; existing.stackable = true; existing.quantity(2);
             if (full) kit.items.add(existing);
             SpacebaseRun.quickslot.setSlot(0, grenade);
-            backpack.sortOrdnanceItems();
+            backpack.sortIntoKit(OrdnanceKit.class);
             assertTrue(source.items.contains(goo));
             if (full && !merge) {
                 assertTrue(source.items.contains(grenade));
@@ -56,7 +82,7 @@ public class OrdnanceSortingTest {
                 Item stored = kit.items.get(0);
                 assertEquals(merge ? 5 : 3, stored.quantity());
                 assertSame(stored, SpacebaseRun.quickslot.getItem(0));
-                backpack.sortOrdnanceItems();
+                backpack.sortIntoKit(OrdnanceKit.class);
                 assertEquals(merge ? 5 : 3, stored.quantity());
             }
         } finally {

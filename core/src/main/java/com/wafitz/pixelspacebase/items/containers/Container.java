@@ -139,13 +139,13 @@ public class Container extends Item implements Iterable<Item> {
         return false;
     }
 
-    /** Move newly revealed ordnance without detaching it or losing its quickslot. */
-    public void sortOrdnanceItems() {
-        OrdnanceKit kit = null;
+    /** Move newly revealed items without detaching it or losing its quickslot. */
+    public void sortIntoKit(Class<? extends Container> type) {
+        Container kit = null;
         ArrayList<Item> carried = new ArrayList<>();
         for (Item item : this) {
             carried.add(item);
-            if (item instanceof OrdnanceKit && kit == null) kit = (OrdnanceKit) item;
+            if (kit == null && type.isInstance(item)) kit = (Container) item;
         }
         if (kit == null) return;
         for (Item item : carried) {

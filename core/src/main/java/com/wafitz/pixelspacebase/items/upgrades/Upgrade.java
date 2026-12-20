@@ -26,6 +26,8 @@ import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.actors.buffs.Blindness;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.containers.UtilityKit;
+import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.ItemStatusHandler;
 import com.wafitz.pixelspacebase.items.equippablemodules.BuggyCompiler;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -226,7 +228,7 @@ public abstract class Upgrade extends Item {
 
         Badges.validateAllUpgradesIdentified();
         if (SpacebaseRun.hero != null) {
-            SpacebaseRun.hero.belongings.backpack.sortOrdnanceItems();
+            SpacebaseRun.hero.belongings.backpack.sortIntoKit(goesInOrdnanceKit() ? OrdnanceKit.class : UtilityKit.class);
             updateQuickslot();
         }
     }
