@@ -1,6 +1,9 @@
 package com.wafitz.pixelspacebase.items;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.watabou.utils.PathFinder;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
@@ -12,6 +15,13 @@ import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
 import com.wafitz.pixelspacebase.items.weapon.melee.DarkSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.SpecialReforge;
+import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
+import com.wafitz.pixelspacebase.items.weapon.melee.HoloAxe;
+import com.wafitz.pixelspacebase.items.weapon.melee.UltonAxe;
+import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhotonMaul;
+import com.wafitz.pixelspacebase.items.weapon.melee.UltonCleaver;
 import org.junit.Test;
 import org.junit.BeforeClass;
 import org.junit.AfterClass;
@@ -46,6 +56,33 @@ public class WeaponReforgeTest {
         if (preferencesField != null) preferencesField.set(preferences, originalPreferences);
     }
 
+    private MeleeWeapon forge(MeleeWeapon first, MeleeWeapon second) {
+        assertNull(Leonard.verify(first, second));
+        return SpecialReforge.recipe(first, second).forge((MeleeWeapon) Leonard.reforgeSurvivor(first, second));
+    }
+
+    @Test public void holoAxeRecipesWorkInBothOrders() {
+        HoloAxe holo = new HoloAxe();
+        holo.identify();
+        holo.level(3);
+        holo.convert = Weapon.Convert.LIGHT;
+        for (MeleeWeapon partner : new MeleeWeapon[]{new UltonAxe(), new BrightHammer()}) {
+            partner.identify();
+            for (MeleeWeapon result : new MeleeWeapon[]{forge(holo, partner), forge(partner, holo)}) {
+                assertEquals(partner instanceof UltonAxe ? UltonCleaver.class : PhotonMaul.class, result.getClass());
+                assertEquals(6, result.tier);
+                assertEquals(4, result.level());
+                assertEquals(Weapon.Convert.LIGHT, result.convert);
+                assertTrue(result.isIdentified());
+                assertNull(SpecialReforge.recipe(holo, result));
+            }
+        }
+        assertEquals(new UltonAxe().STRReq(0), new UltonCleaver().STRReq(0));
+        assertTrue(new PhotonMaul().STRReq(0) < new UltonCleaver().STRReq(0));
+        assertNotEquals(new PhotonMaul().image, new UltonCleaver().image);
+        assertNull(SpecialReforge.recipe(new UltonAxe(), new BrightHammer()));
+    }
+
     @Test public void acceptsEitherSelectionOrderAndKeepsStrongerWeaponProperties() {
         BrightSaber bright = new BrightSaber();
         DarkSaber dark = new DarkSaber();
@@ -55,8 +92,8 @@ public class WeaponReforgeTest {
         dark.convert = Weapon.Convert.LIGHT;
         assertNull(Leonard.verify(bright, dark));
         assertNull(Leonard.verify(dark, bright));
-        for (EclipseSaber result : new EclipseSaber[]{
-                EclipseSaber.combine(bright, dark), EclipseSaber.combine(dark, bright)}) {
+        for (MeleeWeapon result : new MeleeWeapon[]{
+                forge(bright, dark), forge(dark, bright)}) {
             assertEquals(5, result.level());
             assertEquals(5, result.tier);
             assertEquals(Weapon.Convert.LIGHT, result.convert);
@@ -68,9 +105,39 @@ public class WeaponReforgeTest {
         assertEquals(0, bright.level());
     }
 
+    @Test public void cleaveOnlyHitsNearbyHostilesOnAKill() {
+        Hero hero = new Hero();
+        hero.belongings.weapon = new UltonCleaver();
+        hero.pos = 50;
+        hero.HP = 20;
+        Mob victim = new Mob() {};
+        Mob nearby = new Mob() {
+            @Override public void damage(int amount, Object source) { HP -= amount; }
+        };
+        nearby.HP = 20;
+        nearby.pos = 51;
+        int[] previous = PathFinder.NEIGHBOURS8;
+        try {
+            PathFinder.NEIGHBOURS8 = new int[]{1};
+            Actor.chars().add(nearby);
+            victim.HP = 1;
+            hero.afterWeaponHit(victim, 10);
+            assertEquals(20, nearby.HP);
+            victim.HP = 0;
+            hero.afterWeaponHit(victim, 10);
+            assertEquals(15, nearby.HP);
+            nearby.ally = true;
+            hero.afterWeaponHit(victim, 10);
+            assertEquals(15, nearby.HP);
+        } finally {
+            Actor.chars().remove(nearby);
+            PathFinder.NEIGHBOURS8 = previous;
+        }
+    }
+
     @Test public void recipeDoesNotTreatFusedWeaponAsAnotherDarkSaber() {
-        assertFalse(EclipseSaber.canCombine(new EclipseSaber(), new BrightSaber()));
-        assertFalse(EclipseSaber.canCombine(new BrightSaber(), new BrightSaber()));
+        assertNull(SpecialReforge.recipe(new EclipseSaber(), new BrightSaber()));
+        assertNull(SpecialReforge.recipe(new BrightSaber(), new BrightSaber()));
     }
 
     @Test public void equippedWeaponKeepsItsIdentityAndGetsTheHigherLevelPlusOne() {

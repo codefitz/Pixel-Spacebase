@@ -35,7 +35,7 @@ import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
-import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.SpecialReforge;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.items.quest.DroneParts;
@@ -217,7 +217,7 @@ public class Leonard extends NPC {
     public static Item reforgeSurvivor(Item first, Item second) {
         Hero hero = SpacebaseRun.hero;
         if (hero != null && isStandaloneMelee(first) && isStandaloneMelee(second)
-                && !EclipseSaber.canCombine(first, second)) {
+                && SpecialReforge.recipe(first, second) == null) {
             if (first.isEquipped(hero)) return first;
             if (second.isEquipped(hero)) return second;
         }
@@ -253,8 +253,9 @@ public class Leonard extends NPC {
         Item first = reforgeSurvivor(item1, item2);
         Item second = first == item1 ? item2 : item1;
 
-        if (EclipseSaber.canCombine(first, second)) {
-            EclipseSaber result = EclipseSaber.combine((MeleeWeapon) first, (MeleeWeapon) second);
+        SpecialReforge recipe = SpecialReforge.recipe(first, second);
+        if (recipe != null) {
+            MeleeWeapon result = recipe.forge((MeleeWeapon) first);
             for (Item input : new Item[]{first, second}) {
                 if (input.isEquipped(SpacebaseRun.hero)) {
                     ((EquipableItem) input).doUnequip(SpacebaseRun.hero, false);

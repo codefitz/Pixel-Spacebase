@@ -120,7 +120,8 @@ public class ItemSpriteSheet {
     public static final int ULTONAXE = WEP_TIER5 + 3;
     public static final int GNOLLSHIELD = WEP_TIER5 + 4;
 
-    //8 free slots
+    public static final int ULTON_CLEAVER = WEP_TIER5 + 5;
+    public static final int PHOTON_MAUL = WEP_TIER5 + 6;
 
     private static final int MISSILE_WEP = xy(1, 10);  //16 slots
     public static final int DART = MISSILE_WEP;

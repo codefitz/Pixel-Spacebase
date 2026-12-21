@@ -25,7 +25,7 @@ import com.wafitz.pixelspacebase.Chrome;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.Item;
-import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.SpecialReforge;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -137,8 +137,9 @@ public class WndLeonard extends Window {
                         btnReforge.enable(false);
                     } else {
                         String key = "reforge";
-                        if (EclipseSaber.canCombine(btnItem1.item, btnItem2.item)) {
-                            key = "fuse_sabers";
+                        SpecialReforge recipe = SpecialReforge.recipe(btnItem1.item, btnItem2.item);
+                        if (recipe != null) {
+                            key = recipe.buttonKey;
                         } else if (isMixedWeaponPair(btnItem1.item, btnItem2.item)) {
                             key = "merge_weapons";
                         }
@@ -151,7 +152,7 @@ public class WndLeonard extends Window {
     };
 
     private static boolean isMixedWeaponPair(Item first, Item second) {
-        return first.getClass() != second.getClass() && !EclipseSaber.canCombine(first, second);
+        return first.getClass() != second.getClass() && SpecialReforge.recipe(first, second) == null;
     }
 
     private static class ItemButton extends Component {

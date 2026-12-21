@@ -106,6 +106,11 @@ import com.wafitz.pixelspacebase.items.upgrades.MappingUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.upgrades.UpgradePatch;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
+import com.wafitz.pixelspacebase.actors.buffs.Domination;
+import com.wafitz.pixelspacebase.items.blasters.WaveBlaster;
+import com.wafitz.pixelspacebase.mechanics.Ballistica;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhotonMaul;
+import com.wafitz.pixelspacebase.items.weapon.melee.UltonCleaver;
 import com.wafitz.pixelspacebase.items.weapon.melee.Flail;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
@@ -322,6 +327,26 @@ public class Hero extends Char {
         boolean hit = super.attack(enemy);
         if (hit) HullListener.hearHero(this);
         return hit;
+    }
+
+    public void afterWeaponHit(Char enemy, int damage) {
+        if (rangedWeapon != null || !isAlive()) return;
+        KindOfWeapon weapon = meleeWeapon();
+        boolean cleave = weapon instanceof UltonCleaver && !enemy.isAlive() && damage >= 2;
+        if (!cleave && !(weapon instanceof PhotonMaul && Random.Int(4) == 0)) return;
+
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            Char target = Actor.findChar(pos + offset);
+            if (!(target instanceof Mob) || !target.isAlive() || !((Mob) target).hostile
+                    || ((Mob) target).ally || target.buff(Domination.class) != null) continue;
+            if (cleave) {
+                target.damage(damage / 2, this);
+            } else {
+                Buff.prolong(target, Paralysis.class, 1f);
+                Ballistica push = new Ballistica(target.pos, target.pos + offset, Ballistica.MAGIC_BOLT);
+                WaveBlaster.throwChar(target, push, 1);
+            }
+        }
     }
 
     public boolean shoot(Char enemy, MissileWeapon wep) {

@@ -177,6 +177,7 @@ public abstract class Char extends Actor {
                 Camera.main.shake(GameMath.gate(1, shake, 5), 0.3f);
 
             enemy.damage(effectiveDamage, this);
+            if (this instanceof Hero) ((Hero) this).afterWeaponHit(enemy, effectiveDamage);
 
             if (buff(FlameOn.class) != null)
                 buff(FlameOn.class).proc(enemy);
