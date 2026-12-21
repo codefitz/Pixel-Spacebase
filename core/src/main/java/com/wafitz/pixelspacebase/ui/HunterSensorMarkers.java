@@ -12,18 +12,26 @@
  */
 package com.wafitz.pixelspacebase.ui;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
+import com.watabou.gltextures.SmartTexture;
+import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
-import com.watabou.utils.SparseArray;
+import com.watabou.noosa.Tilemap;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +43,8 @@ public class HunterSensorMarkers extends Group {
     static final int ITEM_SIGNAL = 0xFF408CFF;
     static final int TRAP_SIGNAL = 0xFFFF5A4E;
 
+    private Tilemap outline;
+    private int[] tiles;
     private final Map<Integer, ItemSprite> itemMarkers = new HashMap<>();
     private final Map<Integer, TrapMarker> trapMarkers = new HashMap<>();
 
@@ -47,10 +57,12 @@ public class HunterSensorMarkers extends Group {
 
         Level level = SpacebaseRun.level;
         if (level == null || SpacebaseRun.visible == null) return;
-        if (level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) return;
 
-        boolean itemScannerActive = HunterItemScanner.active();
+        boolean itemScannerActive = !(level instanceof DarkMazeLevel) && HunterItemScanner.active();
         boolean trapScannerActive = HunterTrapScanner.active();
+
+        if (outline != null) outline.visible = trapScannerActive;
+        if (trapScannerActive) updateOutline(level);
 
         if (itemScannerActive) {
             for (int cell : level.heaps.keyArray()) {
@@ -63,14 +75,59 @@ public class HunterSensorMarkers extends Group {
         }
 
         if (trapScannerActive) {
-            SparseArray<Vent> vents = level.vents;
-            if (vents == null) return;
-            for (int cell : vents.keyArray()) {
-                Vent vent = vents.get(cell);
+            for (int cell : level.vents.keyArray()) {
+                Vent vent = level.vents.get(cell);
                 if (vent != null && vent.active
-                        && shouldDisplayMarker(trapScannerActive, isVisible(cell))) {
+                        && !(vent.visible && isVisible(cell))) {
                     showTrapMarker(vent, cell);
                 }
+            }
+        }
+    }
+
+    static int outlineTile(int terrain) {
+        switch (terrain) {
+            case Terrain.WALL:
+            case Terrain.WALL_DECO:
+                return 1;
+            case Terrain.DOOR:
+            case Terrain.OPEN_DOOR:
+            case Terrain.LOCKED_DOOR:
+            case Terrain.SECRET_DOOR:
+                return 2;
+            default:
+                return 0;
+        }
+    }
+
+    private void updateOutline(Level level) {
+        if (outline == null) {
+            int size = SpacebaseTilemap.SIZE;
+            String key = "hunter-outline";
+            if (!TextureCache.contains(key)) {
+                // Frame zero is blank. Keep door states and wall decorations indistinguishable.
+                Bitmap sheet = Bitmap.createBitmap(4 * size, size, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(sheet);
+                Paint paint = new Paint();
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1);
+                paint.setColor(0xAA54DBC9);
+                canvas.drawRect(size + 0.5f, 0.5f, 2 * size - 0.5f, size - 0.5f, paint);
+                paint.setStrokeWidth(2);
+                paint.setColor(0xFFFFCC66);
+                canvas.drawRect(2 * size + 3, 3, 3 * size - 3, size - 3, paint);
+                TextureCache.add(key, new SmartTexture(sheet));
+            }
+            tiles = new int[level.length()];
+            outline = new Tilemap(key, new TextureFilm(key, size, size));
+            outline.map(tiles, level.width());
+            addToBack(outline);
+        }
+        for (int cell = 0; cell < tiles.length; cell++) {
+            int tile = Level.discoverable[cell] && !isVisible(cell) ? outlineTile(level.map[cell]) : 0;
+            if (tiles[cell] != tile) {
+                tiles[cell] = tile;
+                outline.updateMapCell(cell);
             }
         }
     }

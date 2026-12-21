@@ -28,13 +28,13 @@ import com.wafitz.pixelspacebase.FogOfWar;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.buffs.Hunger;
-import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.DecontaminationStation;
 import com.wafitz.pixelspacebase.effects.BannerSprites;
 import com.wafitz.pixelspacebase.effects.BlobEmitter;
 import com.wafitz.pixelspacebase.effects.EmoIcon;
@@ -105,7 +105,6 @@ import com.wafitz.pixelspacebase.windows.WndInfoItem;
 import com.wafitz.pixelspacebase.windows.WndInfoMine;
 import com.wafitz.pixelspacebase.windows.WndInfoMob;
 import com.wafitz.pixelspacebase.windows.WndInfoVent;
-import com.wafitz.pixelspacebase.windows.WndItem;
 import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.wafitz.pixelspacebase.windows.WndStory;
@@ -180,7 +179,6 @@ public class GameScene extends PixelScene {
     private ItemActionTag suitSpecial;
     private ItemActionTag salvage;
     private ItemActionTag consumeSupplies;
-    private ItemActionTag equippedItems;
     private TextureFilm equipmentIcons;
 
     @Override
@@ -455,15 +453,6 @@ public class GameScene extends PixelScene {
             }
         };
         add(consumeSupplies);
-
-        equippedItems = new ItemActionTag(0x8CADCE, new ItemSprite(ItemSpriteSheet.ARMOR_SPACESUIT, null)) {
-            @Override
-            protected void onClick() {
-                Hero hero = SpacebaseRun.hero;
-                if (canUseItemActions(hero)) showEquippedItems(hero);
-            }
-        };
-        add(equippedItems);
 
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
             mazeMovement =
@@ -811,11 +800,6 @@ public class GameScene extends PixelScene {
         if (supply != null) consumeSupplies.setItemIcon(supply.image());
         layoutChanged |= consumeSupplies.setState(supply != null, canUseItems, true);
 
-        Belongings belongings = currentHero.belongings;
-        boolean hasEquipment = armor != null || belongings.weapon != null
-                || belongings.misc1 != null || belongings.misc2 != null;
-        layoutChanged |= equippedItems.setState(currentHero.isAlive() && hasEquipment, canUseItems, true);
-
         if (layoutChanged) layoutTags();
         cellSelector.enable(currentHero.ready);
     }
@@ -830,29 +814,6 @@ public class GameScene extends PixelScene {
         return hero.heroClass == HeroClass.DM3000
                 ? hero.belongings.getItem(TorchBattery.class)
                 : hero.belongings.getItem(Food.class);
-    }
-
-    private static void showEquippedItems(Hero hero) {
-        Belongings gear = hero.belongings;
-        ArrayList<Item> items = new ArrayList<>(5);
-        for (Item item : new Item[]{gear.weapon, gear.armor, gear.misc1, gear.misc2, HoverPod.equippedBlaster(hero)}) {
-            if (item != null) items.add(item);
-        }
-        if (items.isEmpty()) return;
-
-        String[] names = new String[items.size()];
-        Image[] icons = new Image[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            names[i] = items.get(i).name();
-            icons[i] = new ItemSprite(items.get(i));
-        }
-        ready();
-        show(new WndOptions(Messages.get(GameScene.class, "equipped_items"), "", icons, names) {
-            @Override
-            protected void onSelect(int index) {
-                show(new WndItem(null, items.get(index), true));
-            }
-        });
     }
 
     private static class ItemActionTag extends Tag {
@@ -942,7 +903,6 @@ public class GameScene extends PixelScene {
         if (scene.suitSpecial.visible) tags.add(scene.suitSpecial);
         if (scene.consumeSupplies.visible) tags.add(scene.consumeSupplies);
         if (scene.salvage.visible) tags.add(scene.salvage);
-        if (scene.equippedItems.visible) tags.add(scene.equippedItems);
 
         boolean flip = PixelSpacebase.flipTags();
         float tagWidth = scene.attack.width();
@@ -1021,7 +981,9 @@ public class GameScene extends PixelScene {
         sprite.visible = SpacebaseRun.visible[mob.pos];
         mobs.add(sprite);
         sprite.link(mob);
-        hunterSignatures.add(new HunterSignature(mob));
+        if (!(mob instanceof DecontaminationStation)) {
+            hunterSignatures.add(new HunterSignature(mob));
+        }
     }
 
     private synchronized void prompt(String text) {
