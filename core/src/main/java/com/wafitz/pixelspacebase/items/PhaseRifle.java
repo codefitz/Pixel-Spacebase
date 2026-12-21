@@ -47,10 +47,11 @@ public class PhaseRifle extends Item {
     public void execute(Hero hero, String action) {
         super.execute(hero, action);
         if (!defaultAction.equals(action)) return;
-        if (hero.belongings.getItem(TorchBattery.class) == null) {
-            GLog.w(Messages.get(this, "no_battery"));
-        } else if (LOAD.equals(action)) {
-            load(hero);
+        if (LOAD.equals(action)) {
+            if (!load(hero)) {
+                GLog.w(Messages.get(this, "no_battery"));
+                return;
+            }
             GLog.i(Messages.get(this, "loaded"));
             hero.busy();
             hero.sprite.operate(hero.pos);
@@ -85,18 +86,19 @@ public class PhaseRifle extends Item {
         }
     }
 
-    void load(Hero hero) {
+    boolean load(Hero hero) {
+        TorchBattery battery = hero.belongings.getItem(TorchBattery.class);
+        if (battery == null || !LOAD.equals(defaultAction)) return false;
+        battery.detach(hero.belongings.backpack);
         setLoaded(true);
         updateQuickslot();
         hero.spend(1f);
+        return true;
     }
 
     int fire(Hero hero, Integer cell) {
         if (cell == null || cell == hero.pos || !SHOOT.equals(defaultAction)) return -1;
-        TorchBattery battery = hero.belongings.getItem(TorchBattery.class);
-        if (battery == null) return -1;
         setLoaded(false);
-        battery.detach(hero.belongings.backpack);
         updateQuickslot();
         return new Ballistica(hero.pos, cell, Ballistica.STOP_TARGET | Ballistica.STOP_CHARS).collisionPos;
     }

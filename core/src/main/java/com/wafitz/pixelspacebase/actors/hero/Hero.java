@@ -2011,7 +2011,7 @@ public class Hero extends Char {
 
         if (subClass == HeroSubClass.GLADIATOR) {
             if (hit) {
-                Buff.affect(this, Combo.class).hit();
+                Buff.affect(this, Combo.class).hit(enemy);
             } else {
                 Combo combo = buff(Combo.class);
                 if (combo != null) combo.miss();

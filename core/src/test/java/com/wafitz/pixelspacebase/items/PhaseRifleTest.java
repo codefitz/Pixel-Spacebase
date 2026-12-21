@@ -34,18 +34,20 @@ public class PhaseRifleTest {
             }};
             hero.belongings.backpack.items.add(new TorchBattery());
             assertEquals(-1, rifle.fire(hero, 15));
-            rifle.load(hero);
+            assertTrue(rifle.load(hero));
             assertEquals(1f, hero.turns, 0f);
             assertTrue(rifle.usesTargeting);
+            assertNull(hero.belongings.getItem(TorchBattery.class));
             assertEquals(-1, rifle.fire(hero, null));
             assertEquals(-1, rifle.fire(hero, hero.pos));
-            assertNotNull(hero.belongings.getItem(TorchBattery.class));
             assertEquals(15, rifle.fire(hero, 15));
             assertFalse(rifle.usesTargeting);
             assertNull(hero.belongings.getItem(TorchBattery.class));
+            assertFalse(rifle.load(hero));
+            assertEquals(1f, hero.turns, 0f);
             hero.belongings.backpack.items.add(new TorchBattery());
             assertEquals(-1, rifle.fire(hero, 18));
-            rifle.load(hero);
+            assertTrue(rifle.load(hero));
             assertEquals(enemy.pos, rifle.fire(hero, 18));
             assertNull(hero.belongings.getItem(TorchBattery.class));
         } finally {
