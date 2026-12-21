@@ -27,6 +27,10 @@ import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
+import com.wafitz.pixelspacebase.mines.AdrenalBoost;
+import com.wafitz.pixelspacebase.mines.AlienEgg;
+import com.wafitz.pixelspacebase.mines.KoltoPod;
+import com.wafitz.pixelspacebase.mines.WeakForcefield;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import org.junit.After;
 import org.junit.Before;
@@ -41,6 +45,13 @@ import static org.junit.Assert.*;
 
 public class WorkshopCatalogTest {
     private int previousDepth;
+
+    @Test public void stimulantsAndBlackGooUseTheirOwnSections() {
+        assertEquals(WorkshopCatalog.Section.PLASMIDS, WorkshopCatalog.section(new AdrenalBoost.Device()));
+        assertEquals(WorkshopCatalog.Section.PLASMIDS, WorkshopCatalog.section(new KoltoPod.Device()));
+        assertEquals(WorkshopCatalog.Section.PLASMIDS, WorkshopCatalog.section(new WeakForcefield.Device()));
+        assertEquals(WorkshopCatalog.Section.EVERYTHING_ELSE, WorkshopCatalog.section(new AlienEgg.Device()));
+    }
 
     @Before public void startAtFirstDeck() {
         previousDepth = Statistics.deepestFloor;
@@ -62,6 +73,7 @@ public class WorkshopCatalogTest {
         List<WorkshopCatalog.Recipe> recipes = WorkshopCatalog.recipes();
         assertEquals(800, recipe(recipes, Nanobots.class).price);
         WorkshopCatalog.Recipe rifle = recipe(recipes, PhaseRifle.class);
+        assertEquals(WorkshopCatalog.Section.BLASTERS, rifle.section);
         assertEquals(6, rifle.deck);
         assertEquals(640, rifle.price);
         assertEquals(896, WorkshopCatalog.fabricationPrice(rifle.item, 8, rifle.deck, 26));

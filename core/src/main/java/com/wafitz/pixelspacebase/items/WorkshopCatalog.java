@@ -163,20 +163,21 @@ public final class WorkshopCatalog {
     }
 
     static Section section(Item item) {
-        if (item instanceof Blaster) return Section.BLASTERS;
+        if (item instanceof Blaster || item instanceof PhaseRifle) return Section.BLASTERS;
         if (item instanceof Plasmid) {
             return ((Plasmid) item).isGrenade() ? Section.ORDNANCE : Section.PLASMIDS;
         }
+        if (item instanceof Mine.StimulantDevice) return Section.PLASMIDS;
         if (item instanceof Food) return Section.FOOD;
         if (item instanceof Module || item instanceof EquippableModule) return Section.MODULES;
         if (item.goesInOrdnanceKit() || item instanceof GrenadeUpgrade || item instanceof MissileWeapon
-                || item instanceof Mine.Device || item instanceof Bomb) {
+                || item instanceof Bomb) {
             return Section.ORDNANCE;
         }
         if (item instanceof Upgrade) return Section.UPGRADES;
         if (item instanceof Armor) return Section.ARMOR;
         if (item instanceof Container) return Section.BACKPACK_EXTENSIONS;
-        if (item instanceof Weapon || item instanceof PhaseRifle) return Section.WEAPONS;
+        if (item instanceof Weapon) return Section.WEAPONS;
         return Section.EVERYTHING_ELSE;
     }
 }

@@ -304,7 +304,7 @@ public class Armor extends EquipableItem {
     }
 
     public int DRMax(int lvl) {
-        int effectiveTier = tier;
+        int effectiveTier = this instanceof Uniform ? 2 : tier;
         if (enhancement != null) effectiveTier += enhancement.tierDRAdjust();
         effectiveTier = Math.max(0, effectiveTier);
 
