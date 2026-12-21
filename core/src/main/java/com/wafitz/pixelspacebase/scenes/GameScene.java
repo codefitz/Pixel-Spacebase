@@ -479,7 +479,7 @@ public class GameScene extends PixelScene {
                 PhaseShiftUpgrade.appear(SpacebaseRun.hero, SpacebaseRun.hero.pos);
                 break;
             case FALL:
-                Chasm.heroLand();
+                if (SpacebaseRun.depth != 0) Chasm.heroLand();
                 break;
             case BREACH_SHORTCUT:
                 if (SpacebaseRun.depth == 1 && Statistics.breachShortcutMelted) {
@@ -547,7 +547,10 @@ public class GameScene extends PixelScene {
         Camera.main.target = hero;
 
         if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
-            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel
+            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.CompactorLevel) {
+                GLog.w(Messages.get(SpacebaseRun.level, "arrival",
+                        ((com.wafitz.pixelspacebase.levels.CompactorLevel) SpacebaseRun.level).remaining()));
+            } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel
                     || SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
                 GLog.h(Messages.get(SpacebaseRun.level, Statistics.yGone() ? "stranded" : "arrival"));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {

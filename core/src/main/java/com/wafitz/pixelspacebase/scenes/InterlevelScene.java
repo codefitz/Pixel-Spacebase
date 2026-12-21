@@ -265,11 +265,13 @@ public class InterlevelScene extends PixelScene {
 
         Actor.fixTime();
         int targetDepth = SpacebaseRun.fallTargetDepth();
-        if (!Statistics.yGone()) {
+        if (targetDepth != 0 && !Statistics.yGone()) {
             Buff.affect(SpacebaseRun.hero, YRescueJourney.class).recordFall(SpacebaseRun.depth, SpacebaseRun.hero.pos);
         }
-        Workshop.carryStockFrom(SpacebaseRun.level);
-        StationCat.carryFollowerFrom(SpacebaseRun.level);
+        if (targetDepth != 0) {
+            Workshop.carryStockFrom(SpacebaseRun.level);
+            StationCat.carryFollowerFrom(SpacebaseRun.level);
+        }
         SpacebaseRun.saveAll();
 
         Level level;
@@ -278,9 +280,10 @@ public class InterlevelScene extends PixelScene {
         } else {
             SpacebaseRun.depth = targetDepth;
             level = SpacebaseRun.loadOrCreateLevel(targetDepth);
-            Workshop.deliverStorageTo(level);
+            if (targetDepth != 0) Workshop.deliverStorageTo(level);
         }
-        int landingCell = level.fallLandingCell(fallIntoDoorlessRoom);
+        if (targetDepth == 0) Statistics.compactorVisited = true;
+        int landingCell = targetDepth == 0 ? level.entrance : level.fallLandingCell(fallIntoDoorlessRoom);
         if (level.isDoorlessRoomCell(landingCell)) {
             Statistics.sealedRoomFalls++;
         }

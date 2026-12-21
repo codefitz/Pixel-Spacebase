@@ -22,6 +22,7 @@ package com.wafitz.pixelspacebase.levels.features;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.buffs.Bleeding;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
@@ -46,10 +47,16 @@ public class Chasm {
 
     public static boolean jumpConfirmed = false;
 
+    public static class OpenSpace { }
+
+    private static boolean lostInSpace() {
+        return SpacebaseRun.depth == 1 && Statistics.compactorVisited && !SpacebaseRun.isRescueSideLevel();
+    }
+
     public static void heroJump(final Hero hero) {
         GameScene.show(
                 new WndOptions(Messages.get(Chasm.class, "chasm"),
-                        Messages.get(Chasm.class, "jump"),
+                        Messages.get(Chasm.class, lostInSpace() ? "vacuum" : "jump"),
                         Messages.get(Chasm.class, "yes"),
                         Messages.get(Chasm.class, "no")) {
                     @Override
@@ -77,6 +84,10 @@ public class Chasm {
 
         if (SpacebaseRun.hero.isAlive()) {
             SpacebaseRun.hero.interrupt();
+            if (lostInSpace()) {
+                SpacebaseRun.hero.permanentDeath(OpenSpace.class, Messages.get(Chasm.class, "space"));
+                return;
+            }
             InterlevelScene.mode = InterlevelScene.Mode.FALL;
             InterlevelScene.fallIntoDoorlessRoom = SpacebaseRun.level instanceof RegularLevel
                     && ((RegularLevel) SpacebaseRun.level).isExteriorPlatformJump(pos);

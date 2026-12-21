@@ -251,6 +251,9 @@ public class SpacebaseRun {
 
         Level level;
         switch (depth) {
+            case 0:
+                level = new com.wafitz.pixelspacebase.levels.CompactorLevel();
+                break;
             case 1:
             case 2:
             case 3:
@@ -308,6 +311,7 @@ public class SpacebaseRun {
 
         resetVisibilityForLevel(level);
         level.create();
+        if (depth == 0) return level;
 
         if (!isRescueSideLevel()) {
             recordHunterSuitPlacement(level);
@@ -506,7 +510,7 @@ public class SpacebaseRun {
 
     // wafitz.v1 - You get a shop, you get a shop, every level get's a shop!
     public static boolean workshopOnLevel() {
-        return !isRescueSideLevel() && !bossLevel();
+        return depth > 0 && !isRescueSideLevel() && !bossLevel();
     }
 
     public static boolean bossLevel() {
@@ -560,7 +564,7 @@ public class SpacebaseRun {
             journey.arrived(depth);
             journey = journey.resumeSuspendedRescue(hero);
         }
-        if (!Statistics.yGone()) YRescuer.placeOn(level);
+        if (depth != 0 && !Statistics.yGone()) YRescuer.placeOn(level);
         if (!Statistics.yGone() && level.isDoorlessRoomCell(hero.pos)) {
             Buff.affect(hero, StrandedRoomRescue.class);
         } else {
@@ -596,7 +600,7 @@ public class SpacebaseRun {
     }
 
     static int fallTargetDepth(int currentDepth) {
-        return currentDepth > 1 ? previousDepth(currentDepth) : currentDepth + 1;
+        return currentDepth == 0 ? 1 : previousDepth(currentDepth);
     }
 
     public static void dropHeapToDepth(Heap heap, int depth) {
@@ -964,7 +968,7 @@ public class SpacebaseRun {
 
         droppedItems = new SparseArray<>();
         droppedHeaps = new SparseArray<>();
-        for (int i = 1; i <= Statistics.deepestFloor + 1; i++) {
+        for (int i = 0; i <= Statistics.deepestFloor + 1; i++) {
             ArrayList<Item> dropped = new ArrayList<>();
             if (bundle.contains(Messages.format(DROPPED, i)))
                 for (Bundlable b : bundle.getCollection(Messages.format(DROPPED, i))) {
@@ -1074,7 +1078,7 @@ public class SpacebaseRun {
             if (saves != null) for (File save : saves) {
                 if (save.getName().startsWith(gameFile(cl) + ".rescue.")) Game.instance.deleteFile(save.getName());
             }
-            for (int depth = 1; depth <= 26; depth++) {
+            for (int depth = 0; depth <= 26; depth++) {
                 Game.instance.deleteFile(Messages.format(depthFile(cl), depth));
             }
         }

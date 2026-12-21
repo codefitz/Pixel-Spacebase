@@ -45,6 +45,7 @@ public class Statistics {
     public static int yRescueDepartures = 0;
     public static int sealedRoomFalls = 0;
     public static boolean yVisitedMaze;
+    public static boolean compactorVisited;
     public static boolean breachShortcutMelted;
     private static int yZaps;
 
@@ -79,6 +80,7 @@ public class Statistics {
         sealedRoomFalls = 0;
         yVisitedMaze = false;
         yZaps = 0;
+        compactorVisited = false;
         breachShortcutMelted = false;
 
     }
@@ -114,6 +116,7 @@ public class Statistics {
         bundle.put(SEALED_ROOM_FALLS, sealedRoomFalls);
         bundle.put("yVisitedMaze", yVisitedMaze);
         bundle.put("yZaps", yZaps);
+        bundle.put("compactorVisited", compactorVisited);
         bundle.put("breachShortcutMelted", breachShortcutMelted);
     }
 
@@ -136,6 +139,7 @@ public class Statistics {
         yVisitedMaze = bundle.getBoolean("yVisitedMaze") || bundle.getBoolean("yPunishedZap");
         yZaps = bundle.getInt("yZaps");
         if (bundle.getBoolean("yPunishedZap")) yZaps = Math.max(1, yZaps);
+        compactorVisited = bundle.getBoolean("compactorVisited");
         breachShortcutMelted = bundle.getBoolean("breachShortcutMelted");
     }
 

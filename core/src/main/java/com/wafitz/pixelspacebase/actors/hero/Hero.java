@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.BuildConfig;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.GamesInProgress;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.Rankings;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.HullListener;
@@ -116,6 +117,7 @@ import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
 import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.LastLevel;
+import com.wafitz.pixelspacebase.levels.CompactorLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -548,6 +550,8 @@ public class Hero extends Char {
         boolean preserveShapeshift = preserveShapeshiftForNextSpend;
         preserveShapeshiftForNextSpend = false;
         if (time > 0) {
+            if (this == SpacebaseRun.hero && SpacebaseRun.level instanceof CompactorLevel)
+                ((CompactorLevel) SpacebaseRun.level).recordTurn();
             com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue rescue = buff(
                     com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue.class);
             if (rescue != null) rescue.recordHeroTurn();
@@ -623,6 +627,8 @@ public class Hero extends Char {
 
     @Override
     public boolean act() {
+        if (SpacebaseRun.level instanceof CompactorLevel
+                && ((CompactorLevel) SpacebaseRun.level).resolveTurn(this)) return false;
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel
                 && ((com.wafitz.pixelspacebase.levels.DarkMazeLevel) SpacebaseRun.level).exitReached) return false;
         YRescueJourney journey = buff(YRescueJourney.class);
@@ -1651,12 +1657,12 @@ public class Hero extends Char {
 
             curAction = new HeroAction.Unlock(cell);
 
-        } else if (!SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.exit && SpacebaseRun.depth < 26) {
+        } else if (SpacebaseRun.depth > 0 && !SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.exit && SpacebaseRun.depth < 26) {
 
             curAction = new HeroAction.Descend(cell);
 
         } else if (isBreachShortcutDoor(cell)
-                || (!SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.entrance)) {
+                || (SpacebaseRun.depth > 0 && !SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.entrance)) {
 
             curAction = new HeroAction.Ascend(cell);
 
@@ -1865,6 +1871,18 @@ public class Hero extends Char {
             GameScene.show(new WndResurrect(clone, cause));
 
         }
+    }
+
+    // No body remains for a clone or a rescue.
+    public void permanentDeath(Class<?> cause, String message) {
+        curAction = null;
+        berserk = null;
+        Actor.fixTime();
+        super.die(cause);
+        reallyDie((Doom) () -> {
+            GLog.n(message);
+            if (!BuildConfig.DEBUG) Rankings.INSTANCE.submit(false, cause);
+        });
     }
 
     public static void reallyDie(Object cause) {

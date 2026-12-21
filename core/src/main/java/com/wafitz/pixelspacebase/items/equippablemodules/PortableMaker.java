@@ -128,6 +128,10 @@ public class PortableMaker extends EquippableModule {
     @Override
     public void execute(Hero hero, String action) {
 
+        if (SpacebaseRun.depth == 0 && (AC_SET.equals(action) || AC_RETURN.equals(action))) {
+            GLog.w(Messages.get(this, "preventing"));
+            return;
+        }
         boolean paired = Rescue.isPaired();
         if (paired && (AC_SET.equals(action) || AC_UNSET.equals(action) || AC_ZAP.equals(action))) return;
         if (paired && AC_RETURN.equals(action)) {

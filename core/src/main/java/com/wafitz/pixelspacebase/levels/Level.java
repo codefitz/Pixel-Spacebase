@@ -228,7 +228,7 @@ public abstract class Level implements Bundlable {
         Arrays.fill(pressurized, false);
         litViewDistance = viewDistance;
 
-        if (!(SpacebaseRun.bossLevel() || SpacebaseRun.depth == 21) /*final shop floor*/) {
+        if (SpacebaseRun.depth != 0 && !(SpacebaseRun.bossLevel() || SpacebaseRun.depth == 21) /*final shop floor*/) {
             addItemToSpawn(Generator.random(Generator.Category.FOOD));
             if (SpacebaseRun.hero.heroClass == HeroClass.DM3000) {
                 addItemToSpawn(new TorchBattery());
