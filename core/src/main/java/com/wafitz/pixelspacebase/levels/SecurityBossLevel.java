@@ -481,13 +481,19 @@ public class SecurityBossLevel extends Level {
     }
 
     Item weaponToHold(KindOfWeapon equipped, Iterable<Item> backpack) {
-        if (equipped != null && !equipped.isMirrored()) {
-            return equipped;
-        }
         Item strongest = null;
         int bestScore = 0;
 
         for (Item item : backpack) {
+            if (equipped != null && !equipped.isMirrored()
+                    && item instanceof KindOfWeapon && !(item instanceof MissileWeapon)
+                    && !((KindOfWeapon) item).isMirrored()) {
+                return equipped;
+            }
+            if (equipped != null && !equipped.isMirrored()
+                    && item instanceof KindOfWeapon && !(item instanceof MissileWeapon)) {
+                continue;
+            }
             int score = offensiveScore(item);
             if (score > bestScore) {
                 bestScore = score;
@@ -499,13 +505,13 @@ public class SecurityBossLevel extends Level {
     }
 
     private int offensiveScore(Item item) {
-        if (item instanceof KindOfWeapon) {
-            return ((KindOfWeapon) item).max();
-        } else if (item instanceof MissileWeapon) {
+        if (item instanceof MissileWeapon) {
             return item.quantity() >= MIN_RANGED_USES ? ((MissileWeapon) item).max() + item.quantity() : 0;
         } else if (item instanceof Blaster) {
             Blaster blaster = (Blaster) item;
             return blaster.curCharges >= MIN_RANGED_USES ? 8 + blaster.level() * 2 + blaster.curCharges : 0;
+        } else if (item instanceof KindOfWeapon) {
+            return ((KindOfWeapon) item).max();
         }
         return 0;
     }

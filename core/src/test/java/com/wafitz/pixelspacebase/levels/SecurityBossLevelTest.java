@@ -6,6 +6,10 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.CaptainBoss;
 import com.wafitz.pixelspacebase.actors.mobs.MaskedPrisoner;
+import com.wafitz.pixelspacebase.items.blasters.MissileBlaster;
+import com.wafitz.pixelspacebase.items.containers.Container;
+import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Dart;
 import com.wafitz.pixelspacebase.sprites.CaptainBossSprite;
 
 import org.junit.Test;
@@ -16,6 +20,27 @@ import java.util.HashSet;
 import static org.junit.Assert.*;
 
 public class SecurityBossLevelTest {
+    @Test public void yPreservesOnlyEquippedWeapon() {
+        SecurityBossLevel level = new SecurityBossLevel();
+        Dagger equipped = new Dagger();
+        Container backpack = new Container();
+        Container kit = new Container();
+        backpack.items.add(kit);
+
+        assertNull(level.weaponToHold(equipped, backpack));
+        Dart darts = new Dart();
+        darts.quantity(20);
+        kit.items.add(darts);
+        assertSame(darts, level.weaponToHold(equipped, backpack));
+        kit.items.clear();
+        MissileBlaster blaster = new MissileBlaster();
+        blaster.curCharges = 20;
+        kit.items.add(blaster);
+        assertSame(blaster, level.weaponToHold(equipped, backpack));
+        kit.items.add(new Dagger());
+        assertSame(equipped, level.weaponToHold(equipped, backpack));
+    }
+
     @Test public void captainUntilFirstClearExceptForLegacyCaptainPlayers() throws Exception {
         Field global = Badges.class.getDeclaredField("global");
         global.setAccessible(true);
