@@ -36,6 +36,7 @@ import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.MedigelDroplet;
 import com.wafitz.pixelspacebase.items.QuantumChest;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.modules.TechModule;
@@ -1192,6 +1193,11 @@ public abstract class RegularLevel extends Level {
         Item item = Bones.get();
         if (item != null) {
             drop(item, randomDropCell()).type = Heap.Type.REMAINS;
+        }
+
+        // Place loose medigel separately so it never consumes a regular loot roll.
+        for (int i = 0; i < 2; i++) {
+            drop(new MedigelDroplet(), randomDropCell());
         }
 
         if (this instanceof MaintenanceLevel && Workshop.guardianDeck() == SpacebaseRun.depth) {
