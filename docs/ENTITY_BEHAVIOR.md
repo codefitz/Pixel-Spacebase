@@ -135,7 +135,7 @@ boss detours still enter the encounter through their dedicated arena landing.
 | Alien DNA | Risk/reward self-modification artifact. Repeated use damages or can kill the hero, but grants enhanced lifeforce progression. |
 | Stealth Module | Cloak/camouflage artifact. Grants invisibility until cancelled, charge expires, or the player attacks/uses obvious actions. |
 | HoloPad | Hologram/companion-flavored artifact with holobattery progression and quest flavor. |
-| Gravity Gun | Pulls or moves enemies/player through space, with boss-arena limitations. |
+| Gravity Gun | Grabs loose items or holds an enemy for a second click in the same turn. Throws deal damage equal to distance plus gun level. Open space kills the target. Wall grappling moves the hero. |
 | Time Folder | Stasis and time-freeze utility. Can make the hero invulnerable while time passes or allow actions while time is frozen. |
 | Portable Maker / Portal Tunneler | Stores a coordinate and returns/relocates using spacetime tunneling behavior. |
 | Matter Recycler (`PortableRender`) | One-time compact reclamation rig for breaking selected items into parts. |

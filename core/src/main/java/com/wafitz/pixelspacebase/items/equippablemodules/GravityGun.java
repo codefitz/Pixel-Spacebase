@@ -27,9 +27,12 @@ import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Cripple;
 import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.GravityTether;
 import com.wafitz.pixelspacebase.effects.Pushing;
+import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.CellSelector;
@@ -98,7 +101,26 @@ public class GravityGun extends EquippableModule {
 
         @Override
         public void onSelect(Integer target) {
-            if (target != null && (SpacebaseRun.level.visited[target] || SpacebaseRun.level.mapped[target])) {
+            if (target == null) return;
+            Level deck = SpacebaseRun.level;
+            if (SpacebaseRun.visible[target] || deck.visited[target] || deck.mapped[target]) {
+                Char occupant = Actor.findChar(target);
+                if (occupant != null && occupant != curUser) {
+                    if (!(occupant instanceof Mob) || !canLift((Mob) occupant)) {
+                        GLog.w(Messages.get(GravityGun.class, "cant_pull"));
+                        return;
+                    }
+                    QuickSlotButton.cancel();
+                    curUser.sprite.parent.add(new GravityTether(curUser.pos, target, null));
+                    GameScene.selectCell(new ThrowTarget(curUser, (Mob) occupant));
+                    return;
+                }
+
+                Heap heap = deck.heaps.get(target);
+                if (heap != null && heap.type == Heap.Type.HEAP && heap.peek() != null) {
+                    grab(curUser, heap);
+                    return;
+                }
 
                 //ballistica does not go through walls on pre-rework boss arenas
                 int missileProperties = (SpacebaseRun.depth == 10 || SpacebaseRun.depth == 15 || SpacebaseRun.depth == 20 || SpacebaseRun.depth == 25) ?
@@ -106,47 +128,9 @@ public class GravityGun extends EquippableModule {
 
                 final Ballistica pull = new Ballistica(curUser.pos, target, missileProperties);
 
-                //determine if we're grabbing an enemy, pulling to a location, or doing nothing.
+                // Keep the wall grapple, but never pull an intervening character.
                 if (Actor.findChar(pull.collisionPos) != null) {
-                    int newPos = -1;
-                    for (int i : pull.subPath(1, pull.dist)) {
-                        if (!Level.solid[i] && Actor.findChar(i) == null) {
-                            newPos = i;
-                            break;
-                        }
-                    }
-                    if (newPos == -1) {
-                        GLog.w(Messages.get(GravityGun.class, "does_nothing"));
-                    } else {
-                        final int newMobPos = newPos;
-                        final Char affected = Actor.findChar(pull.collisionPos);
-                        int chargeUse = SpacebaseRun.level.distance(affected.pos, newMobPos);
-                        if (chargeUse > charge) {
-                            GLog.w(Messages.get(GravityGun.class, "no_charge"));
-                            return;
-                        } else if (affected.properties().contains(Char.Property.IMMOVABLE)) {
-                            GLog.w(Messages.get(GravityGun.class, "cant_pull"));
-                            return;
-                        } else {
-                            charge -= chargeUse;
-                            updateQuickslot();
-                        }
-                        curUser.busy();
-                        curUser.sprite.parent.add(new GravityTether(curUser.pos, affected.pos, new Callback() {
-                            public void call() {
-                                Actor.add(new Pushing(affected, affected.pos, newMobPos, new Callback() {
-                                    public void call() {
-                                        SpacebaseRun.level.press(newMobPos, affected);
-                                    }
-                                }));
-                                affected.pos = newMobPos;
-                                SpacebaseRun.observe();
-                                GameScene.updateFog();
-                                curUser.spendAndNext(1f);
-                            }
-                        }));
-                    }
-
+                    GLog.i(Messages.get(GravityGun.class, "nothing_to_grab"));
                 } else if (Level.solid[pull.path.get(pull.dist)]
                         || (pull.dist > 0 && Level.solid[pull.path.get(pull.dist - 1)])
                         || (pull.path.size() > pull.dist + 1 && Level.solid[pull.path.get(pull.dist + 1)])
@@ -197,6 +181,74 @@ public class GravityGun extends EquippableModule {
             return Messages.get(GravityGun.class, "prompt");
         }
     };
+
+    void grab(Hero hero, Heap heap) {
+        if (heap.peek().doPickUp(hero)) {
+            heap.pickUp();
+            charge--;
+            updateQuickslot();
+        }
+    }
+
+    static boolean canLift(Mob mob) {
+        return mob.hostile && !mob.ally && mob.isAlive()
+                && !mob.properties().contains(Char.Property.IMMOVABLE);
+    }
+
+    static boolean isVoid(int cell) {
+        // The space backdrop includes unused map cells outside the hull.
+        return Level.pit[cell] || !Level.discoverable[cell];
+    }
+
+    static boolean canLand(int cell) {
+        Level deck = SpacebaseRun.level;
+        return Actor.findChar(cell) == null && (isVoid(cell)
+                || ((SpacebaseRun.visible[cell] || deck.visited[cell] || deck.mapped[cell])
+                && !Level.solid[cell] && (Level.passable[cell] || Level.avoid[cell])));
+    }
+
+    void land(Hero hero, Mob enemy, int cell) {
+        if (isVoid(cell)) {
+            // Keep death effects and quest drops on the deck at the launch tile.
+            Chasm.mobFall(enemy);
+        } else {
+            int damage = SpacebaseRun.level.distance(enemy.pos, cell) + level();
+            enemy.pos = cell;
+            enemy.damage(damage, hero);
+            if (enemy.isAlive()) SpacebaseRun.level.press(cell, enemy);
+        }
+    }
+
+    // The hero keeps the turn while aiming. Cancelling releases the target for free.
+    private class ThrowTarget implements CellSelector.Listener {
+        private final Hero hero;
+        private final Mob enemy;
+
+        ThrowTarget(Hero hero, Mob enemy) {
+            this.hero = hero;
+            this.enemy = enemy;
+        }
+
+        @Override
+        public void onSelect(Integer cell) {
+            if (cell == null) return;
+            if (!canLand(cell)) {
+                GLog.w(Messages.get(GravityGun.class, "invalid_landing"));
+                GameScene.selectCell(new ThrowTarget(hero, enemy));
+                return;
+            }
+
+            charge--;
+            updateQuickslot();
+            Actor.add(new Pushing(enemy, enemy.pos, cell, () -> land(hero, enemy, cell)));
+            hero.spendAndNext(1f);
+        }
+
+        @Override
+        public String prompt() {
+            return Messages.get(GravityGun.class, "throw_prompt", enemy.name);
+        }
+    }
 
     @Override
     protected ModuleBuff passiveBuff() {
