@@ -64,10 +64,10 @@ import java.util.HashSet;
 
 public class ContainmentMass extends Mob {
 
-    private static final int MOTE_INTERVAL = 2;
-    private static final int MOTE_LIMIT = 2;
+    private static final int MOTES_PER_TURN = 5;
+    private static final int MOTE_LIMIT = 20;
     private static final String MOTE_TURNS = "moteTurns";
-    private int moteTurns = -1;
+    private boolean sheddingMotes;
 
     {
         spriteClass = ContainmentMassSprite.class;
@@ -108,17 +108,16 @@ public class ContainmentMass extends Mob {
         //heals 1 health per turn
         HP = Math.min(HT, HP + 1);
 
-        if (moteTurns == -1) {
-            if (SpacebaseRun.visible[pos]) moteTurns = MOTE_INTERVAL;
-        } else if (--moteTurns == 0) {
-            moteTurns = MOTE_INTERVAL;
-            shedMote();
+        if (sheddingMotes) {
+            shedMotes();
+        } else {
+            sheddingMotes = SpacebaseRun.visible[pos];
         }
 
         return super.act();
     }
 
-    private void shedMote() {
+    private void shedMotes() {
         Level level = SpacebaseRun.level;
         int livingMotes = 0;
         for (Mob mob : level.mobs) {
@@ -132,13 +131,14 @@ public class ContainmentMass extends Mob {
                 cells.add(cell);
             }
         }
-        if (cells.isEmpty()) return;
-
-        BreachMote mote = new BreachMote();
-        mote.pos = Random.element(cells);
-        mote.aggro(SpacebaseRun.hero);
-        mote.target = SpacebaseRun.hero.pos;
-        GameScene.add(mote, TICK);
+        int count = Math.min(MOTES_PER_TURN, MOTE_LIMIT - livingMotes);
+        for (int i = 0; i < count && !cells.isEmpty(); i++) {
+            BreachMote mote = new BreachMote();
+            mote.pos = cells.remove(Random.Int(cells.size()));
+            mote.aggro(SpacebaseRun.hero);
+            mote.target = SpacebaseRun.hero.pos;
+            GameScene.add(mote, TICK);
+        }
     }
 
     @Override
@@ -235,13 +235,14 @@ public class ContainmentMass extends Mob {
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
-        bundle.put(MOTE_TURNS, moteTurns);
+        // Preserve the old countdown format where -1 means unseen.
+        bundle.put(MOTE_TURNS, sheddingMotes ? 1 : -1);
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
-        if (bundle.contains(MOTE_TURNS)) moteTurns = bundle.getInt(MOTE_TURNS);
+        if (bundle.contains(MOTE_TURNS)) sheddingMotes = bundle.getInt(MOTE_TURNS) >= 0;
         BossHealthBar.assignBoss(this);
     }
 
