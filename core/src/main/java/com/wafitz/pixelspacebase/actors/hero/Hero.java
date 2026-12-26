@@ -1506,7 +1506,8 @@ public class Hero extends Char {
                 int lookAhead = (int) GameMath.gate(0, path.size() - 1, 2);
                 for (int i = 0; i < lookAhead; i++) {
                     int cell = path.get(i);
-                    if ((!Level.passable[cell] && !canFlyOver(cell)) || SpacebaseRun.level.isPlasmaCell(cell)
+                    if ((!Level.passable[cell] && !canFlyOver(cell))
+                            || (!flying && SpacebaseRun.level.isPlasmaCell(cell))
                             || (SpacebaseRun.visible[cell] && Actor.findChar(cell) != null)) {
                         newPath = true;
                         break;

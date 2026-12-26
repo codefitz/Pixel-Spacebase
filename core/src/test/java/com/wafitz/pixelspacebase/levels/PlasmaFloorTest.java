@@ -21,9 +21,10 @@ import static org.junit.Assert.assertTrue;
 public class PlasmaFloorTest {
 
     @Test
-    public void heroOnlyEntersPlasmaAsTheDestination() {
+    public void onlyFlyingHeroCanCrossPlasmaEnRoute() {
         Level previousLevel = SpacebaseRun.level;
         Hero previousHero = SpacebaseRun.hero;
+        boolean[] previousAvoid = Level.avoid;
         try {
             Level level = SpacebaseRun.level = new TestPlasmaLevel(6, 5);
             Hero hero = SpacebaseRun.hero = new Hero();
@@ -34,6 +35,10 @@ public class PlasmaFloorTest {
             level.map[14] = Terrain.WATER;
             assertEquals(8, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
             pass[8] = false;
+            Level.avoid = new boolean[level.length()];
+            hero.flying = true;
+            assertEquals(14, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
+            hero.flying = false;
             assertNull(SpacebaseRun.findPath(hero, 13, 15, pass, visible));
             assertEquals(14, (int) SpacebaseRun.findPath(hero, 13, 14, pass, visible).getFirst());
             level.map[15] = Terrain.WATER;
@@ -45,6 +50,7 @@ public class PlasmaFloorTest {
             level.map[14] = Terrain.STABILIZED_PLASMA;
             assertEquals(14, (int) SpacebaseRun.findPath(hero, 13, 15, pass, visible).getFirst());
         } finally {
+            Level.avoid = previousAvoid;
             SpacebaseRun.hero = previousHero;
             SpacebaseRun.level = previousLevel;
             if (previousLevel != null) PathFinder.setMapSize(previousLevel.width(), previousLevel.height());

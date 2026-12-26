@@ -1192,7 +1192,7 @@ public class SpacebaseRun {
         }
 
         if (!restrictMazeRoute(ch, to)) return null;
-        if (ch == hero) {
+        if (ch == hero && !ch.flying) {
             // PathFinder still allows the selected destination, even when excluded from transit.
             for (int i = 0; i < passable.length; i++) {
                 if (passable[i] && level.isPlasmaCell(i)) passable[i] = false;
