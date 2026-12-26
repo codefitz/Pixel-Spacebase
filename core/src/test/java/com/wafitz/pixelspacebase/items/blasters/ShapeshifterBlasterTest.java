@@ -1,7 +1,15 @@
 package com.wafitz.pixelspacebase.items.blasters;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.hero.HeroAction;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
+import com.wafitz.pixelspacebase.levels.Level;
+import com.watabou.utils.SparseArray;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
 import org.junit.Test;
@@ -9,6 +17,48 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ShapeshifterBlasterTest {
+    @Test public void enemyTapShootsOnlyWhileShapeshifterHoldsBlaster() {
+        class TestBlaster extends FreezeThrower {
+            int target = -1;
+            @Override public void shootAt(Hero hero, int cell) { target = cell; }
+        }
+        Hero hero = new Hero();
+        TestBlaster blaster = new TestBlaster();
+        hero.belongings.backpack.items.add(blaster);
+        Mob enemy = new Mob() {};
+        enemy.pos = 7;
+        Level previous = SpacebaseRun.level;
+        boolean[] view = Level.fieldOfView;
+        try {
+            SpacebaseRun.level = new HabitationRingLevel();
+            SpacebaseRun.level.map = new int[9];
+            SpacebaseRun.level.heaps = new SparseArray<Heap>() {
+                @Override public Heap get(int cell) { return null; }
+            };
+            Level.fieldOfView = new boolean[9];
+            Level.fieldOfView[enemy.pos] = true;
+            Actor.chars().add(enemy);
+            blaster.toggleHold(hero);
+            assertFalse(hero.handle(enemy.pos, true));
+            assertEquals(enemy.pos, blaster.target);
+            assertNull(hero.curAction);
+
+            blaster.target = -1;
+            hero.heroClass = HeroClass.CAPTAIN;
+            assertTrue(hero.handle(enemy.pos, true));
+            assertTrue(hero.curAction instanceof HeroAction.Attack);
+            hero.heroClass = HeroClass.SHAPESHIFTER;
+            blaster.toggleHold(hero);
+            assertTrue(hero.handle(enemy.pos, true));
+            assertTrue(hero.curAction instanceof HeroAction.Attack);
+            assertEquals(-1, blaster.target);
+        } finally {
+            Actor.chars().remove(enemy);
+            Level.fieldOfView = view;
+            SpacebaseRun.level = previous;
+        }
+    }
+
     @Test public void emptyHeldBlasterNeverDefaultsToThrow() {
         Hero hero = new Hero();
         class TestBlaster extends FreezeThrower {

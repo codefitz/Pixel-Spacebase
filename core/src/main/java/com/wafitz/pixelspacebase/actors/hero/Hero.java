@@ -1625,6 +1625,11 @@ public class Hero extends Char {
             } else if (ch instanceof NPC) {
                 curAction = new HeroAction.Interact((NPC) ch);
             } else {
+                Blaster blaster = Blaster.selectedBlaster(this);
+                if (blaster != null && blaster.isHeld() && ((Mob) ch).hostile && !isCharmedBy(ch)) {
+                    blaster.shootAt(this, cell);
+                    return false; // The blaster handles turn advancement.
+                }
                 curAction = new HeroAction.Attack(ch);
             }
 

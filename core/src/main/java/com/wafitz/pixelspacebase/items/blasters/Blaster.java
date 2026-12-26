@@ -127,6 +127,11 @@ public abstract class Blaster extends Item {
         }
     }
 
+    public void shootAt(Hero hero, int cell) {
+        super.execute(hero, AC_SHOOT);
+        zapper.onSelect(cell);
+    }
+
     public static Blaster selectedBlaster(Hero hero) {
         if (hero.heroClass == HeroClass.SHAPESHIFTER) {
             for (Item item : hero.belongings.backpack) {
