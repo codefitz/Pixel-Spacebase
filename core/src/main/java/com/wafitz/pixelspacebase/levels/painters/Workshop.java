@@ -162,9 +162,8 @@ public class Workshop extends Painter {
 
         if (storedItems == null) {
             storedItems = new ArrayList<>();
-        } else {
-            storedItems.clear();
         }
+        // Items stay in transit until delivery succeeds, including on the escape pod deck.
 
         for (int key : level.heaps.keyArray()) {
             Heap heap = level.heaps.get(key);
