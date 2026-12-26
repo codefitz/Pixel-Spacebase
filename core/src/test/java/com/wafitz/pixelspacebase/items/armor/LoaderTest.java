@@ -48,6 +48,7 @@ public class LoaderTest {
         Loader loader = new Loader();
         assertTrue(loader.doEquip(hero));
         assertTrue(hero.belongings.weapon instanceof LoaderArm);
+        assertEquals(4, ((LoaderArm) hero.belongings.weapon).tier);
         assertFalse(hero.belongings.backpack.items.contains(arm));
         assertTrue(loader.doUnequip(hero, true));
         assertSame(arm, hero.belongings.weapon);

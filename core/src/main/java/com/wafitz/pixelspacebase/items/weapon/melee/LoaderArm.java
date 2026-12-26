@@ -22,7 +22,7 @@ public class LoaderArm extends MeleeWeapon {
 
     {
         image = ItemSpriteSheet.LOADER_ARM;
-        tier = 3;
+        tier = 4;
     }
 
     @Override
