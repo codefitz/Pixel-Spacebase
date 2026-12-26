@@ -61,7 +61,19 @@ public class MirroredWeaponTest {
         }
     }
 
-    @Test public void studyingKeepsDamageAndUpgradesButChangesFormAndAcceptsNewEffects() {
+    @Test public void firstStudyUpgradesTheConsumedWeaponOnce() {
+        Hero hero = new Hero();
+        Dagger dagger = new Dagger();
+        dagger.level(2);
+        hero.belongings.backpack.items.add(dagger);
+        dagger.study(hero);
+        assertSame(dagger, hero.belongings.weapon);
+        assertEquals(3, dagger.level());
+        dagger.study(hero);
+        assertEquals(3, dagger.level());
+    }
+
+    @Test public void studyingUpgradesInheritedDamageButChangesFormAndAcceptsNewEffects() {
         Hero hero = new Hero();
         Dagger dagger = new Dagger();
         dagger.restoreFromBundle(savedWeapon(true));
@@ -74,9 +86,9 @@ public class MirroredWeaponTest {
         hammer.study(hero);
         assertSame(hammer, hero.belongings.weapon);
         assertTrue(hammer.isMirrored());
-        assertEquals(9, hammer.level());
-        assertEquals(10, hammer.min());
-        assertEquals(26, hammer.max()); // Hammer normally tops out at 24.
+        assertEquals(10, hammer.level());
+        assertEquals(11, hammer.min());
+        assertEquals(32, hammer.max()); // Inherited 26 plus one hammer upgrade.
         assertEquals(dagger.STRReq(), hammer.STRReq());
         assertSame(dagger.enhancement, hammer.enhancement);
 
@@ -85,16 +97,16 @@ public class MirroredWeaponTest {
         hero.belongings.backpack.items.add(fast);
         fast.study(hero);
         assertTrue(fast.DLY < hammer.DLY);
-        assertEquals(26, fast.max());
+        assertEquals(33, fast.max());
         assertTrue(fast.hasEnhance(Chilling.class));
         fast.safeUpgrade();
-        assertEquals(27, fast.max());
+        assertEquals(34, fast.max());
 
         UltonAxe axe = new UltonAxe();
         hero.belongings.backpack.items.add(axe);
         axe.study(hero);
-        assertEquals(40, axe.max());
-        assertEquals(10, axe.level());
+        assertEquals(46, axe.max());
+        assertEquals(13, axe.level());
         assertSame(fast.enhancement, axe.enhancement);
     }
 
@@ -108,8 +120,8 @@ public class MirroredWeaponTest {
         fast.convert = Convert.LIGHT;
         hero.belongings.backpack.items.add(fast);
         fast.study(hero);
-        assertEquals(30, fast.convert.damageFactor(fast.max()));
-        assertEquals(3, fast.convert.damageFactor(fast.min()));
+        assertEquals(31, fast.convert.damageFactor(fast.max()));
+        assertEquals(4, fast.convert.damageFactor(fast.min()));
 
         Bundle saved = savedWeapon(false);
         fast.storeInBundle(saved);

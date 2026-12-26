@@ -130,6 +130,8 @@ public class MeleeWeapon extends Weapon {
 
         detachAll(hero.belongings.backpack);
         if (replacingShape) inheritShape((MeleeWeapon) previous);
+        // Apply the forge bonus after inheritance so it also scales damage.
+        level(level() + 1);
         mirrored = true;
         levelKnown = true;
         bones = false;
