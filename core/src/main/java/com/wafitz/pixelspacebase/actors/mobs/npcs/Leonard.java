@@ -202,12 +202,12 @@ public class Leonard extends NPC {
     }
 
     private static boolean canCombineWeapons(Item first, Item second) {
-        return (isStandaloneMelee(first) && isStandaloneMelee(second))
+        return (isForgeableMelee(first) && isForgeableMelee(second))
                 || (first instanceof Blaster && second instanceof Blaster);
     }
 
-    private static boolean isStandaloneMelee(Item item) {
-        return item instanceof MeleeWeapon && !(item instanceof DM3000Launcher) && !(item instanceof LoaderArm);
+    private static boolean isForgeableMelee(Item item) {
+        return item instanceof MeleeWeapon && !(item instanceof DM3000Launcher);
     }
 
     public static int reforgeLevel(Item first, Item second) {
@@ -215,14 +215,17 @@ public class Leonard extends NPC {
     }
 
     public static Item reforgeSurvivor(Item first, Item second) {
+        if (first instanceof LoaderArm && !(second instanceof LoaderArm)) return first;
+        if (second instanceof LoaderArm && !(first instanceof LoaderArm)) return second;
+
         Hero hero = SpacebaseRun.hero;
-        if (hero != null && isStandaloneMelee(first) && isStandaloneMelee(second)
+        if (hero != null && isForgeableMelee(first) && isForgeableMelee(second)
                 && SpecialReforge.recipe(first, second) == null) {
             if (first.isEquipped(hero)) return first;
             if (second.isEquipped(hero)) return second;
         }
         if (first.level() != second.level()) return first.level() > second.level() ? first : second;
-        if (first.getClass() != second.getClass() && isStandaloneMelee(first) && isStandaloneMelee(second)
+        if (first.getClass() != second.getClass() && isForgeableMelee(first) && isForgeableMelee(second)
                 && ((MeleeWeapon) second).tier > ((MeleeWeapon) first).tier) {
             return second;
         }

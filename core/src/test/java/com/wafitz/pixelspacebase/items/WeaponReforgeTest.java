@@ -13,6 +13,7 @@ import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
+import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.melee.DarkSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.SpecialReforge;
@@ -152,6 +153,30 @@ public class WeaponReforgeTest {
                 assertSame(equipped, Leonard.reforgeSurvivor(equipped, spare));
                 assertEquals(3, Leonard.reforgeLevel(equipped, spare));
             }
+        } finally {
+            SpacebaseRun.hero = previous;
+        }
+    }
+
+    @Test public void loaderArmSurvivesReinforcementInEitherSlot() {
+        Hero previous = SpacebaseRun.hero;
+        try {
+            SpacebaseRun.hero = new Hero();
+            LoaderArm arm = new LoaderArm();
+            Dagger donor = new Dagger();
+            arm.identify();
+            donor.level(2);
+            donor.identify();
+            assertNull(Leonard.verify(arm, donor));
+            assertNull(Leonard.verify(donor, arm));
+            assertEquals(3, Leonard.reforgeLevel(arm, donor));
+            for (MeleeWeapon equipped : new MeleeWeapon[]{arm, donor}) {
+                SpacebaseRun.hero.belongings.weapon = equipped;
+                assertSame(arm, Leonard.reforgeSurvivor(arm, donor));
+                assertSame(arm, Leonard.reforgeSurvivor(donor, arm));
+            }
+            assertNotNull(Leonard.verify(arm, new LazerGun().identify()));
+            assertNotNull(Leonard.verify(arm, new DM3000Launcher().identify()));
         } finally {
             SpacebaseRun.hero = previous;
         }
