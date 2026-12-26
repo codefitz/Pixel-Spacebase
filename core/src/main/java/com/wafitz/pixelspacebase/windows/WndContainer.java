@@ -36,6 +36,7 @@ import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
@@ -100,7 +101,7 @@ public class WndContainer extends WndTabbed {
 
     private int nCols;
     private int nRows;
-    private final Blaster heldBlaster;
+    private final BlasterWeapon heldBlaster;
 
     protected int count;
     protected int col;
@@ -121,7 +122,7 @@ public class WndContainer extends WndTabbed {
         lastContainer = container;
 
         nCols = PixelSpacebase.landscape() ? COLS_L : COLS_P;
-        Blaster selected = Blaster.selectedBlaster(SpacebaseRun.hero);
+        BlasterWeapon selected = BlasterWeapon.selectedBlaster(SpacebaseRun.hero);
         heldBlaster = selected != null && selected.isHeld() ? selected : null;
         Item podBlaster = podBlaster(container);
         int slots = Belongings.BACKPACK_SIZE + 4 + 1 + (podBlaster == null ? 0 : 1);

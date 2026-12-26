@@ -10,6 +10,7 @@ import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
 import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.Beam;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.CellSelector;
@@ -22,7 +23,7 @@ import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
 
-public class PhaseRifle extends Item {
+public class PhaseRifle extends BlasterWeapon {
     private static final String LOAD = "LOAD";
     private static final String SHOOT = "SHOOT";
 
@@ -39,14 +40,14 @@ public class PhaseRifle extends Item {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        actions.add(defaultAction);
+        if (canShoot(hero)) actions.add(defaultAction);
         return actions;
     }
 
     @Override
     public void execute(Hero hero, String action) {
         super.execute(hero, action);
-        if (!defaultAction.equals(action)) return;
+        if (!canShoot(hero) || !defaultAction.equals(action)) return;
         if (LOAD.equals(action)) {
             if (!load(hero)) {
                 GLog.w(Messages.get(this, "no_battery"));
@@ -59,23 +60,7 @@ public class PhaseRifle extends Item {
             GameScene.selectCell(new CellSelector.Listener() {
                 @Override
                 public void onSelect(Integer cell) {
-                    int end = fire(hero, cell);
-                    if (end == -1) return;
-                    Char target = Actor.findChar(end);
-                    hero.busy();
-                    hero.sprite.zap(end);
-                    hero.sprite.parent.add(new Beam.DeathRay(hero.sprite.center(), SpacebaseTilemap.tileCenterToWorld(end)));
-                    Sample.INSTANCE.play(Assets.SND_RAY);
-                    HullListener.hearHero(hero);
-                    QuickSlotButton.aim(target);
-                    if (target instanceof Mob && ((Mob) target).hostile && !((Mob) target).ally
-                            && Char.hit(hero, target, true)) {
-                        strike((Mob) target);
-                    } else {
-                        GLog.i(Messages.get(PhaseRifle.this, "miss"));
-                    }
-                    Camoflage.dispel();
-                    hero.spendAndNext(1f);
+                    shoot(hero, cell);
                 }
 
                 @Override
@@ -84,6 +69,34 @@ public class PhaseRifle extends Item {
                 }
             });
         }
+    }
+
+    @Override
+    public void shootAt(Hero hero, int cell) {
+        if (!canShoot(hero)) return;
+        if (LOAD.equals(defaultAction)) execute(hero, LOAD);
+        else shoot(hero, cell);
+    }
+
+    private void shoot(Hero hero, Integer cell) {
+        if (!canShoot(hero)) return;
+        int end = fire(hero, cell);
+        if (end == -1) return;
+        Char target = Actor.findChar(end);
+        hero.busy();
+        hero.sprite.zap(end);
+        hero.sprite.parent.add(new Beam.DeathRay(hero.sprite.center(), SpacebaseTilemap.tileCenterToWorld(end)));
+        Sample.INSTANCE.play(Assets.SND_RAY);
+        HullListener.hearHero(hero);
+        QuickSlotButton.aim(target);
+        if (target instanceof Mob && ((Mob) target).hostile && !((Mob) target).ally
+                && Char.hit(hero, target, true)) {
+            strike((Mob) target);
+        } else {
+            GLog.i(Messages.get(PhaseRifle.this, "miss"));
+        }
+        Camoflage.dispel();
+        hero.spendAndNext(1f);
     }
 
     boolean load(Hero hero) {

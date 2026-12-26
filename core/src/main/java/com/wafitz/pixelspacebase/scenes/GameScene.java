@@ -50,7 +50,7 @@ import com.wafitz.pixelspacebase.items.MedigelContainer;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
-import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
@@ -374,7 +374,7 @@ public class GameScene extends PixelScene {
             @Override
             protected void onClick() {
                 Hero hero = SpacebaseRun.hero;
-                Blaster blaster = Blaster.selectedBlaster(hero);
+                BlasterWeapon blaster = BlasterWeapon.selectedBlaster(hero);
                 if (blaster != null && canUseItemActions(hero)) {
                     GameScene.ready();
                     blaster.toggleHold(hero);
@@ -772,7 +772,7 @@ public class GameScene extends PixelScene {
         }
         layoutChanged |= equipmentToggle.setState(showToggle, canUseItems, toggleOn);
 
-        Blaster selected = Blaster.selectedBlaster(currentHero);
+        BlasterWeapon selected = BlasterWeapon.selectedBlaster(currentHero);
         if (selected != null) {
             int melee = currentHero.belongings.weapon == null ? ItemSpriteSheet.WEAPON_HOLDER
                     : currentHero.belongings.weapon.image();

@@ -44,7 +44,6 @@ import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.CellSelector;
 import com.wafitz.pixelspacebase.scenes.GameScene;
-import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.ui.QuickSlotButton;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.noosa.audio.Sample;
@@ -55,7 +54,7 @@ import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
-public abstract class Blaster extends Item {
+public abstract class Blaster extends BlasterWeapon {
 
     private static final int USAGES_TO_KNOW = 20;
 
@@ -68,13 +67,6 @@ public abstract class Blaster extends Item {
     public float partialCharge = 0f;
 
     private Charger charger;
-
-    private static final String AC_HOLD = "HOLD";
-    private static final String AC_STOW = "STOW";
-    // Save the selection on the item so identical blasters remain distinguishable.
-    private static final String SHAPESHIFTER_HELD = "shapeshifterHeld";
-    private boolean selected;
-    private boolean held;
 
     private boolean curChargeKnown = false;
 
@@ -90,9 +82,6 @@ public abstract class Blaster extends Item {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (hero.heroClass == HeroClass.SHAPESHIFTER && hero.belongings.backpack.contains(this)) {
-            actions.add(held ? AC_STOW : AC_HOLD);
-        }
         if (canShoot(hero) && (curCharges > 0 || !curChargeKnown)) {
             actions.add(AC_SHOOT);
         }
@@ -104,17 +93,7 @@ public abstract class Blaster extends Item {
     public void execute(Hero hero, String action) {
 
         super.execute(hero, action);
-
-        if (AC_HOLD.equals(action) || AC_STOW.equals(action)) {
-            if (!actions(hero).contains(action)) return;
-            Blaster previous = selectedBlaster(hero);
-            if (previous != null) previous.selected = previous.held = false;
-            selected = true;
-            held = AC_HOLD.equals(action);
-            updateQuickslot();
-            if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateArmor();
-            hero.spendAndNext(1f);
-        } else if (action.equals(AC_SHOOT)) {
+        if (action.equals(AC_SHOOT)) {
             if (!canShoot(hero)) {
                 GLog.w(Messages.get(this, "shapeshifter_no_blaster"));
                 return;
@@ -127,47 +106,22 @@ public abstract class Blaster extends Item {
         }
     }
 
+    @Override
     public void shootAt(Hero hero, int cell) {
         super.execute(hero, AC_SHOOT);
         zapper.onSelect(cell);
     }
 
-    public static Blaster selectedBlaster(Hero hero) {
-        if (hero.heroClass == HeroClass.SHAPESHIFTER) {
-            for (Item item : hero.belongings.backpack) {
-                if (item instanceof Blaster && ((Blaster) item).selected) return (Blaster) item;
-            }
-        }
-        return null;
-    }
-
-    public static void stowSelected(Hero hero) {
-        Blaster blaster = selectedBlaster(hero);
-        if (blaster != null) blaster.held = false;
-    }
-
-    public boolean isHeld() {
-        return held;
-    }
-
-    public void toggleHold(Hero hero) {
-        execute(hero, held ? AC_STOW : AC_HOLD);
-    }
-
     @Override
     public void execute(Hero hero) {
         // An empty held blaster must never fall back to a throw.
-        if (hero.heroClass == HeroClass.SHAPESHIFTER) execute(hero, held ? AC_SHOOT : AC_THROW);
+        if (hero.heroClass == HeroClass.SHAPESHIFTER) execute(hero, isHeld() ? AC_SHOOT : AC_THROW);
         else super.execute(hero);
     }
 
     @Override
     public void executeQuickslot(Hero hero) {
         execute(hero);
-    }
-
-    protected boolean canShoot(Hero hero) {
-        return hero.heroClass != HeroClass.SHAPESHIFTER || held && hero.belongings.backpack.contains(this);
     }
 
     protected boolean onSelfTarget(Hero hero) {
@@ -227,10 +181,7 @@ public abstract class Blaster extends Item {
     @Override
     public void onDetach() {
         stopCharging();
-        boolean wasHeld = held;
-        selected = held = false;
-        Hero hero = SpacebaseRun.hero;
-        if (wasHeld && hero != null && hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateArmor();
+        super.onDetach();
     }
 
     public void stopCharging() {
@@ -411,7 +362,6 @@ public abstract class Blaster extends Item {
         bundle.put(CUR_CHARGES, curCharges);
         bundle.put(CUR_CHARGE_KNOWN, curChargeKnown);
         bundle.put(PARTIALCHARGE, partialCharge);
-        if (selected) bundle.put(SHAPESHIFTER_HELD, held);
     }
 
     @Override
@@ -423,8 +373,6 @@ public abstract class Blaster extends Item {
         curCharges = bundle.getInt(CUR_CHARGES);
         curChargeKnown = bundle.getBoolean(CUR_CHARGE_KNOWN);
         partialCharge = bundle.getFloat(PARTIALCHARGE);
-        selected = bundle.contains(SHAPESHIFTER_HELD);
-        held = selected && bundle.getBoolean(SHAPESHIFTER_HELD);
     }
 
     private static CellSelector.Listener zapper = new CellSelector.Listener() {

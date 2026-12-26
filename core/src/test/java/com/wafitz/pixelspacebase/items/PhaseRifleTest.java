@@ -8,11 +8,52 @@ import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
+import com.wafitz.pixelspacebase.items.blasters.FreezeThrower;
+import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
+import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
 
 public class PhaseRifleTest {
+    @Test public void rifleSharesTheHolsteredBlasterSlot() {
+        Hero hero = new Hero();
+        hero.belongings.weapon = new Dagger();
+        BlasterHolster holster = new BlasterHolster();
+        hero.belongings.backpack.items.add(holster);
+        PhaseRifle rifle = new PhaseRifle();
+        assertTrue(rifle.collect(hero.belongings.backpack));
+        assertTrue(holster.items.contains(rifle));
+        assertFalse(rifle.actions(hero).contains("LOAD"));
+        FreezeThrower other = new FreezeThrower();
+        holster.items.add(other);
+        other.toggleHold(hero);
+        rifle.toggleHold(hero);
+        assertFalse(other.isHeld());
+        assertSame(rifle, BlasterWeapon.selectedBlaster(hero));
+        assertNull(hero.meleeWeapon());
+        assertTrue(rifle.actions(hero).contains("LOAD"));
+        rifle.toggleHold(hero);
+        assertSame(hero.belongings.weapon, hero.meleeWeapon());
+        other.toggleHold(hero);
+        assertSame(other, BlasterWeapon.selectedBlaster(hero));
+    }
+
+    @Test public void acquiringHolsterKeepsRifleHeld() {
+        Hero hero = new Hero();
+        PhaseRifle rifle = new PhaseRifle();
+        hero.belongings.backpack.items.add(rifle);
+        rifle.toggleHold(hero);
+        BlasterHolster holster = new BlasterHolster();
+        assertTrue(holster.collect(hero.belongings.backpack));
+        assertFalse(hero.belongings.backpack.items.contains(rifle));
+        assertTrue(holster.items.contains(rifle));
+        assertTrue(rifle.isHeld());
+        holster.onDetach();
+        assertFalse(rifle.isHeld());
+    }
+
     @Test public void eachShotNeedsOneTurnToLoadAndOneBatteryEvenWithoutATarget() {
         class Shooter extends Hero {
             float turns;

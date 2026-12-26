@@ -85,7 +85,7 @@ import com.wafitz.pixelspacebase.items.armor.enhancements.Forcefield;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Obfuscation;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Speed;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Viscosity;
-import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.items.equippablemodules.GravityGun;
 import com.wafitz.pixelspacebase.items.equippablemodules.HoloPad;
 import com.wafitz.pixelspacebase.items.equippablemodules.StrongForcefield;
@@ -489,7 +489,7 @@ public class Hero extends Char {
     }
 
     public KindOfWeapon meleeWeapon() {
-        Blaster blaster = Blaster.selectedBlaster(this);
+        BlasterWeapon blaster = BlasterWeapon.selectedBlaster(this);
         return blaster != null && blaster.isHeld() ? null : belongings.weapon;
     }
 
@@ -1625,7 +1625,7 @@ public class Hero extends Char {
             } else if (ch instanceof NPC) {
                 curAction = new HeroAction.Interact((NPC) ch);
             } else {
-                Blaster blaster = Blaster.selectedBlaster(this);
+                BlasterWeapon blaster = BlasterWeapon.selectedBlaster(this);
                 if (blaster != null && blaster.isHeld() && ((Mob) ch).hostile && !isCharmedBy(ch)) {
                     blaster.shootAt(this, cell);
                     return false; // The blaster handles turn advancement.
