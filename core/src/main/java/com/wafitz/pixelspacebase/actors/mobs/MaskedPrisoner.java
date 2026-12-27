@@ -194,13 +194,18 @@ public class MaskedPrisoner extends Mob {
         int newPos;
         //if we're in phase 1, want to warp around within the room
         if (HP > HT / 2) {
-            do {
-                newPos = Random.Int(SpacebaseRun.level.length());
-            } while (
-                    !(SpacebaseRun.level.map[newPos] == Terrain.INACTIVE_VENT || SpacebaseRun.level.map[newPos] == Terrain.VENT) ||
-                            Level.solid[newPos] ||
-                            SpacebaseRun.level.adjacent(newPos, enemy.pos) ||
-                            Actor.findChar(newPos) != null);
+            // A small rotunda can run out of free vents. Select uniformly from those left.
+            newPos = -1;
+            int choices = 0;
+            for (int cell = 0; cell < SpacebaseRun.level.length(); cell++) {
+                int tile = SpacebaseRun.level.map[cell];
+                if ((tile == Terrain.INACTIVE_VENT || tile == Terrain.VENT)
+                        && !Level.solid[cell] && !SpacebaseRun.level.adjacent(cell, enemy.pos)
+                        && Actor.findChar(cell) == null && Random.Int(++choices) == 0) {
+                    newPos = cell;
+                }
+            }
+            if (newPos == -1) return;
 
             //otherwise go wherever, as long as it's a little bit away
         } else {
@@ -274,7 +279,15 @@ public class MaskedPrisoner extends Mob {
 
             } else {
 
-                if (enemyInFOV) {
+                if (SpacebaseRun.level instanceof SecurityBossLevel
+                        && ((SecurityBossLevel) SpacebaseRun.level).prisonFight()) {
+                    target = SpacebaseRun.hero.pos;
+                    int oldPos = pos;
+                    if (getCloser(target)) {
+                        spend(1 / speed());
+                        return moveSprite(oldPos, pos);
+                    }
+                } else if (enemyInFOV) {
                     target = enemy.pos;
                 } else {
                     chooseEnemy();

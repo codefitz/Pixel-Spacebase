@@ -36,6 +36,7 @@ import com.wafitz.pixelspacebase.effects.TeleportTransition;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.ui.GameLog;
@@ -421,6 +422,8 @@ public class InterlevelScene extends PixelScene {
         Actor.fixTime();
 
         if (SpacebaseRun.level.locked) {
+            if (SpacebaseRun.level instanceof SecurityBossLevel)
+                ((SecurityBossLevel) SpacebaseRun.level).reclaimProperty();
             SpacebaseRun.hero.resurrect(SpacebaseRun.depth);
             SpacebaseRun.depth = SpacebaseRun.previousDepth(SpacebaseRun.depth);
             Level level = SpacebaseRun.newLevel();

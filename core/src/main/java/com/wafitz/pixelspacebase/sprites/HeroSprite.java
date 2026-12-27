@@ -30,6 +30,7 @@ import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
+import com.wafitz.pixelspacebase.items.armor.PrisonJumpsuit;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -100,6 +101,7 @@ public class HeroSprite extends CharSprite {
     public void updateArmor() {
         itemForm = false;
         resetSuitScale();
+        resetColor();
         Hero hero = (Hero) ch;
         boolean classArmor = hero.belongings.armor != null && hero.belongings.armor.isClassArmor();
         hunterSuitForm = !classArmor && !PixelDungeonSkins.active()
@@ -336,6 +338,8 @@ public class HeroSprite extends CharSprite {
         sleeping = ch.isAlive() && ((Hero) ch).resting;
 
         super.update();
+        if (((Hero) ch).belongings.armor instanceof PrisonJumpsuit && ra < 1f)
+            tint(PrisonJumpsuit.YELLOW, 0.48f);
     }
 
     public boolean sprint(boolean on) {

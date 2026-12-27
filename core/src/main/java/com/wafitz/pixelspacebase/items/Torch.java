@@ -164,16 +164,7 @@ public class Torch extends MeleeWeapon {
     @Override
     public boolean doUnequip(Hero hero, boolean collect, boolean single) {
         if (hero.belongings.misc1 == this || hero.belongings.misc2 == this) {
-            if (malfunctioning) {
-                GLog.w(Messages.get(EquipableItem.class, "unequip_malfunctioning"));
-                return false;
-            }
-
-            if (single) {
-                hero.spendAndNext(time2equip(hero));
-            } else {
-                hero.spend(time2equip(hero));
-            }
+            if (!beginUnequip(hero, single)) return false;
 
             if (hero.belongings.misc1 == this) {
                 hero.belongings.misc1 = null;

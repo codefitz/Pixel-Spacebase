@@ -11,6 +11,7 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -249,6 +250,8 @@ public class YRescueJourney extends Buff {
 
     public boolean rescueLethalDefeat() {
         if (!activeBossFight()) return false;
+        if (SpacebaseRun.level instanceof SecurityBossLevel)
+            ((SecurityBossLevel) SpacebaseRun.level).reclaimProperty();
         for (Buff buff : SpacebaseRun.hero.buffs().toArray(new Buff[0])) {
             if (buff.type == buffType.NEGATIVE) buff.detach();
         }

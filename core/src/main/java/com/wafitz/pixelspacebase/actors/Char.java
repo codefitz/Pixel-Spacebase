@@ -39,6 +39,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Vertigo;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroSubClass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.MaskedPrisoner;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -187,7 +188,8 @@ public abstract class Char extends Actor {
             enemy.sprite.bloodBurstA(sprite.center(), effectiveDamage);
             enemy.sprite.flash();
 
-            if (!enemy.isAlive() && visibleFight) {
+            // A fleeing Security boss leaves the map with half its health.
+            if (!enemy.isAlive() && visibleFight && !(enemy instanceof MaskedPrisoner && enemy.HP > 0)) {
                 if (enemy == SpacebaseRun.hero) {
 
                     SpacebaseRun.fail(getClass());

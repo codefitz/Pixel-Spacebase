@@ -107,7 +107,8 @@ public class Loader extends Armor {
     @Override
     public void forceUnequip(Hero hero) {
         super.forceUnequip(hero);
-        removeArm(hero, true);
+        // Security stores the arm first and keeps the mirrored weapon inside this suit.
+        if (hero.belongings.weapon instanceof LoaderArm) removeArm(hero, true);
     }
 
     private void removeArm(Hero hero, boolean collect) {

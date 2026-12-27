@@ -120,6 +120,7 @@ import com.wafitz.pixelspacebase.levels.LastLevel;
 import com.wafitz.pixelspacebase.levels.CompactorLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.levels.features.CraftingTerminal;
@@ -775,6 +776,9 @@ public class Hero extends Char {
                 return false;
             }
 
+            if (pos == action.dst && SpacebaseRun.level instanceof SecurityBossLevel) {
+                ((SecurityBossLevel) SpacebaseRun.level).useTransporter(pos);
+            }
             if (SpacebaseRun.level.map[pos] == Terrain.SIGN) {
                 Sign.read(pos);
             }
@@ -1071,6 +1075,8 @@ public class Hero extends Char {
         sprite.turnTo(pos, cell);
         Sample.INSTANCE.play(Assets.SND_HIT);
         Level.set(cell, replacement);
+        if (SpacebaseRun.level instanceof SecurityBossLevel)
+            ((SecurityBossLevel) SpacebaseRun.level).doorOpened(cell);
         GameScene.updateMap(cell);
         spendAndNext(1f);
     }
@@ -1978,6 +1984,8 @@ public class Hero extends Char {
             }
             SpacebaseRun.level.press(pos, this);
         }
+        if (SpacebaseRun.level instanceof SecurityBossLevel)
+            ((SecurityBossLevel) SpacebaseRun.level).step(pos);
         checkVacuumExposure(previousPos);
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
             com.wafitz.pixelspacebase.levels.DarkMazeLevel maze =
@@ -2081,18 +2089,20 @@ public class Hero extends Char {
             int door = SpacebaseRun.level.map[doorCell];
 
             if (door == Terrain.LOCKED_DOOR) {
-                if (!(SpacebaseRun.level instanceof SecurityBlockLevel)) {
+                if (!(SpacebaseRun.level instanceof SecurityBlockLevel)
+                        && !(SpacebaseRun.level instanceof SecurityBossLevel
+                        && ((SecurityBossLevel) SpacebaseRun.level).reusableKey())) {
                     belongings.ironKeys[SpacebaseRun.depth]--;
                 }
-                Level.set(doorCell, Terrain.DOOR);
             } else {
                 belongings.specialKeys[SpacebaseRun.depth]--;
-                Level.set(doorCell, Terrain.UNLOCKED_EXIT);
             }
             StatusPane.needsKeyUpdate = true;
 
             Level.set(doorCell, door == Terrain.LOCKED_DOOR ? Terrain.DOOR : Terrain.UNLOCKED_EXIT);
             GameScene.updateMap(doorCell);
+            if (SpacebaseRun.level instanceof SecurityBossLevel)
+                ((SecurityBossLevel) SpacebaseRun.level).doorOpened(doorCell);
 
         } else if (curAction instanceof HeroAction.OpenChest) {
 

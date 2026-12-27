@@ -556,6 +556,7 @@ public class SpacebaseRun {
         }
 
         hero.pos = pos != -1 ? pos : level.exit;
+        if (level instanceof SecurityBossLevel) ((SecurityBossLevel) level).arrive();
         if (level instanceof DeepContainmentCoreLevel && level.locked) {
             Buff.affect(hero, LockedFloor.class);
         }

@@ -96,8 +96,20 @@ public abstract class EquipableItem extends Item {
 
     public abstract boolean doEquip(Hero hero);
 
-    public boolean doUnequip(Hero hero, boolean collect, boolean single) {
+    private boolean confiscating;
 
+    // Run the normal module cleanup without charging turns or changing malfunction status.
+    public final void confiscateModule(Hero hero) {
+        confiscating = true;
+        try {
+            doUnequip(hero, false, false);
+        } finally {
+            confiscating = false;
+        }
+    }
+
+    protected final boolean beginUnequip(Hero hero, boolean single) {
+        if (confiscating) return true;
         if (malfunctioning) {
             GLog.w(Messages.get(EquipableItem.class, "unequip_malfunctioning"));
             return false;
@@ -109,6 +121,11 @@ public abstract class EquipableItem extends Item {
             hero.spend(time2equip(hero));
         }
 
+        return true;
+    }
+
+    public boolean doUnequip(Hero hero, boolean collect, boolean single) {
+        if (!beginUnequip(hero, single)) return false;
         if (!collect || !collect(hero.belongings.backpack)) {
             onDetach();
             SpacebaseRun.quickslot.clearItem(this);

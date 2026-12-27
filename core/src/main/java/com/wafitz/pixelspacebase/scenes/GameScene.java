@@ -62,6 +62,7 @@ import com.wafitz.pixelspacebase.items.upgrades.PhaseShiftUpgrade;
 import com.wafitz.pixelspacebase.effects.TeleportEffect;
 import com.wafitz.pixelspacebase.effects.TeleportTransition;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.RegularLevel;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
@@ -584,6 +585,8 @@ public class GameScene extends PixelScene {
             }
 
             announceNowPlaying();
+            if (SpacebaseRun.level instanceof SecurityBossLevel)
+                ((SecurityBossLevel) SpacebaseRun.level).announce();
 
             boolean teleportArrival = InterlevelScene.teleportTravel
                     && TeleporterPads.enabled(SpacebaseRun.level);
