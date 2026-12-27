@@ -52,6 +52,7 @@ import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.levels.vents.WornVent;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.ui.AsteroidTile;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Bundle;
@@ -82,6 +83,7 @@ public abstract class RegularLevel extends Level {
     private int bridgeStep;
 
     // Generation only. The terrain and room types persist in the usual level bundle.
+    private static final int MIN_WING_SPAN = 36;
     int mainEdge; // Last column (wide decks) or row (tall decks) of the main section.
     int voidDoors;
 
@@ -91,7 +93,7 @@ public abstract class RegularLevel extends Level {
         // Roll once per deck, even if the main room graph needs several attempts.
         if (rooms == null && SpacebaseRun.depth >= 3) {
             int span = Math.max(width(), height());
-            if (span >= 36 && Math.min(width(), height()) >= 18
+            if (span >= MIN_WING_SPAN && Math.min(width(), height()) >= 18
                     && feeling != Feeling.CHASM && Random.Int(3) == 0) {
                 mainEdge = span * 2 / 3 - 1;
             }
@@ -221,6 +223,8 @@ public abstract class RegularLevel extends Level {
         ArrayList<Integer> doors = new ArrayList<>();
         ArrayList<Integer> docks = new ArrayList<>();
         int outward = width() >= height() ? 1 : width();
+        boolean smallDeck = Math.max(width(), height()) < MIN_WING_SPAN;
+        int asteroidDoor = -1, asteroidStep = 0, candidates = 0;
         boolean canSplit = mainEdge > 0 && PathFinder.distance[exit] != Integer.MAX_VALUE;
         for (int wall = 0; wall < length(); wall++) {
             if (!insideMap(wall) || isDoorlessRoomBoundaryCell(wall)
@@ -234,6 +238,11 @@ public abstract class RegularLevel extends Level {
                     if (cell == opposite && opposite - wall <= 7 * step) docks.add(wall);
                 } else {
                     doors.add(wall);
+                    // Give each suitable opening an equal chance to face the asteroid.
+                    if (smallDeck && fitsAsteroid(wall, step) && Random.Int(++candidates) == 0) {
+                        asteroidDoor = wall;
+                        asteroidStep = step;
+                    }
                 }
                 break;
             }
@@ -241,8 +250,11 @@ public abstract class RegularLevel extends Level {
 
         boolean addedWing = !docks.isEmpty() && addDetachedWing(docks, outward);
         if (!addedWing && (voidDoors == 0 || doors.isEmpty())) return;
+        // Use one of the existing void doors for an optional excursion on compact decks.
+        if (asteroidDoor != -1) addAsteroid(asteroidDoor, asteroidStep);
         for (int count = 0; count < voidDoors && !doors.isEmpty(); count++) {
-            int door = doors.remove(Random.index(doors));
+            int door = count == 0 && asteroidDoor != -1 ? asteroidDoor : Random.element(doors);
+            doors.remove(Integer.valueOf(door));
             map[door] = Terrain.DOOR;
             for (int step : PathFinder.NEIGHBOURS4) {
                 if (exteriorSpace[door + step]) setVacuum(door + step);
@@ -250,7 +262,52 @@ public abstract class RegularLevel extends Level {
             for (int step : PathFinder.NEIGHBOURS8) doors.remove(Integer.valueOf(door + step));
         }
         buildFlagMaps();
-        if (addedWing) cleanWalls();
+        if (addedWing || asteroidDoor != -1) cleanWalls();
+    }
+
+    private boolean fitsAsteroid(int door, int step) {
+        // Two flight cells, a 3x3 outcrop and a clear ring, including diagonals.
+        int center = door + 4 * step;
+        if (!insideMap(door + 3 * step) || !insideMap(center)
+                || !insideMap(door + 5 * step)) return false;
+        int x = center % width(), y = center / width();
+        if (x < 2 || x >= width() - 2 || y < 2 || y >= height() - 2) return false;
+        for (int row = y - 2; row <= y + 2; row++) {
+            for (int col = x - 2; col <= x + 2; col++) {
+                int cell = row * width() + col;
+                if (!exteriorSpace[cell] || map[cell] != Terrain.CHASM) return false;
+            }
+        }
+        return true;
+    }
+
+    private void addAsteroid(int door, int step) {
+        int center = door + 4 * step;
+        int side = Math.abs(step) == 1 ? width() : 1;
+        mapped[door] = true;
+        setVacuum(door + 2 * step);
+        for (int offset : PathFinder.NEIGHBOURS9) {
+            boolean corner = Math.abs(offset) == width() - 1 || Math.abs(offset) == width() + 1;
+            if (corner && Random.Int(3) != 0) continue;
+            int cell = center + offset;
+            map[cell] = Terrain.EMPTY;
+            mapped[cell] = true;
+            setVacuum(cell);
+            customTiles.add(new AsteroidTile(cell, width(), Random.Int(4) == 0));
+        }
+
+        // Leave the near tip open for landing, even with two guards.
+        int guards = Random.IntRange(1, 2);
+        for (int i = 0; i < guards; i++) {
+            Mob guard = Bestiary.mob(SpacebaseRun.depth);
+            guard.pos = center + (i == 0 ? side : -side);
+            mobs.add(guard);
+        }
+        placeRoomLoot(new GravLiftPlasmid(), center);
+        if (Random.Int(2) == 0) {
+            Item gear = bonusEquipment();
+            if (gear != null) placeRoomLoot(gear, center + step);
+        }
     }
 
     private boolean canOpenToSpace(int wall, int step) {
