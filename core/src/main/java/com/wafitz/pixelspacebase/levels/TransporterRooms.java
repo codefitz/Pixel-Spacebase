@@ -58,6 +58,8 @@ public final class TransporterRooms extends Tilemap {
     }
 
     static void paint(Level level, int pad, int[] frames) {
+        // The Holodeck has its own full-width arrival bay under the live pad.
+        if (level instanceof HolodeckBossLevel && pad == level.entrance) return;
         int w = level.width(), px = pad % w, py = pad / w;
         int row = sector(level);
         Room room = room(level, pad);

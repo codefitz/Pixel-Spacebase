@@ -93,6 +93,7 @@ public class Assets {
     public static final String UNDEAD = "undead.png";
     public static final String HOLODECK_MONARCH = "holodeck_monarch.png";
     public static final String HOLODECK_LEGIONARY = "holodeck_legionary.png";
+    public static final String HOLODECK_ARRIVAL = "holodeck_arrival.png";
     public static final String HOLODECK_TILES_ACTIVE = "holodeck_tiles_active.png";
     public static final String HOLODECK_TILES_POWERED_DOWN = "holodeck_tiles_powered_down.png";
     public static final String OLDWARBOT = "old_war_bot.png";
