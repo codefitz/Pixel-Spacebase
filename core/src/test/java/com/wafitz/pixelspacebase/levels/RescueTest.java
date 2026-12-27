@@ -8,6 +8,13 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.Survivor;
 import com.wafitz.pixelspacebase.items.equippablemodules.PortableMaker;
 import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Bundlable;
+import java.util.Collection;
+import java.util.Collections;
+import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.sprites.MobSprite;
+import com.watabou.utils.PathFinder;
 import org.junit.After;
 import org.junit.Test;
 import com.wafitz.pixelspacebase.Badges.Badge;
@@ -23,6 +30,12 @@ public class RescueTest {
     // Android's JSON implementation is stubbed in local unit tests.
     private final Bundle save = new Bundle() {
         final HashMap<String, Object> values = new HashMap<>();
+        public void put(String key, String value) { values.put(key, value); }
+        public String getString(String key) { return (String) values.get(key); }
+        public void put(String key, float value) { values.put(key, value); }
+        public float getFloat(String key) { return (float) values.get(key); }
+        public void put(String key, Collection<? extends Bundlable> value) { assertTrue(value.isEmpty()); }
+        public Collection<Bundlable> getCollection(String key) { return Collections.emptyList(); }
         public boolean contains(String key) { return values.containsKey(key); }
         public void put(String key, boolean value) { values.put(key, value); }
         public void put(String key, int value) { values.put(key, value); }
@@ -34,6 +47,95 @@ public class RescueTest {
 
     @After public void reset() {
         Rescue.reset();
+    }
+
+    @Test public void pairedTunnelerWorksBeforeReservingAHatch() {
+        PortableMaker maker = PortableMaker.fullyCharged();
+        assertTrue(Rescue.pair(maker));
+        for (int i = 0; i < 7; i++) {
+            if (i % 3 == 0) maker = PortableMaker.fullyCharged();
+            assertTrue(Rescue.transfer(i, maker) > 0);
+            if (i % 3 == 2) assertFalse(maker.spendRescueCharge());
+        }
+        Rescue.storeInBundle(save);
+        Rescue.restoreFromBundle(save);
+        assertFalse(Rescue.active());
+        assertTrue(Rescue.confirmLaunch(6, false));
+        assertTrue(Rescue.launch().allRescued());
+    }
+
+    @Test public void onlyInterveningDecksCarryOffscreenRisk() {
+        assertEquals(1, Rescue.survivalChance(25), 0.00001);
+        assertEquals(0.9, Rescue.survivalChance(24), 0.00001);
+        assertEquals(0.729, Rescue.survivalChance(22), 0.00001);
+    }
+
+    @Test public void woundedRunnerResumesAfterReload() {
+        Quartermaster npc = new Quartermaster();
+        npc.runToExit();
+        npc.HP = 3;
+        npc.storeInBundle(save);
+        Quartermaster restored = new Quartermaster();
+        restored.restoreFromBundle(save);
+        assertTrue(restored.isRunning());
+        assertTrue(restored.ally);
+        assertFalse(restored.properties().contains(Char.Property.IMMOVABLE));
+        assertEquals(3, restored.HP);
+    }
+
+    @Test public void questGiverCanBeHurtAndWalkToAnUnreservedPod() {
+        class Runner extends Leonard {
+            void tick() { act(); }
+            @Override protected boolean moveSprite(int from, int to) { return true; }
+        }
+        Level previous = SpacebaseRun.level;
+        Hero hero = SpacebaseRun.hero;
+        int depth = SpacebaseRun.depth;
+        boolean[] passable = Level.passable, visible = SpacebaseRun.visible;
+        try {
+            SpacebaseRun.hero = new Hero();
+            SpacebaseRun.depth = 25;
+            Level level = SpacebaseRun.level = new EngineeringLevel() {
+                @Override public void mobPress(com.wafitz.pixelspacebase.actors.mobs.Mob mob) {}
+            };
+            level.width = level.height = 6;
+            PathFinder.setMapSize(6, 6);
+            level.map = new int[36];
+            level.heaps = new TestCells<>();
+            level.mobs = new HashSet<>();
+            level.exit = 9;
+            SpacebaseRun.visible = new boolean[36];
+            Level.passable = new boolean[36];
+            Level.passable[7] = Level.passable[8] = Level.passable[9] = true;
+            Runner npc = new Runner();
+            npc.sprite = new MobSprite() {
+                @Override public void showStatus(int color, String text, Object... args) {}
+                @Override public void killAndErase() {}
+            };
+            level.mobs.add(npc);
+            npc.pos = 7;
+            npc.runToExit();
+            assertTrue(npc.ally);
+            assertFalse(npc.properties().contains(Char.Property.IMMOVABLE));
+            npc.damage(3, this);
+            assertEquals(5, npc.HP);
+            npc.tick();
+            assertEquals(8, npc.pos);
+            assertEquals(0, Rescue.saved());
+            npc.tick();
+            assertFalse(level.mobs.contains(npc));
+            assertTrue(Rescue.leonardAboard());
+            Rescue.storeInBundle(save);
+            Rescue.restoreFromBundle(save);
+            assertEquals(1, Rescue.saved());
+        } finally {
+            SpacebaseRun.level = previous;
+            SpacebaseRun.depth = depth;
+            SpacebaseRun.hero = hero;
+            Level.passable = passable;
+            SpacebaseRun.visible = visible;
+            if (previous != null) PathFinder.setMapSize(previous.width(), previous.height());
+        }
     }
 
     @Test public void depletedModulePoolStillDropsHighTierGear() {

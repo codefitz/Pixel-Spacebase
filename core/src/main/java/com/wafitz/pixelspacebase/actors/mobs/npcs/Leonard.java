@@ -56,18 +56,12 @@ import com.watabou.utils.Random;
 
 import java.util.Collection;
 
-public class Leonard extends NPC {
+public class Leonard extends CrewMember {
 
     {
         spriteClass = LeonardSprite.class;
 
         properties.add(Property.IMMOVABLE);
-    }
-
-    @Override
-    protected boolean act() {
-        throwItem();
-        return super.act();
     }
 
     @Override
@@ -296,11 +290,12 @@ public class Leonard extends NPC {
 
     @Override
     public int defenseSkill(Char enemy) {
-        return 1000;
+        return isRunning() ? 4 : 1000;
     }
 
     @Override
     public void damage(int dmg, Object src) {
+        if (isRunning()) super.damage(dmg, src);
     }
 
     @Override
@@ -332,6 +327,11 @@ public class Leonard extends NPC {
 
         public static boolean collectingDroneParts() {
             return spawned && alternative && given && !completed && !LastLevel.Rescue.leonardAboard();
+        }
+
+        public static void evacuate() {
+            given = false;
+            Journal.remove(Journal.Feature.TROLL);
         }
 
         public static void rewardCollected() {

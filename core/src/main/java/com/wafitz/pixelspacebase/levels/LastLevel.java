@@ -22,6 +22,8 @@ package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Journal;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.CrewMember;
+import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
@@ -224,10 +226,11 @@ public class LastLevel extends Level {
             return -1;
         }
 
-        public static boolean lost(Survivor npc) {
+        public static boolean lost(CrewMember npc) {
             int i = slot(npc);
             if (i < 0 || SpacebaseRun.isRescueSideLevel() || passengers[i] != 0) return false;
             passengers[i] = -1;
+            GLog.n(msg("death", label(i)));
             return true;
         }
 
@@ -316,12 +319,21 @@ public class LastLevel extends Level {
         }
 
         static int transfer(int i, PortableMaker maker) {
-            if (!active() || !paired || maker == null || passengers[i] != 0) return 0;
+            if (!paired || maker == null || passengers[i] != 0) return 0;
+            return board(i, maker);
+        }
+
+        // Until the hero chooses a hatch, leave the last pod available.
+        private static int heroPod() {
+            return active() ? reservedPod : PODS.length;
+        }
+
+        private static int board(int i, PortableMaker maker) {
             // Fill empty pods first, then the second seats. Keep the hero's pod free.
             for (int seats = 0; seats < 2; seats++) {
                 for (int pod = 1; pod <= PODS.length; pod++) {
-                    if (pod != reservedPod && count(pod) == seats) {
-                        if (!maker.spendRescueCharge()) return 0;
+                    if (pod != heroPod() && count(pod) == seats) {
+                        if (maker != null && !maker.spendRescueCharge()) return 0;
                         passengers[i] = pod;
                         return pod;
                     }
@@ -365,30 +377,64 @@ public class LastLevel extends Level {
             });
         }
 
+        static double survivalChance(int depth) {
+            // The current deck was crossed in play. Deck 26 is the safe bay.
+            return Math.pow(0.9, Math.max(0, 25 - depth));
+        }
+
+        private static void depart(NPC npc, int i) {
+            if (npc instanceof Survivor) appearances[i] = ((Survivor) npc).appearance();
+            if (i == LEONARD) Leonard.Quest.evacuate();
+            if (i == QUARTERMASTER) Journal.remove(Journal.Feature.GUNSMITH);
+        }
+
+        public static void reachedExit(CrewMember npc) {
+            int i = slot(npc);
+            if (i < 0 || passengers[i] != 0 || SpacebaseRun.isRescueSideLevel()) return;
+            if (Random.Float() < survivalChance(SpacebaseRun.depth)) {
+                int pod = board(i, null);
+                GLog.p(msg("arrived", label(i), pod, saved(), passengers.length));
+            } else {
+                lost(npc);
+            }
+            npc.destroy();
+            npc.sprite.killAndErase();
+        }
+
         public static boolean offer(NPC npc) {
-            if (!active() || SpacebaseRun.isRescueSideLevel()) return false;
+            if (!(npc instanceof CrewMember) || SpacebaseRun.isRescueSideLevel()) return false;
+            CrewMember crew = (CrewMember) npc;
             int i = slot(npc);
             if (i < 0 || passengers[i] != 0) return false;
-            String text = msg("cost");
-            if (i >= QUARTERMASTER) text += " " + msg("quest_warning");
-            GameScene.show(new WndOptions(label(i), text, msg("send"), msg("talk"), msg("later")) {
+            if (crew.isRunning() && !paired) {
+                GLog.i(msg("running", label(i)));
+                return true;
+            }
+            String text = paired ? msg("cost") : msg("risk", Math.max(0, 25 - SpacebaseRun.depth));
+            if (i >= QUARTERMASTER && !crew.isRunning()) text += " " + msg("quest_warning");
+            String[] choices = crew.isRunning() ? new String[]{msg("send"), msg("later")}
+                    : new String[]{msg(paired ? "send" : "run"), msg("talk"), msg("later")};
+            GameScene.show(new WndOptions(label(i), text, choices) {
                 @Override protected void onSelect(int index) {
                     if (!SpacebaseRun.level.mobs.contains(npc) || !npc.isAlive()) return;
-                    if (index == 1) npc.interact();
+                    if (index == 1 && !crew.isRunning()) npc.interact();
                     if (index != 0) return;
+                    if (!paired) {
+                        depart(npc, i);
+                        crew.runToExit();
+                        GLog.i(msg("running", label(i)));
+                        return;
+                    }
                     PortableMaker maker = SpacebaseRun.hero.belongings.getItem(PortableMaker.class);
                     int pod = transfer(i, maker);
                     if (pod == 0) {
                         GameScene.show(new WndMessage(msg(maker == null ? "missing" : !paired ? "link_first" : "empty")));
                         return;
                     }
-                    if (npc instanceof Survivor) appearances[i] = ((Survivor) npc).appearance();
-                    if (i == LEONARD) Journal.remove(Journal.Feature.TROLL);
-                    if (i == QUARTERMASTER) Journal.remove(Journal.Feature.GUNSMITH);
+                    depart(npc, i);
                     CellEmitter.get(npc.pos).burst(Speck.factory(Speck.LIGHT), 6);
                     Sample.INSTANCE.play(Assets.SND_BEACON);
-                    SpacebaseRun.level.mobs.remove(npc);
-                    Actor.remove(npc);
+                    npc.destroy();
                     npc.sprite.killAndErase();
                     String result = msg("sent", pod, saved(), passengers.length);
                     if (saved() == passengers.length) result += " " + msg("ready");
@@ -451,7 +497,7 @@ public class LastLevel extends Level {
             }
             for (int i = 0; i < Math.min(saved.length, passengers.length); i++) {
                 int pod = saved[i];
-                if (pod == -1 || (active() && pod > 0 && pod <= PODS.length && pod != reservedPod
+                if (pod == -1 || (pod > 0 && pod <= PODS.length && pod != heroPod()
                         && count(pod) < (saved.length == 5 ? 1 : 2))) {
                     passengers[i] = pod;
                 }

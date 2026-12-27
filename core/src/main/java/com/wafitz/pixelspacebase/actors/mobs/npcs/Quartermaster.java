@@ -43,7 +43,7 @@ import com.watabou.utils.Random;
 
 import java.util.Collection;
 
-public class Quartermaster extends NPC {
+public class Quartermaster extends CrewMember {
 
     {
         spriteClass = QuartermasterSprite.class;
@@ -52,18 +52,13 @@ public class Quartermaster extends NPC {
     }
 
     @Override
-    protected boolean act() {
-        throwItem();
-        return super.act();
-    }
-
-    @Override
     public int defenseSkill(Char enemy) {
-        return 1000;
+        return isRunning() ? 4 : 1000;
     }
 
     @Override
     public void damage(int dmg, Object src) {
+        if (isRunning()) super.damage(dmg, src);
     }
 
     @Override
