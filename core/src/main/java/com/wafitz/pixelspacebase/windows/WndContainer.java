@@ -84,7 +84,34 @@ public class WndContainer extends WndTabbed {
         FOOD,
         PLASMID,
         UPGRADE,
-        EQUIPMENT
+        EQUIPMENT;
+
+        public boolean accepts(Item item) {
+            if (item.name() == null) return false;
+            switch (this) {
+                case TO_MAKE: return (item.resaleValue() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning);
+                case UPGRADEABLE: return item.isUpgradable();
+                case FORGE: return Leonard.canForge(item);
+                case UNIDENTIFED: return !item.isIdentified();
+                case UNIDED_OR_MALFUNCTIONING: return ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning))
+                            || item instanceof Weapon && ((Weapon) item).hasMalfunctionEnhance()
+                            || item instanceof Armor && ((Armor) item).hasMalfunctionEnhancement();
+                case KNOWN_MALFUNCTION: return RepairUpgrade.canFixKnownMalfunction(item);
+                case QUICKSLOT: return item.canQuickslot(SpacebaseRun.hero);
+                case WEAPON: return (item instanceof MeleeWeapon || item instanceof HunterDisc);
+                case MELTABLE_WEAPON: return DM3000Launcher.canMelt(SpacebaseRun.hero, item);
+                case ARMOR: return (item instanceof Armor);
+                case ENHANCEABLE: return (item instanceof MeleeWeapon || item instanceof HunterDisc || item instanceof Armor);
+                case BLASTER: return (item instanceof Blaster);
+                case DEVICE: return (item instanceof Device);
+                case FOOD: return (item instanceof Food);
+                case PLASMID: return (item instanceof Plasmid);
+                case UPGRADE: return (item instanceof Upgrade);
+                case EQUIPMENT: return (item instanceof EquipableItem);
+                case ALL: return true;
+                default: return false;
+            }
+        }
     }
 
     protected static final int COLS_P = 4;
@@ -393,41 +420,7 @@ public class WndContainer extends WndTabbed {
                     bg.ba = 0.2f;
                 }
 
-                if (item.name() == null) {
-                    enable(false);
-                } else {
-                    enable(
-                            mode == Mode.TO_MAKE && (item.resaleValue() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning) ||
-                                    mode == Mode.UPGRADEABLE && item.isUpgradable() ||
-                                    mode == Mode.FORGE && Leonard.canForge(item) ||
-                                    mode == Mode.UNIDENTIFED && !item.isIdentified() ||
-                                    mode == Mode.UNIDED_OR_MALFUNCTIONING && ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning)) ||
-                                    mode == Mode.KNOWN_MALFUNCTION && RepairUpgrade.canFixKnownMalfunction(item) ||
-                                    mode == Mode.QUICKSLOT && item.canQuickslot(SpacebaseRun.hero) ||
-                                    mode == Mode.WEAPON && (item instanceof MeleeWeapon || item instanceof HunterDisc) ||
-                                    mode == Mode.MELTABLE_WEAPON && DM3000Launcher.canMelt(SpacebaseRun.hero, item) ||
-                                    mode == Mode.ARMOR && (item instanceof Armor) ||
-                                    mode == Mode.ENHANCEABLE && (item instanceof MeleeWeapon || item instanceof HunterDisc || item instanceof Armor) ||
-                                    mode == Mode.BLASTER && (item instanceof Blaster) ||
-                                    mode == Mode.DEVICE && (item instanceof Device) ||
-                                    mode == Mode.FOOD && (item instanceof Food) ||
-                                    mode == Mode.PLASMID && (item instanceof Plasmid) ||
-                                    mode == Mode.UPGRADE && (item instanceof Upgrade) ||
-                                    mode == Mode.EQUIPMENT && (item instanceof EquipableItem) ||
-                                    mode == Mode.ALL
-                    );
-                    //extra logic for malfunctioning weapons or armor
-                    if (!active && mode == Mode.UNIDED_OR_MALFUNCTIONING) {
-                        if (item instanceof Weapon) {
-                            Weapon w = (Weapon) item;
-                            enable(w.hasMalfunctionEnhance());
-                        }
-                        if (item instanceof Armor) {
-                            Armor a = (Armor) item;
-                            enable(a.hasMalfunctionEnhancement());
-                        }
-                    }
-                }
+                enable(mode.accepts(item));
             } else {
                 bg.color(NORMAL);
             }

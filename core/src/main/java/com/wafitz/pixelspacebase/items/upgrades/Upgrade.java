@@ -139,26 +139,20 @@ public abstract class Upgrade extends Item {
     @Override
     public void execute(Hero hero, String action) {
 
-        if (isSealed() && (action.equals(AC_OPEN) || action.equals(AC_RUN))) {
-            if (canRunUpgrade(hero)) {
-                openStorage();
-                consumeUpgrade(hero);
-            }
-            return;
-        }
-
-        super.execute(hero, action);
-
-        if (action.equals(AC_RUN)) {
-            runUpgrade(hero);
-
+        if (action.equals(AC_RUN) || (isSealed() && action.equals(AC_OPEN))) {
+            if (beginRun(hero)) doRead();
+        } else {
+            super.execute(hero, action);
         }
     }
 
-    private void runUpgrade(Hero hero) {
-        if (canRunUpgrade(hero)) {
-            consumeUpgrade(hero);
-        }
+    protected final boolean beginRun(Hero hero) {
+        if (!isSealed()) super.execute(hero, AC_RUN);
+        if (!canRunUpgrade(hero)) return false;
+        if (isSealed()) openStorage();
+        curUser = hero;
+        curItem = detach(hero.belongings.backpack);
+        return curItem != null;
     }
 
     private boolean canRunUpgrade(Hero hero) {
@@ -172,12 +166,6 @@ public abstract class Upgrade extends Item {
             return false;
         }
         return true;
-    }
-
-    private void consumeUpgrade(Hero hero) {
-        curUser = hero;
-        curItem = detach(hero.belongings.backpack);
-        doRead();
     }
 
     abstract protected void doRead();

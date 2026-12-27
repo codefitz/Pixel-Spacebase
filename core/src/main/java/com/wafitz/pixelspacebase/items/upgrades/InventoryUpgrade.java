@@ -22,75 +22,63 @@ package com.wafitz.pixelspacebase.items.upgrades;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.windows.WndContainer;
 import com.watabou.noosa.audio.Sample;
 
-abstract class InventoryUpgrade extends Upgrade {
+import java.util.ArrayList;
+import java.util.HashSet;
+
+public abstract class InventoryUpgrade extends Upgrade {
 
     private String inventoryTitle = Messages.get(this, "inv_title");
     protected WndContainer.Mode mode = WndContainer.Mode.ALL;
 
+    public static ArrayList<InventoryUpgrade> availableFor(Container backpack, Item target) {
+        ArrayList<InventoryUpgrade> result = new ArrayList<>();
+        HashSet<Class<?>> seen = new HashSet<>();
+        for (Item item : backpack) {
+            if (item instanceof InventoryUpgrade) {
+                InventoryUpgrade upgrade = (InventoryUpgrade) item;
+                if (upgrade.canApplyTo(target) && seen.add(upgrade.getClass())) result.add(upgrade);
+            }
+        }
+        return result;
+    }
+
+    private boolean canApplyTo(Item target) {
+        return quantity() > 0 && isKnown() && this != target && mode.accepts(target);
+    }
+
+    public void applyTo(Hero hero, Item target) {
+        if (hero.belongings.backpack.contains(this) && canApplyTo(target) && beginRun(hero)) {
+            itemSelector.onSelect(target);
+        }
+    }
+
     @Override
     protected void doRead() {
-
-        if (!isKnown()) {
-            setKnown();
-            identifiedByUse = true;
-        } else {
-            identifiedByUse = false;
-        }
-
+        if (!isKnown()) setKnown();
         GameScene.selectItem(itemSelector, mode, inventoryTitle);
     }
 
-    // wafitz.v5: Probably I will put this back in but with a non-optional "Upgrade identifies itself"
-    /*private void confirmCancelation() {
-        GameScene.show(new WndOptions(name(), Messages.get(this, "warning"),
-                Messages.get(this, "yes"), Messages.get(this, "no")) {
-            @Override
-            protected void onSelect(int index) {
-                switch (index) {
-                    case 0:
-                        curUser.spendAndNext(TIME_TO_READ);
-                        identifiedByUse = false;
-                        break;
-                    case 1:
-                        GameScene.selectItem(itemSelector, mode, inventoryTitle);
-                        break;
-                }
-            }
-
-            public void onBackPressed() {
-            }
-        });
-    }*/
-
     protected abstract void onItemSelected(Item item);
 
-    private static boolean identifiedByUse = false;
-    protected static WndContainer.Listener itemSelector = new WndContainer.Listener() {
+    private static final WndContainer.Listener itemSelector = new WndContainer.Listener() {
         @Override
         public void onSelect(Item item) {
             if (item != null) {
-
-                ((InventoryUpgrade) curItem).onItemSelected(item);
-                ((InventoryUpgrade) curItem).readAnimation();
-
+                InventoryUpgrade upgrade = (InventoryUpgrade) curItem;
+                upgrade.onItemSelected(item);
+                upgrade.readAnimation();
                 Sample.INSTANCE.play(Assets.SND_READ);
                 Camoflage.dispel();
-
-                // wafitz.v1 - Lost count how many times I lost this script accidentally - no more!
-                //} else if (identifiedByUse && !((Upgrade) curItem).ownedByCompiler) {
-
-                //((InventoryUpgrade) curItem).confirmCancelation();
-
             } else if (!((Upgrade) curItem).ownedByCompiler) {
-
                 curItem.collect(curUser.belongings.backpack);
-
             }
         }
     };
