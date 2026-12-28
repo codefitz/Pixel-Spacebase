@@ -146,6 +146,11 @@ public class SecurityBossLevel extends Level {
         appealed = bundle.getBoolean("appealed");
         announced = bundle.getBoolean("announced");
         lockers = (PrisonLockers) bundle.get("lockers");
+        if (detention && state != State.FIGHT_ARENA) {
+            // Older saves used pedestals for both rooms.
+            for (int cell : new int[]{GEAR, PACK})
+                if (map[cell] == Terrain.PEDESTAL) map[cell] = Terrain.EMPTY;
+        }
         if (bundle.contains("prison")) {
             prison = bundle.getIntArray("prison");
             explored = bundle.getBooleanArray("explored");
@@ -292,13 +297,7 @@ public class SecurityBossLevel extends Level {
     public void step(int cell) {
         if (!detention || state == State.FIGHT_ARENA || lockers == null) return;
         if (state == State.START && map[BOSS_DOOR] != Terrain.LOCKED_DOOR) progress();
-        if ((cell == GEAR && lockers.hasGear()) || (cell == PACK && lockers.hasPack())) {
-            lockers.recover(SpacebaseRun.hero, cell == GEAR);
-            set(cell, Terrain.EMPTY_SP);
-            GameScene.updateMap(cell);
-            Sample.INSTANCE.play(Assets.SND_UNLOCK);
-            GLog.h(text(cell == GEAR ? "gear" : "pack"));
-        }
+        if (lockers.recoverAt(SpacebaseRun.hero, cell)) Sample.INSTANCE.play(Assets.SND_ITEM);
     }
 
     public void useTransporter(int cell) {
@@ -364,7 +363,7 @@ public class SecurityBossLevel extends Level {
         state = State.REPAIR;
         for (int door : DOORS) prison[door] = Terrain.OPEN_DOOR;
         prison[CELL] = Terrain.ENTRANCE;
-        prison[GEAR] = prison[PACK] = Terrain.EMPTY_SP;
+        prison[GEAR] = prison[PACK] = Terrain.EMPTY;
         changeMap(prison);
         // The destination stays disabled until the player repairs the route.
         exit = 0;
@@ -438,7 +437,6 @@ public class SecurityBossLevel extends Level {
 
     @Override
     public String tileName(int tile) {
-        if (detention && tile == Terrain.PEDESTAL) return text("locker");
         if (detention && tile == Terrain.EXIT && state != State.WON) return text("pad");
         switch (tile) {
             case Terrain.WATER:
@@ -450,7 +448,6 @@ public class SecurityBossLevel extends Level {
 
     @Override
     public String tileDesc(int tile) {
-        if (detention && tile == Terrain.PEDESTAL) return text("locker_desc");
         if (detention && tile == Terrain.EXIT && state != State.WON) {
             if (state == State.REPAIR) return text("repair");
             if (state == State.PURSUIT) return text("coordinates");
@@ -821,6 +818,7 @@ public class SecurityBossLevel extends Level {
     public Group addVisuals() {
         super.addVisuals();
         SecurityBlockLevel.addPrisonVisuals(this, visuals);
+        if (lockers != null && prison == null) lockers.showItems(visuals);
         return visuals;
     }
 

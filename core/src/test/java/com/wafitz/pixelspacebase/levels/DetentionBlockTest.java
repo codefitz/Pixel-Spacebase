@@ -138,6 +138,44 @@ public class DetentionBlockTest {
         }
     }
 
+    @Test public void floorItemsStayPutAfterPartialPickupAndStackOnlyAfterThirtyTiles() {
+        Hero previous = SpacebaseRun.hero;
+        QuickSlot oldSlots = SpacebaseRun.quickslot;
+        try {
+            Hero hero = SpacebaseRun.hero = new Hero();
+            SpacebaseRun.quickslot = new QuickSlot();
+            hero.belongings.weapon = new Dagger();
+            hero.belongings.armor = new SpaceSuit();
+            for (int i = 0; i < 31; i++) hero.belongings.backpack.items.add(new Dagger());
+            PrisonLockers lockers = new PrisonLockers();
+            lockers.confiscate(hero);
+            assertEquals(Terrain.EMPTY, layout()[GEAR]);
+            assertEquals(Terrain.EMPTY, layout()[PACK]);
+            assertTrue(lockers.recoverAt(hero, GEAR - 34));
+            assertNotNull(hero.belongings.weapon);
+            assertTrue(hero.belongings.armor instanceof PrisonJumpsuit);
+            assertTrue(lockers.recoverAt(hero, PACK));
+            assertEquals(2, hero.belongings.backpack.items.size());
+            Bundle save = new LockerBundle();
+            lockers.storeInBundle(save);
+            lockers = new PrisonLockers();
+            lockers.restoreFromBundle(save);
+            assertFalse(lockers.recoverAt(hero, PACK));
+            assertTrue(lockers.recoverAt(hero, GEAR + 33));
+            assertTrue(hero.belongings.armor instanceof SpaceSuit);
+            java.util.HashSet<Integer> positions = new java.util.HashSet<>();
+            for (int cell : save.getIntArray("positions")) {
+                assertTrue(cell % 32 >= 22 && cell % 32 <= 27);
+                assertTrue(cell / 32 >= 16 && cell / 32 <= 20);
+                assertTrue(positions.add(cell));
+            }
+            assertEquals(29, positions.size());
+        } finally {
+            SpacebaseRun.hero = previous;
+            SpacebaseRun.quickslot = oldSlots;
+        }
+    }
+
     @Test public void arrestSuspendsPowerBonusWithoutChargingTurns() {
         Hero previous = SpacebaseRun.hero;
         QuickSlot oldSlots = SpacebaseRun.quickslot;
@@ -175,14 +213,15 @@ public class DetentionBlockTest {
     private static class LockerBundle extends Bundle {
         private final HashMap<String, Bundlable> values = new HashMap<>();
         private ArrayList<Bundlable> pack;
-        private int[] slots;
+        private final HashMap<String, int[]> arrays = new HashMap<>();
+        @Override public boolean contains(String key) { return arrays.containsKey(key); }
         @Override public void put(String key, Bundlable value) { values.put(key, value); }
         @Override public Bundlable get(String key) { return values.get(key); }
         @Override public void put(String key, Collection<? extends Bundlable> items) {
             pack = new ArrayList<>(items);
         }
         @Override public Collection<Bundlable> getCollection(String key) { return pack; }
-        @Override public void put(String key, int[] value) { slots = value.clone(); }
-        @Override public int[] getIntArray(String key) { return slots; }
+        @Override public void put(String key, int[] value) { arrays.put(key, value.clone()); }
+        @Override public int[] getIntArray(String key) { return arrays.get(key); }
     }
 }

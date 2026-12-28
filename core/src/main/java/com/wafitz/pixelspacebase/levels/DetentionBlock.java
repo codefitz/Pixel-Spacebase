@@ -53,7 +53,6 @@ public class DetentionBlock {
         for (int x : new int[]{11, 19}) {
             for (int y : new int[]{13, 15, 17}) map[x + y * 32] = Terrain.INACTIVE_VENT;
         }
-        map[GEAR] = map[PACK] = Terrain.PEDESTAL;
         map[PAD] = Terrain.EXIT;
         return map;
     }
