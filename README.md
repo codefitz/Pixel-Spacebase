@@ -71,6 +71,20 @@ Run `scripts/setup.sh` to install the Android SDK and NDK and create the require
 
 ## Building and Installing on Android
 
+### Updating a sideloaded alpha
+
+Starting with v1.0.7-alpha, open the new alpha APK on the same Android profile and choose **Update**. Keep the existing installation. Uninstalling or clearing storage deletes local saves. The published v1.0.6 uses a different signing key and cannot take this update directly.
+
+For each new alpha, increase the manifest version code above the last published build and run `./scripts/build-alpha.sh`. It checks the standard package ID, the v1.0.7 minimum version code and the published alpha signing certificate before producing `core/build/outputs/apk/release/Pixel-Spacebase-alpha-<code>.apk`. Use that verified APK for distribution.
+
+Keep a secure backup of the original alpha signing keystore outside the repository. The script defaults to `~/.android/debug.keystore` on the original build Mac. Set `PIXEL_ALPHA_KEYSTORE` to the path of a restored copy on another machine. A newly generated debug key cannot update existing installations.
+
+To build a separate update for v1.0.6 players, run `./scripts/build-alpha.sh 1.0.6` on the original v1.0.6 build machine. This requires the original v1.0.6 debug keystore. Only distribute the verified `-for-1.0.6.apk` to that group. Continue using that same signing key for their future updates, even after they upgrade. The two APKs cannot replace one another.
+
+### Development builds
+
+Debug builds use the separate `.dev` app ID and saves.
+
 1. Build the debug APK using:
    ```bash
    ./gradlew :core:assembleDebug
