@@ -194,7 +194,7 @@ public class EMP extends Blaster {
             GLog.p(Messages.get(this, "lock_opened"));
         } else {
             heap.type = Heap.Type.JAMMED_CHEST;
-            GLog.w(Messages.get(this, "lock_jammed"));
+            GLog.w(Messages.get(this, "chest_unlock_failed"));
         }
         if (heap.sprite != null) {
             heap.sprite.view(heap.image(), heap.glowing());
