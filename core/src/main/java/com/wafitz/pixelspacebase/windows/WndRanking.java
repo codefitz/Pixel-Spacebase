@@ -167,7 +167,7 @@ public class WndRanking extends WndTabbed {
             String heroClass = SpacebaseRun.hero.className();
 
             IconTitle title = new IconTitle();
-            title.icon(HeroSprite.avatar(SpacebaseRun.hero.heroClass, SpacebaseRun.hero.tier()));
+            title.icon(HeroSprite.avatar(SpacebaseRun.hero.heroClass, HeroSprite.armorRow(SpacebaseRun.hero)));
             title.label(Messages.get(this, "title", SpacebaseRun.hero.lvl, heroClass).toUpperCase(Locale.ENGLISH));
             title.color(Window.SHPX_COLOR);
             title.setRect(0, 0, WIDTH, 0);

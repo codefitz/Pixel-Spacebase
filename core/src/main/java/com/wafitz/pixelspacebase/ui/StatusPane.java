@@ -122,7 +122,7 @@ public class StatusPane extends Component {
         btnMenu = new MenuButton();
         add(btnMenu);
 
-        lastTier = SpacebaseRun.hero.tier();
+        lastTier = HeroSprite.armorRow(SpacebaseRun.hero);
         lastHelmet = HeroSprite.wearingHelmet(SpacebaseRun.hero);
         avatar = HeroSprite.avatar(SpacebaseRun.hero.heroClass, lastTier, lastHelmet);
         add(avatar);
@@ -293,7 +293,7 @@ public class StatusPane extends Component {
             PixelScene.align(level);
         }
 
-        int tier = SpacebaseRun.hero.tier();
+        int tier = HeroSprite.armorRow(SpacebaseRun.hero);
         boolean helmet = HeroSprite.wearingHelmet(SpacebaseRun.hero);
         if (tier != lastTier || helmet != lastHelmet) {
             lastHelmet = helmet;

@@ -144,6 +144,7 @@ public class ItemSpriteSheet {
     public static final int ARMOR_CAPTAIN = ARMOR + 8;
     public static final int ARMOR_DM3000_SPACESUIT = ARMOR + 9;
     public static final int ARMOR_DM3000_HUNTER = ARMOR + 10;
+    public static final int ARMOR_PRISON_JUMPSUIT = ARMOR + 11;
 
     //32 free slots
 

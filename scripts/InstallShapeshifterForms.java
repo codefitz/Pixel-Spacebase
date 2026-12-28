@@ -10,7 +10,7 @@ class InstallShapeshifterForms {
     private static final int SCALE = 4;
     private static final int WIDTH = 16;
     private static final int HEIGHT = 15;
-    private static final int TIERS = 7;
+    private static final int TIERS = 8;
     private static final int FRAMES = 21;
     private static final String[] FORMS = {
         "sword", "dagger", "hammer", "axe", "shield", "wrench",

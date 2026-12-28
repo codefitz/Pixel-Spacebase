@@ -71,6 +71,13 @@ public class HeroSprite extends CharSprite {
                 && (level.map[cell] == Terrain.CHASM || level.isOpenToVacuum(cell));
     }
 
+    private static final int JUMPSUIT_ROW = 7;
+
+    public static int armorRow(Hero hero) {
+        return hero.belongings.armor instanceof PrisonJumpsuit && !hero.belongings.armor.isClassArmor()
+                ? JUMPSUIT_ROW : hero.tier();
+    }
+
     public static boolean wearingHelmet(Hero hero) {
         return hero.sprite instanceof HeroSprite && ((HeroSprite) hero.sprite).helmetOn;
     }
@@ -159,7 +166,7 @@ public class HeroSprite extends CharSprite {
 
         TextureFilm tierAtlas = rescueArtwork || mirrored
                 ? new TextureFilm(texture, texture.logicalWidth(), FRAME_HEIGHT) : tiers();
-        int armorTier = rescueArtwork ? Math.max(0, Math.min(6, hero.tier())) : hero.tier();
+        int armorTier = rescueArtwork ? Math.max(0, Math.min(6, hero.tier())) : armorRow(hero);
         int frameWidth = mirrored ? MIRROR_FRAME_WIDTH : FRAME_WIDTH;
         TextureFilm film = new TextureFilm(tierAtlas, armorTier, frameWidth, FRAME_HEIGHT);
 
@@ -370,8 +377,6 @@ public class HeroSprite extends CharSprite {
         sleeping = ch.isAlive() && ((Hero) ch).resting;
 
         super.update();
-        if (((Hero) ch).belongings.armor instanceof PrisonJumpsuit && ra < 1f)
-            tint(PrisonJumpsuit.YELLOW, 0.48f);
     }
 
     public boolean sprint(boolean on) {
@@ -397,7 +402,7 @@ public class HeroSprite extends CharSprite {
         if (PixelDungeonSkins.active()) {
             Image avatar = new Image(PixelDungeonSkins.heroSheet(cl));
             TextureFilm rows = new TextureFilm(avatar.texture, avatar.texture.logicalWidth(), FRAME_HEIGHT);
-            RectF patch = rows.get(Math.max(0, Math.min(6, armorTier)));
+            RectF patch = rows.get(armorTier == JUMPSUIT_ROW ? 1 : Math.max(0, Math.min(6, armorTier)));
             RectF frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH, FRAME_HEIGHT);
             frame.offset(patch.left, patch.top); avatar.frame(frame);
             return avatar;
