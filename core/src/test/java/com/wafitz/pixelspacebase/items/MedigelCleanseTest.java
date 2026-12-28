@@ -86,20 +86,21 @@ public class MedigelCleanseTest {
         assertEquals(6, fire.volume);
     }
 
-    @Test public void otherClassesKeepTheirExistingFireOnlyEffect() {
+    @Test public void allClassesCanCleanseAcidWithOrWithoutFire() {
         for (HeroClass heroClass : HeroClass.values()) {
-            if (heroClass == HeroClass.DM3000) continue;
             hero.heroClass = heroClass;
             hero.activeBuffs.clear();
             affect(new Acid());
-            assertFalse(gel.cleanse(hero));
-            assertNotNull(hero.buff(Acid.class));
-            assertEquals(3, volume());
+            assertTrue(gel.actions(hero).contains("CLEANSE"));
+            assertTrue(gel.cleanse(hero));
+            assertNull(hero.buff(Acid.class));
+            assertEquals(2, volume());
+            affect(new Acid());
             affect(new TestBurning());
             assertTrue(gel.cleanse(hero));
             assertNull(hero.buff(Burning.class));
-            assertNotNull(hero.buff(Acid.class));
-            assertEquals(2, volume());
+            assertNull(hero.buff(Acid.class));
+            assertEquals(1, volume());
             assertEquals(7, hero.HP);
             volume(3);
         }
@@ -126,7 +127,8 @@ public class MedigelCleanseTest {
         assertEquals("CLEANSE", gel.emergencyAction(hero));
 
         hero.heroClass = HeroClass.CAPTAIN;
-        assertNull(gel.emergencyAction(hero));
+        assertEquals("CLEANSE", gel.emergencyAction(hero));
+        hero.activeBuffs.clear();
         affect(new TestBurning());
         assertEquals("EXTINGUISH", gel.emergencyAction(hero));
 

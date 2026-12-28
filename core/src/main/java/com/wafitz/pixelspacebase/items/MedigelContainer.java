@@ -80,7 +80,7 @@ public class MedigelContainer extends Item {
         ArrayList<String> actions = super.actions(hero);
         if (volume > 0) {
             if (hero.heroClass != HeroClass.DM3000) actions.add(AC_DRINK);
-            actions.add(hero.heroClass == HeroClass.DM3000 ? AC_CLEANSE : AC_EXTINGUISH);
+            actions.add(rinseAction(hero));
         }
         return actions;
     }
@@ -104,10 +104,10 @@ public class MedigelContainer extends Item {
             if (volume <= 0) {
                 GLog.w(Messages.get(this, "empty"));
             } else if (!cleanse(hero)) {
-                GLog.i(Messages.get(this, hero.heroClass == HeroClass.DM3000
+                GLog.i(Messages.get(this, AC_CLEANSE.equals(action)
                         ? "not_contaminated" : "not_burning"));
             } else {
-                GLog.i(Messages.get(this, hero.heroClass == HeroClass.DM3000
+                GLog.i(Messages.get(this, AC_CLEANSE.equals(action)
                         ? "cleansed" : "extinguished"));
                 hero.spend(TIME_TO_DRINK);
                 hero.busy();
@@ -152,14 +152,16 @@ public class MedigelContainer extends Item {
         }
     }
 
-    public String emergencyAction(Hero hero) {
-        if (!hasMedigel()) return null;
+    private String rinseAction(Hero hero) {
+        return hero.heroClass == HeroClass.DM3000 || hero.buff(Acid.class) != null
+                ? AC_CLEANSE : AC_EXTINGUISH;
+    }
 
-        boolean dm3000 = hero.heroClass == HeroClass.DM3000;
-        if (hero.buff(Burning.class) == null && (!dm3000 || hero.buff(Acid.class) == null)) {
+    public String emergencyAction(Hero hero) {
+        if (!hasMedigel() || (hero.buff(Burning.class) == null && hero.buff(Acid.class) == null)) {
             return null;
         }
-        return dm3000 ? AC_CLEANSE : AC_EXTINGUISH;
+        return rinseAction(hero);
     }
 
     /** Apply the non-healing effect; failed uses leave both gel and status effects untouched. */
