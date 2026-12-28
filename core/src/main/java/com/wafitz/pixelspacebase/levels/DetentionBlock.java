@@ -11,7 +11,7 @@ import com.wafitz.pixelspacebase.items.keys.SecurityKey;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.JawarSprite;
-import com.wafitz.pixelspacebase.sprites.MakerBotSprite;
+import com.wafitz.pixelspacebase.sprites.CellTerminalSprite;
 import com.wafitz.pixelspacebase.sprites.OldWarBotSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.windows.WndMessage;
@@ -68,7 +68,7 @@ public class DetentionBlock {
 
     static NPC[] occupants() {
         Terminal terminal = new Terminal();
-        terminal.pos = CELL + 1;
+        terminal.pos = CELL_DOOR + 32 + 1;
         Prisoner west = new Prisoner(), east = new Prisoner();
         west.pos = 5 + 11 * 32;
         east.pos = 25 + 11 * 32;
@@ -115,7 +115,7 @@ public class DetentionBlock {
     }
 
     public static class Terminal extends Prisoner {
-        { spriteClass = MakerBotSprite.class; }
+        { spriteClass = CellTerminalSprite.class; }
 
         @Override public boolean interact() {
             if (level().map[CELL_DOOR] != Terrain.LOCKED_DOOR) {
@@ -147,7 +147,7 @@ public class DetentionBlock {
                 }
             }
             Visitor visitor = new Visitor();
-            for (int offset : new int[]{-1, 32, 33, -32, -31, 31, -33}) {
+            for (int offset : new int[]{-1, 32, 33, -32, 1, 31, -33}) {
                 visitor.pos = CELL + offset;
                 if (visitor.pos != SpacebaseRun.hero.pos && level().isUnoccupied(visitor.pos)) break;
             }

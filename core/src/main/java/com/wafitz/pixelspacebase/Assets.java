@@ -81,6 +81,7 @@ public class Assets {
     public static final String MASKED_PRISONER = "masked_prisoner.png";
     public static final String CONTAINMENT_ECHO = "containment_echo.png";
     public static final String MAKER_BOT = "maker_bot.png";
+    public static final String CELL_TERMINAL = "cell_terminal.png";
     public static final String SIPHON_DRONE = "siphon_drone.png";
     public static final String OUTER_COLONY_SHOCK_TROOPER = "outer_colony_shock_trooper.png";
     public static final String FACEHUGGER = "facehugger.png";
