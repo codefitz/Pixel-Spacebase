@@ -51,12 +51,16 @@ public class YRescueJourney extends Buff {
                 && sourceDepth > 0 && atDestination(SpacebaseRun.depth) && !Statistics.yGone();
     }
 
+    public boolean searchingForY() {
+        return !foundY && visitingStation();
+    }
+
     public void recordHeroTurn() {
-        if (!foundY && visitingStation()) searchTurns++;
+        if (searchingForY()) searchTurns++;
     }
 
     public boolean searchExpired() {
-        return !foundY && searchTurns >= 200 && visitingStation();
+        return searchTurns >= 200 && searchingForY();
     }
     private YRescueJourney suspendedRescue;
     public transient volatile boolean resolutionReady;

@@ -109,16 +109,9 @@ public class LastWorkshopLevel extends RegularLevel {
             room = next;
         }
 
-        Room roomWorkshop = null;
-        int workshopSquare = 0;
+        Room roomWorkshop = workshopRoom();
         for (Room r : rooms) {
-            if (r.type == Type.NULL && r.connected.size() > 0) {
-                r.type = Type.PASSAGE;
-                if (Workshop.canHostFixedLayout(r) && r.square() > workshopSquare) {
-                    roomWorkshop = r;
-                    workshopSquare = r.square();
-                }
-            }
+            if (r.type == Type.NULL && !r.connected.isEmpty()) r.type = Type.PASSAGE;
         }
 
         if (roomWorkshop == null) {

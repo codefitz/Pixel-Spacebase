@@ -49,7 +49,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.Arrays;
 import java.util.LinkedList;
 
 public class Workshop extends Painter {
@@ -76,10 +76,9 @@ public class Workshop extends Painter {
     }
 
     private static int freeStorageCell(Level level) {
-        for (Heap heap : level.heaps.values()) {
-            if (heap.type == Heap.Type.WORKSHOP_UPGRADE && level.heaps.get(heap.pos - 1) == null) {
-                return heap.pos - 1;
-            }
+        boolean[] preferred = storageCells(level);
+        for (int cell = 0; cell < preferred.length; cell++) {
+            if (preferred[cell] && level.heaps.get(cell) == null) return cell;
         }
         boolean[] cells = workshopCells(level);
         for (int cell = cells.length - 1; cell >= 0; cell--) {
@@ -123,13 +122,12 @@ public class Workshop extends Painter {
 
         int makerPos = makerBotPosition(level, workshop);
         int[] storageCells = storageCells(level, workshop);
-        int upgradePos = upgradeBenchPosition(level, workshop);
-        ArrayList<Integer> itemCells = itemCells(level, workshop, makerPos, upgradePos, storageCells);
+        ArrayList<Integer> itemCells = itemCells(level, workshop);
         for (Room.Door door : room.connected.values()) {
             Point entry = nearestInteriorPoint(workshop, door);
             itemCells.remove(Integer.valueOf(entry.x + entry.y * level.width()));
         }
-        placeStations(level, workshop, itemCells);
+        placeStations(level, itemCells);
         int pos = itemStartIndex(level, itemCells, room.entrance());
         boolean hasChip = Random.Int(12) == 0;
         level.drop(new SynthesizedFood(), itemCells.get(pos++ % itemCells.size()));
@@ -146,8 +144,7 @@ public class Workshop extends Painter {
         }
 
         if (installed) placeStorageChests(level, storageCells);
-        placeFixture(level, upgradePos, Heap.Type.WORKSHOP_UPGRADE);
-        placeMakerBot(level, makerPos);
+        if (level instanceof LastWorkshopLevel) placeTrader(level, makerPos);
 
         for (Room.Door door : room.connected.values()) {
             door.set(Room.Door.Type.REGULAR);
@@ -418,16 +415,14 @@ public class Workshop extends Painter {
         };
     }
 
-    private static int upgradeBenchPosition(Level level, Rect workshop) {
-        return workshop.left + 2 + (workshop.bottom - 1) * level.width();
-    }
-
-    private static ArrayList<Integer> itemCells(Level level, Rect workshop, int makerPos, int upgradePos, int[] storageCells) {
+    private static ArrayList<Integer> itemCells(Level level, Rect workshop) {
+        int storage = storageCells(level, workshop)[0];
+        int trader = level instanceof LastWorkshopLevel ? makerBotPosition(level, workshop) : -1;
         ArrayList<Integer> cells = new ArrayList<>();
         for (int y = workshop.top + 1; y < workshop.bottom; y++) {
             for (int x = workshop.left + 1; x < workshop.right; x++) {
                 int cell = x + y * level.width();
-                if (cell != makerPos && cell != upgradePos && !contains(storageCells, cell)) {
+                if (cell != trader && cell != storage) {
                     cells.add(cell);
                 }
             }
@@ -456,48 +451,29 @@ public class Workshop extends Painter {
         }
     }
 
-    private static boolean contains(int[] cells, int cell) {
-        for (int c : cells) {
-            if (c == cell) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public static void restoreStations(Level level, Room room) {
         if (!canHostFixedLayout(room)) return;
-        Rect area = fixedWorkshop(room);
-        ArrayList<Integer> cells = itemCells(level, area, makerBotPosition(level, area),
-                upgradeBenchPosition(level, area), storageCells(level, area));
+        // Only migrate saves from before stations existed. Every new layout has at least one.
+        for (Heap heap : level.heaps.values()) {
+            if (heap.isStation()) return;
+        }
+        ArrayList<Integer> cells = itemCells(level, fixedWorkshop(room));
         cells.removeIf(cell -> !isWorkshopFloor(level.map[cell]) || level.heaps.get(cell) != null
                 || level.findMob(cell) != null);
-        placeStations(level, area, cells);
+        placeStations(level, cells);
     }
 
-    private static void placeStations(Level level, Rect area, ArrayList<Integer> cells) {
-        int left = area.left + 1 + (area.top + 2) * level.width();
-        int right = left + area.width() - 3;
-        int lower = (area.height() - 4) * level.width();
-        int[] preferred = {left, right, left + lower, right + lower};
-        Heap.Type[] stations = {Heap.Type.PLASMID_VENDOR, Heap.Type.MODS_STATION,
-                Heap.Type.KITCHENETTE, Heap.Type.RECYCLE_BIN};
-        EnumSet<Heap.Type> existing = EnumSet.noneOf(Heap.Type.class);
-        for (Heap heap : level.heaps.values()) existing.add(heap.type);
+    private static void placeStations(Level level, ArrayList<Integer> cells) {
+        ArrayList<Heap.Type> types = new ArrayList<>(Arrays.asList(Heap.Type.PLASMID_VENDOR,
+                Heap.Type.MODS_STATION, Heap.Type.KITCHENETTE, Heap.Type.RECYCLE_BIN, Heap.Type.WORKSHOP_UPGRADE));
+        if (!(level instanceof LastWorkshopLevel)) types.add(Heap.Type.MAKER_BENCH);
+        for (Heap heap : level.heaps.values()) types.remove(heap.type);
 
-        for (int i = 0; i < stations.length && !cells.isEmpty(); i++) {
-            if (existing.contains(stations[i])) continue;
-            int cell = preferred[i];
-            int outside = cell + (i % 2 == 0 ? -1 : 1);
-
-            // Move along the wall if a door or supplies occupy the usual spot.
-            if (level.map[outside] != Terrain.WALL || !cells.contains(cell)) cell += i < 2 ? level.width() : -level.width();
-            if (!cells.contains(cell)) cell = cells.get(0);
-            cells.remove(Integer.valueOf(cell));
-
-            // During generation and restore the active scene can belong to another deck.
+        int count = Random.IntRange(3, types.size());
+        for (int i = 0; i < count && !cells.isEmpty(); i++) {
+            int cell = cells.remove(Random.Int(cells.size()));
             Heap heap = new Heap();
-            heap.type = stations[i];
+            heap.type = types.remove(Random.Int(types.size()));
             heap.pos = cell;
             level.heaps.put(cell, heap);
         }
@@ -519,26 +495,17 @@ public class Workshop extends Painter {
         return nearestIndex;
     }
 
-    private static void placeMakerBot(Level level, int pos) {
-        if (level instanceof LastWorkshopLevel) {
-            if (Statistics.yGone()) return;
-            Mob makerbot = new YTrader();
-            makerbot.pos = pos;
-            level.mobs.add(makerbot);
+    private static void placeTrader(Level level, int pos) {
+        if (Statistics.yGone()) return;
+        Mob makerbot = new YTrader();
+        makerbot.pos = pos;
+        level.mobs.add(makerbot);
 
-            for (int i = 0; i < PathFinder.NEIGHBOURS9.length; i++) {
-                int p = makerbot.pos + PathFinder.NEIGHBOURS9[i];
-                if (level.map[p] == Terrain.EMPTY_SP) {
-                    level.map[p] = Terrain.WATER;
-                }
+        for (int i = 0; i < PathFinder.NEIGHBOURS9.length; i++) {
+            int p = makerbot.pos + PathFinder.NEIGHBOURS9[i];
+            if (level.map[p] == Terrain.EMPTY_SP) {
+                level.map[p] = Terrain.WATER;
             }
-        } else {
-            Heap makerBench = new Heap();
-            makerBench.pos = pos;
-            makerBench.type = Heap.Type.MAKER_BENCH;
-            makerBench.seen = SpacebaseRun.visible[pos];
-            level.heaps.put(pos, makerBench);
-            GameScene.add(makerBench);
         }
     }
 
@@ -550,7 +517,7 @@ public class Workshop extends Painter {
         }
 
         for (Heap heap : level.heaps.values()) {
-            if (heap.type == Heap.Type.MAKER_BENCH) {
+            if (heap.isStation() || heap.type == Heap.Type.MAKER_BENCH || heap.type == Heap.Type.WORKSHOP_UPGRADE) {
                 return heap.pos;
             }
         }

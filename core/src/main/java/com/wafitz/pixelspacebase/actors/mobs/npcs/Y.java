@@ -168,6 +168,7 @@ public class Y extends NPC {
 
     @Override
     public boolean interact() {
+        if (YRescuer.offerReturn(this)) return false;
 
         sprite.turnTo(pos, SpacebaseRun.hero.pos);
         if (Quest.given) {

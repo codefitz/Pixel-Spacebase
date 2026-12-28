@@ -3,9 +3,11 @@ package com.wafitz.pixelspacebase.levels;
 import com.watabou.utils.PathFinder;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YInterlude;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
@@ -37,6 +39,37 @@ public class YRescueTest {
         } finally { Statistics.deepestFloor = before; }
     }
 
+    @Test public void rescueKeepsTheResidentYAndRemovesLegacyDuplicates() {
+        Hero hero = SpacebaseRun.hero;
+        Level level = SpacebaseRun.level;
+        int depth = SpacebaseRun.depth;
+        try {
+            SpacebaseRun.depth = 18;
+            YRescueJourney journey = new YRescueJourney();
+            journey.recordFall(3);
+            journey.rescueDepth = 18;
+            journey.phase = YRescueJourney.Phase.VISITING;
+            SpacebaseRun.hero = new Hero() {
+                @Override public <T extends Buff> T buff(Class<T> type) {
+                    return type == YRescueJourney.class ? type.cast(journey) : super.buff(type);
+                }
+            };
+            for (Mob resident : new Mob[]{new Y(), new YTrader()}) {
+                SpacebaseRun.level = new TestLevel();
+                SpacebaseRun.level.mobs.add(resident);
+                SpacebaseRun.level.mobs.add(new YRescuer());
+                YRescuer.placeOn(SpacebaseRun.level);
+                YRescuer.placeOn(SpacebaseRun.level);
+                assertEquals(1, SpacebaseRun.level.mobs.size());
+                assertTrue(SpacebaseRun.level.mobs.contains(resident));
+            }
+        } finally {
+            SpacebaseRun.hero = hero;
+            SpacebaseRun.level = level;
+            SpacebaseRun.depth = depth;
+        }
+    }
+
     @Test public void stationSearchCountsOnlyDestinationTurnsAndSurvivesReload() {
         int depth = SpacebaseRun.depth;
         try {
@@ -58,11 +91,14 @@ public class YRescueTest {
             journey.destination = YRescueJourney.Destination.BOSS;
             assertFalse(journey.searchExpired());
             journey.destination = YRescueJourney.Destination.STATION;
+            assertTrue(journey.searchingForY());
             journey.markYFound();
+            assertFalse(journey.searchingForY());
             journey.storeInBundle(saved);
             journey = new YRescueJourney();
             journey.restoreFromBundle(saved);
             assertFalse(journey.searchExpired());
+            assertFalse(journey.searchingForY());
         } finally { SpacebaseRun.depth = depth; }
     }
 

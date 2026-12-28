@@ -14,7 +14,7 @@ import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.watabou.utils.Random;
 import java.util.ArrayList;
 
-/** Separate from quest Y: a persistent, optional way back after a sealed-room rescue. */
+/** Handles return travel, standing in on decks without a resident Y. */
 public class YRescuer extends NPC {
     {
         spriteClass = YSprite.class;
@@ -94,6 +94,13 @@ public class YRescuer extends NPC {
                 && ticket.phase == YRescueJourney.Phase.VISITING
                 && ticket.destination != YRescueJourney.Destination.BOSS
                 && ticket.destination != YRescueJourney.Destination.DARK_MAZE;
+        // Check residents first so old saves keep the original Y regardless of mob order.
+        for (Mob mob : level.mobs) {
+            if (mob instanceof Y || mob instanceof YTrader) {
+                needed = false;
+                break;
+            }
+        }
         boolean present = false;
         for (Mob mob : level.mobs.toArray(new Mob[0])) {
             if (mob instanceof YRescuer) {
@@ -127,19 +134,28 @@ public class YRescuer extends NPC {
     @Override public boolean reset() { return true; }
 
     @Override public boolean interact() {
-        final YRescueJourney ticket = SpacebaseRun.hero.buff(YRescueJourney.class);
-        if (ticket == null || ticket.sourceDepth < 1) return false;
-        ticket.markYFound();
-        sprite.turnTo(pos, SpacebaseRun.hero.pos);
+        offerReturn(this);
+        return false;
+    }
+
+    static boolean offerReturn(NPC y) {
+        YRescueJourney ticket = SpacebaseRun.hero.buff(YRescueJourney.class);
+        boolean resident = !(y instanceof YRescuer);
+        if (ticket == null || ticket.sourceDepth < 1 || (resident && !ticket.searchingForY())) return false;
+
+        if (!resident) ticket.markYFound();
+        y.sprite.turnTo(y.pos, SpacebaseRun.hero.pos);
+        String back = Messages.get(Y.class, "rescue_ask");
+        String[] options = resident ? new String[]{back, Messages.get(Y.class, "rescue_stay")} : new String[]{back};
+        String prompt = resident ? "rescue_offer" : ticket.destination == YRescueJourney.Destination.PIXEL_DUNGEON
+                ? "dungeon_return" : "rescue_return";
         GameScene.show(new WndOptions(Messages.get(Y.class, "name"),
-                Messages.get(Y.class, ticket.destination == YRescueJourney.Destination.PIXEL_DUNGEON
-                        ? "dungeon_return" : "rescue_return", ticket.sourceDepth),
-                Messages.get(Y.class, "rescue_ask")) {
+                Messages.get(Y.class, prompt, ticket.sourceDepth), options) {
             @Override protected void onSelect(int index) {
-                // The saved ticket remains attached until arrival is committed.
-                ticket.requestReturn();
+                if (resident) ticket.markYFound();
+                if (index == 0) ticket.requestReturn();
             }
         });
-        return false;
+        return true;
     }
 }

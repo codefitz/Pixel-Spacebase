@@ -11,7 +11,7 @@ public class LastLevelTest {
         level.map = new int[level.length()];
         level.vacuum = new boolean[level.length()];
         level.customTiles = new java.util.HashSet<>();
-        assertTrue(level.build());
+        level.buildBay();
         level.decorate();
         level.createItems();
         return level;

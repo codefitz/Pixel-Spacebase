@@ -59,6 +59,7 @@ public class YTrader extends MakerBot {
 
     @Override
     public boolean interact() {
+        if (YRescuer.offerReturn(this)) return false;
         sprite.turnTo(pos, SpacebaseRun.hero.pos);
         GameScene.show(new WndOptions(name, Messages.get(this, TIPS[nextTip]),
                 Messages.get(this, "trade"), Messages.get(WndWorkshop.class, "recycle"), Messages.get(this, "thanks")) {

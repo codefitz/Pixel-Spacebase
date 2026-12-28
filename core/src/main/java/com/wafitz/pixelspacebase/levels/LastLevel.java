@@ -42,6 +42,7 @@ import com.wafitz.pixelspacebase.items.EscapePodOverride;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.levels.painters.Painter;
+import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.EscapePodScene;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -74,7 +75,7 @@ public class LastLevel extends Level {
     @Override
     protected void setupSize() {
         if (width == 0 || height == 0) {
-            width = 16;
+            width = 20;
             height = 64;
         }
         length = width * height;
@@ -109,6 +110,22 @@ public class LastLevel extends Level {
 
     @Override
     protected boolean build() {
+        buildBay();
+        int side = Random.Int(2) == 0 ? -1 : 1;
+        int doorX = width / 2 + side * 2;
+        int top = Random.IntRange(17, height - 12);
+        int left = side < 0 ? doorX - 7 : doorX;
+        Room room = new Room();
+        room.set(left, top, left + 7, top + 7);
+        room.connected.put(new Room(), new Room.Door(doorX, top + 3));
+        Workshop.paint(this, room);
+        int door = doorX + (top + 3) * width;
+        map[door] = Terrain.DOOR;
+        map[door - side] = Terrain.EMPTY;
+        return true;
+    }
+
+    void buildBay() {
 
         Arrays.fill(map, Terrain.CHASM);
 
@@ -151,8 +168,6 @@ public class LastLevel extends Level {
 
         feeling = Feeling.NONE;
         viewDistance = 8;
-
-        return true;
     }
 
     @Override

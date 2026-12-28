@@ -102,9 +102,6 @@ public abstract class RegularLevel extends Level {
         if (!initRooms()) {
             return false;
         }
-        if (SpacebaseRun.workshopOnLevel() && !hasWorkshopEntranceCandidate()) {
-            return false;
-        }
 
         int distance;
         int retry = 0;
@@ -112,8 +109,7 @@ public abstract class RegularLevel extends Level {
         do {
             do {
                 roomEntrance = Random.element(rooms);
-            } while (roomEntrance.width() < 4 || roomEntrance.height() < 4
-                    || SpacebaseRun.workshopOnLevel() && !hasWorkshopNeighbor(roomEntrance));
+            } while (roomEntrance.width() < 4 || roomEntrance.height() < 4);
 
             do {
                 roomExit = Random.element(rooms);
@@ -539,35 +535,14 @@ public abstract class RegularLevel extends Level {
         return room != null && room.type == Type.EXTERIOR_PLATFORM && map[cell] == Terrain.CHASM;
     }
 
-    private Room workshopRoom() {
-        for (Room r : roomEntrance.neigbours) {
-            if (r.type == Type.NULL && r != roomExit && Workshop.canHostFixedLayout(r)) {
-                roomEntrance.connect(r);
-                return r;
+    protected Room workshopRoom() {
+        ArrayList<Room> candidates = new ArrayList<>();
+        for (Room room : rooms) {
+            if (room.type == Type.NULL && !room.connected.isEmpty() && Workshop.canHostFixedLayout(room)) {
+                candidates.add(room);
             }
         }
-
-        return null;
-    }
-
-    private boolean hasWorkshopNeighbor(Room room) {
-        for (Room r : room.neigbours) {
-            if (r.type == Type.NULL && Workshop.canHostFixedLayout(r)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private boolean hasWorkshopEntranceCandidate() {
-        for (Room r : rooms) {
-            if (r.width() >= 4 && r.height() >= 4 && hasWorkshopNeighbor(r)) {
-                return true;
-            }
-        }
-
-        return false;
+        return candidates.isEmpty() ? null : Random.element(candidates);
     }
 
     boolean inTransporterRoom(int cell) {
