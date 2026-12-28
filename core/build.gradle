@@ -1,6 +1,33 @@
 apply plugin: 'com.android.application'
 
+// Use the published Studio identity independently of this machine's debug key.
+def keyPath = providers.environmentVariable('PIXEL_ALPHA_KEYSTORE').orNull
+def alphaStore = rootProject.file(keyPath ?: "${System.getProperty('user.home')}/.android/pixel-spacebase.keystore")
+def signAlpha = alphaStore.isFile()
+if (keyPath && !signAlpha) {
+    throw new GradleException('PIXEL_ALPHA_KEYSTORE must point to the Studio keystore.')
+}
+if (signAlpha) {
+    def store = java.security.KeyStore.getInstance(alphaStore, 'android'.toCharArray())
+    def cert = store.getCertificate('androiddebugkey')
+    def fingerprint = cert ? java.security.MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString() : null
+    if (fingerprint != 'f34fc667b872d5fbfbfeaa4d188f7b177fa478800ebcf5f71562058d4cced9ff') {
+        throw new GradleException('Wrong Pixel Spacebase signing key. Use the Studio keystore from v1.0.6 and v1.0.7 alpha r2.')
+    }
+}
+
 android {
+    signingConfigs {
+        if (signAlpha) {
+            studioAlpha {
+                storeFile = alphaStore
+                storePassword = 'android'
+                keyAlias = 'androiddebugkey'
+                keyPassword = 'android'
+            }
+        }
+    }
+
     compileSdk = 34
     namespace = "com.wafitz.pixelspacebase"
 
@@ -14,6 +41,7 @@ android {
             versionNameSuffix = '-dev'
         }
         release {
+            if (signAlpha) signingConfig = signingConfigs.studioAlpha
             shrinkResources = true
             minifyEnabled = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
