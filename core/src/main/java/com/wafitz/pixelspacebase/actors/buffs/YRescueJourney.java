@@ -56,7 +56,7 @@ public class YRescueJourney extends Buff {
     }
 
     public boolean searchExpired() {
-        return !foundY && searchTurns >= 50 && visitingStation();
+        return !foundY && searchTurns >= 200 && visitingStation();
     }
     private YRescueJourney suspendedRescue;
     public transient volatile boolean resolutionReady;

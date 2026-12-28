@@ -31,6 +31,8 @@ import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.items.armor.PrisonJumpsuit;
+import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.Terrain;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -61,6 +63,27 @@ public class HeroSprite extends CharSprite {
     private boolean restoringHeroForm;
     private boolean hunterSuitForm;
     private boolean loaderSuitForm;
+    private String indoorSheet;
+    private boolean helmetOn;
+
+    static boolean exposed(Level level, int cell) {
+        return level != null && level.insideMap(cell)
+                && (level.map[cell] == Terrain.CHASM || level.isOpenToVacuum(cell));
+    }
+
+    public static boolean wearingHelmet(Hero hero) {
+        return hero.sprite instanceof HeroSprite && ((HeroSprite) hero.sprite).helmetOn;
+    }
+
+    private static String suitSheet(String sheet, boolean helmet) {
+        return helmet ? "vacuum/" + sheet : sheet;
+    }
+
+    private void equipSheet(String sheet) {
+        indoorSheet = sheet;
+        helmetOn = exposed(SpacebaseRun.level, ch.pos);
+        texture(suitSheet(sheet, helmetOn));
+    }
 
     @Override
     public void frame(RectF frame) {
@@ -100,6 +123,8 @@ public class HeroSprite extends CharSprite {
 
     public void updateArmor() {
         itemForm = false;
+        indoorSheet = null;
+        helmetOn = false;
         resetSuitScale();
         resetColor();
         Hero hero = (Hero) ch;
@@ -126,10 +151,10 @@ public class HeroSprite extends CharSprite {
         boolean rescueArtwork = PixelDungeonSkins.active();
         boolean mirrored = !rescueArtwork && hero.meleeWeapon() != null
                 && hero.belongings.weapon.isMirrored();
-        if (mirrored) {
-            texture(mirrorSheet(hero.belongings.weapon.image()));
-        } else {
+        if (rescueArtwork) {
             texture(PixelDungeonSkins.heroSheet(hero.heroClass));
+        } else {
+            equipSheet(mirrored ? mirrorSheet(hero.belongings.weapon.image()) : hero.heroClass.spritesheet());
         }
 
         TextureFilm tierAtlas = rescueArtwork || mirrored
@@ -166,7 +191,7 @@ public class HeroSprite extends CharSprite {
     }
 
     private void updateClassArmor(HeroClass heroClass) {
-        texture(ClassArmorArtwork.sheet(heroClass));
+        equipSheet(ClassArmorArtwork.sheet(heroClass));
         configureSuitAnimations(new TextureFilm(texture,
                 ClassArmorArtwork.FRAME_SIZE, ClassArmorArtwork.FRAME_SIZE));
         place(ch.pos);
@@ -251,6 +276,8 @@ public class HeroSprite extends CharSprite {
 
     public void shapeshiftToItem(int itemImage) {
         itemForm = true;
+        indoorSheet = null;
+        helmetOn = false;
         hunterSuitForm = false;
         loaderSuitForm = false;
         resetSuitScale();
@@ -330,6 +357,11 @@ public class HeroSprite extends CharSprite {
 
     @Override
     public void update() {
+        if (indoorSheet != null && helmetOn != exposed(SpacebaseRun.level, ch.pos)) {
+            helmetOn = !helmetOn;
+            // Identical frame grids let us keep the current animation and its callback.
+            texture = TextureCache.get(suitSheet(indoorSheet, helmetOn));
+        }
         boolean plasma = ch.isAlive() && !ch.flying && SpacebaseRun.level != null
                 && SpacebaseRun.level.isPlasmaCell(ch.pos);
         if (plasma && burning == null) add(State.BURNING);
@@ -357,6 +389,10 @@ public class HeroSprite extends CharSprite {
     }
 
     public static Image avatar(HeroClass cl, int armorTier) {
+        return avatar(cl, armorTier, false);
+    }
+
+    public static Image avatar(HeroClass cl, int armorTier, boolean helmet) {
 
         if (PixelDungeonSkins.active()) {
             Image avatar = new Image(PixelDungeonSkins.heroSheet(cl));
@@ -368,13 +404,13 @@ public class HeroSprite extends CharSprite {
         }
 
         if (armorTier == 6) {
-            Image avatar = new Image(ClassArmorArtwork.sheet(cl));
+            Image avatar = new Image(suitSheet(ClassArmorArtwork.sheet(cl), helmet));
             avatar.frame(0, 0, ClassArmorArtwork.FRAME_SIZE, ClassArmorArtwork.FRAME_SIZE);
             return avatar;
         }
 
         RectF patch = tiers().get(armorTier);
-        Image avatar = new Image(cl.spritesheet());
+        Image avatar = new Image(suitSheet(cl.spritesheet(), helmet));
         RectF frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH, FRAME_HEIGHT);
         frame.offset(patch.left, patch.top);
         avatar.frame(frame);

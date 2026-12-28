@@ -402,6 +402,7 @@ public class LastLevel extends Level {
         }
 
         public static boolean offer(NPC npc) {
+            if (Statistics.deepestFloor < 26) return false;
             if (!(npc instanceof CrewMember) || SpacebaseRun.isRescueSideLevel()) return false;
             CrewMember crew = (CrewMember) npc;
             int i = slot(npc);

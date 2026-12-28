@@ -63,12 +63,9 @@ import com.wafitz.pixelspacebase.actors.mobs.Drone;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.actors.blobs.Plasma;
-import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.CheckedCell;
-import com.wafitz.pixelspacebase.effects.Flare;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.EscapePodOverride;
-import com.wafitz.pixelspacebase.items.Clone;
 import com.wafitz.pixelspacebase.items.MedigelDroplet;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.plasmids.TitanPlasmid;
@@ -144,7 +141,6 @@ import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.windows.WndBotMake;
 import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.wafitz.pixelspacebase.windows.WndOptions;
-import com.wafitz.pixelspacebase.windows.WndResurrect;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -1838,52 +1834,11 @@ public class Hero extends Char {
         YRescueJourney journey = buff(YRescueJourney.class);
         if (journey != null && journey.rescueLethalDefeat()) return;
 
-        Clone clone = null;
-
-        //look for revival items in player inventory, prioritize stabilized ones.
-        for (Item item : belongings) {
-            if (item instanceof Clone) {
-                if (clone == null || ((Clone) item).isStabilized()) {
-                    clone = (Clone) item;
-                }
-            }
-        }
-
-        if (clone != null && clone.isStabilized()) {
-            this.HP = HT / 4;
-
-            //ensures that you'll get to act first in almost any case, to prevent reviving and then instantly dieing again.
-            Buff.detach(this, Paralysis.class);
-            spend(-cooldown());
-
-            new Flare(8, 32).color(0xFFFF66, true).show(sprite, 2f);
-            CellEmitter.get(this.pos).start(Speck.factory(Speck.LIGHT), 0.2f, 3);
-
-            clone.detach(belongings.backpack);
-
-            Sample.INSTANCE.play(Assets.SND_TELEPORT);
-            GLog.w(Messages.get(this, "revive"));
-            Statistics.clonesSpent++;
-
-            return;
-        }
-
         Actor.fixTime();
         super.die(cause);
-
-        if (clone == null) {
-
-            reallyDie(cause);
-
-        } else {
-
-            SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, false);
-            GameScene.show(new WndResurrect(clone, cause));
-
-        }
+        reallyDie(cause);
     }
 
-    // No body remains for a clone or a rescue.
     public void permanentDeath(Class<?> cause, String message) {
         if (DeveloperTools.god()) {
             HP = HT;
@@ -1998,6 +1953,10 @@ public class Hero extends Char {
     }
 
     private void checkVacuumExposure(int previousPos) {
+        if (SpacebaseRun.level.isVacuum(pos)) {
+            Buff.detach(this, Burning.class);
+        }
+
         if (canSurviveVacuum()) {
             vacuumWarningActive = false;
             vacuumReturnCell = -1;
@@ -2229,17 +2188,6 @@ public class Hero extends Char {
         }
 
         return smthFound;
-    }
-
-    public void resurrect(int resetLevel) {
-
-        HP = HT;
-        SpacebaseRun.parts = 0;
-        exp = 0;
-
-        belongings.resurrect(resetLevel);
-
-        live();
     }
 
     @Override

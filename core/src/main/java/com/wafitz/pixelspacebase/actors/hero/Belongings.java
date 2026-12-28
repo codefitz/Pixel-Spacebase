@@ -206,45 +206,6 @@ public class Belongings implements Iterable<Item> {
         return Random.element(backpack.items);
     }
 
-    void resurrect(int depth) {
-
-        for (Item item : backpack.items.toArray(new Item[0])) {
-            if (item instanceof Key) {
-                if (((Key) item).depth == depth) {
-                    item.detachAll(backpack);
-                }
-            } else if (item.unique) {
-                item.detachAll(backpack);
-                //you keep the bag itself, not its contents.
-                if (item instanceof Container) {
-                    ((Container) item).clear();
-                }
-                item.collect();
-            } else if (!item.isEquipped(owner)) {
-                item.detachAll(backpack);
-            }
-        }
-
-        if (weapon != null) {
-            weapon.malfunctioning = false;
-            weapon.activate(owner);
-        }
-
-        if (armor != null) {
-            armor.malfunctioning = false;
-            armor.activate(owner);
-        }
-
-        if (misc1 != null) {
-            misc1.malfunctioning = false;
-            misc1.activate(owner);
-        }
-        if (misc2 != null) {
-            misc2.malfunctioning = false;
-            misc2.activate(owner);
-        }
-    }
-
     public int charge(float charge) {
 
         int count = 0;

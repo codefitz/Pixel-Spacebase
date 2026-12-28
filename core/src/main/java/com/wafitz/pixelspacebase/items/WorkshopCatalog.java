@@ -70,7 +70,7 @@ public final class WorkshopCatalog {
         }
 
         public boolean alreadyOwned(Hero hero) {
-            return (item instanceof Container || item instanceof Powercell || item instanceof EquippableModule)
+            return (item instanceof Container || item instanceof Powercell || item instanceof Clone || item instanceof EquippableModule)
                     && hero.belongings.getItem(item.getClass()) != null;
         }
     }

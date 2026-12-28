@@ -858,6 +858,12 @@ public abstract class Level implements Bundlable {
         return vacuum[cell];
     }
 
+    public boolean isOpenToVacuum(int cell) {
+        return isVacuum(cell) || (map[cell] == Terrain.OPEN_DOOR &&
+                (isVacuum(cell - 1) || isVacuum(cell + 1) ||
+                 isVacuum(cell - width()) || isVacuum(cell + width())));
+    }
+
     private boolean hasAnyVacuum() {
         if (vacuum == null) {
             return false;

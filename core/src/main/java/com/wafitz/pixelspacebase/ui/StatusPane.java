@@ -66,7 +66,8 @@ public class StatusPane extends Component {
     private Image avatar;
     private float warning;
 
-    private int lastTier = 0;
+    private int lastTier;
+    private boolean lastHelmet;
 
     private ColorBlock hpBorder;
     private ColorBlock hpTrack;
@@ -121,7 +122,9 @@ public class StatusPane extends Component {
         btnMenu = new MenuButton();
         add(btnMenu);
 
-        avatar = HeroSprite.avatar(SpacebaseRun.hero.heroClass, lastTier);
+        lastTier = SpacebaseRun.hero.tier();
+        lastHelmet = HeroSprite.wearingHelmet(SpacebaseRun.hero);
+        avatar = HeroSprite.avatar(SpacebaseRun.hero.heroClass, lastTier, lastHelmet);
         add(avatar);
 
         compass = new Compass(SpacebaseRun.level.exit);
@@ -291,9 +294,11 @@ public class StatusPane extends Component {
         }
 
         int tier = SpacebaseRun.hero.tier();
-        if (tier != lastTier) {
+        boolean helmet = HeroSprite.wearingHelmet(SpacebaseRun.hero);
+        if (tier != lastTier || helmet != lastHelmet) {
+            lastHelmet = helmet;
             lastTier = tier;
-            avatar.copy(HeroSprite.avatar(SpacebaseRun.hero.heroClass, tier));
+            avatar.copy(HeroSprite.avatar(SpacebaseRun.hero.heroClass, tier, helmet));
             layout();
         }
     }

@@ -56,6 +56,19 @@ public class ExteriorPlatformTest {
                 room(1, 1, 7, 7, Room.Type.STANDARD))));
     }
 
+    @Test public void onlyOpenDoorsExposeTheHeroToAdjacentVacuum() {
+        TestLevel level = new TestLevel();
+        int door = 85;
+        level.map[door] = Terrain.OPEN_DOOR;
+        assertFalse(level.isOpenToVacuum(door));
+        level.setVacuum(door + level.width());
+        assertTrue(level.isOpenToVacuum(door + level.width()));
+        assertTrue(level.isOpenToVacuum(door));
+        assertFalse(level.isVacuum(door));
+        level.map[door] = Terrain.DOOR;
+        assertFalse(level.isOpenToVacuum(door));
+    }
+
     @Test public void everyDoorOrientationHasAnOpenVacuumBridge() {
         for (int side = 0; side < 4; side++) {
             TestLevel level = new TestLevel();

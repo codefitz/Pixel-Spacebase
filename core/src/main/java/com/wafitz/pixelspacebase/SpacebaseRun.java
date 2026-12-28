@@ -72,7 +72,6 @@ import com.wafitz.pixelspacebase.scenes.StartScene;
 import com.wafitz.pixelspacebase.ui.QuickSlotButton;
 import com.wafitz.pixelspacebase.utils.BArray;
 import com.wafitz.pixelspacebase.utils.SpacebaseSeed;
-import com.wafitz.pixelspacebase.windows.WndResurrect;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
@@ -167,6 +166,7 @@ public class SpacebaseRun {
     private static int hullListenerDecks;
 
     public static void init() {
+        levelStart = null;
 
         Workshop.resetStorage();
 
@@ -487,12 +487,21 @@ public class SpacebaseRun {
         saveGame(gameFile(hero.heroClass));
     }
 
-    public static void resetLevel() {
+    private static Bundle levelStart;
 
-        Actor.clear();
+    // Capture after landing effects and items falling from above, before the first turn.
+    public static void rememberLevelStart() {
+        if (levelStart == null) {
+            levelStart = gameState(true);
+        }
+    }
 
-        level.reset();
-        switchLevel(level, level.entrance);
+    public static void rewind(Clone device) throws IOException {
+        restoreGame(levelStart, true);
+        Level start = loadLevel(hero.heroClass);
+        device.consumeAtStart(hero, start);
+        Statistics.clonesSpent++;
+        switchLevel(start, hero.pos);
     }
 
     public static long seedCurDepth() {
@@ -533,8 +542,13 @@ public class SpacebaseRun {
         return currentDepth == 22 && !canVisitDepth(21) ? 20 : currentDepth - 1;
     }
 
+    public static void switchLevel(Level level, int pos) {
+        levelStart = null;
+        resumeLevel(level, pos);
+    }
+
     @SuppressWarnings("deprecation")
-    public static void switchLevel(final Level level, int pos) {
+    public static void resumeLevel(final Level level, int pos) {
 
         SpacebaseRun.level = level;
         PathFinder.setMapSize(level.width(), level.height());
@@ -556,6 +570,15 @@ public class SpacebaseRun {
         }
 
         hero.pos = pos != -1 ? pos : level.exit;
+        // Older saves allowed several clones. Leave spare devices on the deck.
+        Clone device = hero.belongings.getItem(Clone.class);
+        if (device != null) {
+            for (Item item : hero.belongings.backpack.items.toArray(new Item[0])) {
+                if (item instanceof Clone && item != device) {
+                    level.drop(item.detachAll(hero.belongings.backpack), hero.pos);
+                }
+            }
+        }
         if (level instanceof SecurityBossLevel) ((SecurityBossLevel) level).arrive();
         if (level instanceof DeepContainmentCoreLevel && level.locked) {
             Buff.affect(hero, LockedFloor.class);
@@ -751,75 +774,81 @@ public class SpacebaseRun {
         }
     }
 
+    private static Bundle gameState(boolean includeLevel) {
+        Bundle bundle = new Bundle();
+
+        version = Game.versionCode;
+        bundle.put(VERSION, version);
+        bundle.put(SEED, seed);
+        bundle.put(HULL_LISTENER_DECKS, hullListenerDecks);
+        bundle.put("allowLegacyDecks", allowLegacyDecks);
+        bundle.put(CHALLENGES, challenges);
+        bundle.put(HERO, hero);
+        bundle.put(PARTS, parts);
+        bundle.put(DEPTH, depth);
+        bundle.put("rescueLevelIdentity", rescueLevelIdentity);
+        // The hero and current rescue deck are committed in the same atomic game file.
+        // This snapshot also repairs a partially written companion level file on reload.
+        if ((includeLevel || hero.buff(YRescueJourney.class) != null) && level != null) {
+            bundle.put("rescueCurrentLevel", level);
+        }
+
+        for (int d : droppedItems.keyArray()) {
+            bundle.put(Messages.format(DROPPED, d), droppedItems.get(d));
+        }
+        for (int d : droppedHeaps.keyArray()) {
+            bundle.put(Messages.format(DROPPED_HEAPS, d), droppedHeaps.get(d));
+        }
+
+        quickslot.storePlaceholders(bundle);
+
+        bundle.put(WT, transmutation);
+
+        int[] dropValues = new int[limitedDrops.values().length];
+        for (limitedDrops value : limitedDrops.values())
+            dropValues[value.ordinal()] = value.count;
+        bundle.put(LIMDROPS, dropValues);
+
+        int count = 0;
+        int[] ids = new int[chapters.size()];
+        for (Integer id : chapters) {
+            ids[count++] = id;
+        }
+        bundle.put(CHAPTERS, ids);
+
+        Bundle quests = new Bundle();
+        Hologram.Quest.storeInBundle(quests);
+        Quartermaster.Quest.storeInBundle(quests);
+        Leonard.Quest.storeInBundle(quests);
+        Y.Quest.storeInBundle(quests);
+        StationCat.Quest.storeInBundle(quests);
+        LastLevel.Rescue.storeInBundle(quests);
+        bundle.put(QUESTS, quests);
+
+        Room.storeRoomsInBundle(bundle);
+
+        Statistics.storeInBundle(bundle);
+        Journal.storeInBundle(bundle);
+        Generator.storeInBundle(bundle);
+
+        Upgrade.save(bundle);
+        Plasmid.save(bundle);
+        Module.save(bundle);
+        Workshop.storeInBundle(bundle);
+
+        Actor.storeNextID(bundle);
+
+        Bundle badges = new Bundle();
+        Badges.saveLocal(badges);
+        bundle.put(BADGES, badges);
+
+        return bundle;
+    }
+
     private static void saveGame(String fileName) throws IOException {
         try {
-            Bundle bundle = new Bundle();
-
-            version = Game.versionCode;
-            bundle.put(VERSION, version);
-            bundle.put(SEED, seed);
-            bundle.put(HULL_LISTENER_DECKS, hullListenerDecks);
-            bundle.put("allowLegacyDecks", allowLegacyDecks);
-            bundle.put(CHALLENGES, challenges);
-            bundle.put(HERO, hero);
-            bundle.put(PARTS, parts);
-            bundle.put(DEPTH, depth);
-            bundle.put("rescueLevelIdentity", rescueLevelIdentity);
-            // The hero and current rescue deck are committed in the same atomic game file.
-            // This snapshot also repairs a partially written companion level file on reload.
-            if (hero.buff(YRescueJourney.class) != null && level != null) {
-                bundle.put("rescueCurrentLevel", level);
-            }
-
-            for (int d : droppedItems.keyArray()) {
-                bundle.put(Messages.format(DROPPED, d), droppedItems.get(d));
-            }
-            for (int d : droppedHeaps.keyArray()) {
-                bundle.put(Messages.format(DROPPED_HEAPS, d), droppedHeaps.get(d));
-            }
-
-            quickslot.storePlaceholders(bundle);
-
-            bundle.put(WT, transmutation);
-
-            int[] dropValues = new int[limitedDrops.values().length];
-            for (limitedDrops value : limitedDrops.values())
-                dropValues[value.ordinal()] = value.count;
-            bundle.put(LIMDROPS, dropValues);
-
-            int count = 0;
-            int[] ids = new int[chapters.size()];
-            for (Integer id : chapters) {
-                ids[count++] = id;
-            }
-            bundle.put(CHAPTERS, ids);
-
-            Bundle quests = new Bundle();
-            Hologram.Quest.storeInBundle(quests);
-            Quartermaster.Quest.storeInBundle(quests);
-            Leonard.Quest.storeInBundle(quests);
-            Y.Quest.storeInBundle(quests);
-            StationCat.Quest.storeInBundle(quests);
-            LastLevel.Rescue.storeInBundle(quests);
-            bundle.put(QUESTS, quests);
-
-            Room.storeRoomsInBundle(bundle);
-
-            Statistics.storeInBundle(bundle);
-            Journal.storeInBundle(bundle);
-            Generator.storeInBundle(bundle);
-
-            Upgrade.save(bundle);
-            Plasmid.save(bundle);
-            Module.save(bundle);
-            Workshop.storeInBundle(bundle);
-
-            Actor.storeNextID(bundle);
-
-            Bundle badges = new Bundle();
-            Badges.saveLocal(badges);
-            bundle.put(BADGES, badges);
-
+            Bundle bundle = gameState(false);
+            if (levelStart != null) bundle.put("levelStart", levelStart);
             writeBundleAtomically(fileName, bundle);
 
         } catch (IOException e) {
@@ -848,11 +877,6 @@ public class SpacebaseRun {
 
             GamesInProgress.set(hero.heroClass, depth, hero.lvl, challenges != 0);
 
-        } else if (WndResurrect.instance != null) {
-
-            WndResurrect.instance.hide();
-            Hero.reallyDie(WndResurrect.causeOfDeath);
-
         }
     }
 
@@ -867,6 +891,11 @@ public class SpacebaseRun {
     public static void loadGame(String fileName, boolean fullLoad) throws IOException {
 
         Bundle bundle = gameBundle(fileName);
+        levelStart = bundle.contains("levelStart") ? bundle.getBundle("levelStart") : null;
+        restoreGame(bundle, fullLoad);
+    }
+
+    private static void restoreGame(Bundle bundle, boolean fullLoad) {
 
         version = bundle.getInt(VERSION);
         hullListenerDecks = bundle.getInt(HULL_LISTENER_DECKS);
@@ -1107,9 +1136,7 @@ public class SpacebaseRun {
 
     public static void fail(Class cause) {
         if (BuildConfig.DEBUG) return;
-        if (hero.belongings.getItem(Clone.class) == null) {
-            Rankings.INSTANCE.submit(false, cause);
-        }
+        Rankings.INSTANCE.submit(false, cause);
     }
 
     public static void win(Class cause) {

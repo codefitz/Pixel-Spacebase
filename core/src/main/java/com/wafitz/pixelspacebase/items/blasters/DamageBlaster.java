@@ -22,19 +22,48 @@ package com.wafitz.pixelspacebase.items.blasters;
 
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.watabou.utils.Random;
+import com.watabou.utils.Bundle;
 
 //for blasters that directly damage a target
 //blasters with AOE effects count here (e.g. fireblast), but blasters with indrect damage do not (e.g. venom, transfusion)
-abstract class DamageBlaster extends Blaster {
+public abstract class DamageBlaster extends Blaster {
+
+    private int minAdjustment, maxAdjustment;
+
+    public void reforge(DamageBlaster donor) {
+        int low = Math.max(min(), donor.min());
+        int high = Math.max(max(), donor.max());
+        if (low == min() && high == max()) {
+            level(level() + 1);
+        } else {
+            level(Math.max(level(), donor.level()));
+            minAdjustment = low - min(level());
+            maxAdjustment = high - max(level());
+        }
+    }
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put("forgeMin", minAdjustment);
+        bundle.put("forgeMax", maxAdjustment);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        minAdjustment = bundle.getInt("forgeMin");
+        maxAdjustment = bundle.getInt("forgeMax");
+    }
 
     public int min() {
-        return min(level());
+        return min(level()) + minAdjustment;
     }
 
     public abstract int min(int lvl);
 
     public int max() {
-        return max(level());
+        return max(level()) + maxAdjustment;
     }
 
     public abstract int max(int lvl);
@@ -44,7 +73,7 @@ abstract class DamageBlaster extends Blaster {
     }
 
     public int damageRoll(int lvl) {
-        return Random.NormalIntRange(min(lvl), max(lvl));
+        return Random.NormalIntRange(min(lvl) + minAdjustment, max(lvl) + maxAdjustment);
     }
 
     @Override

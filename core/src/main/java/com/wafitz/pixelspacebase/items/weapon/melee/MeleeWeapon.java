@@ -158,11 +158,25 @@ public class MeleeWeapon extends Weapon {
         int high = Math.max(tuning.matchDamage(convert, max()), tuning.matchDamage(previous.convert, previous.max()));
         convert = tuning;
 
+        inheritDamage(previous, low, high);
+        strengthCap = previous.STRReq();
+    }
+
+    public void reforge(MeleeWeapon donor) {
+        int low = Math.max(min(), convert.matchDamage(donor.convert, donor.min()));
+        int high = Math.max(max(), convert.matchDamage(donor.convert, donor.max()));
+        if (low == min() && high == max()) {
+            level(level() + 1);
+        } else {
+            inheritDamage(donor, low, high);
+        }
+    }
+
+    private void inheritDamage(MeleeWeapon previous, int low, int high) {
         // Keep the upgrade level for effects, without rescaling past the better damage roll.
         level(Math.max(level(), previous.level()));
         minAdjustment = low - super.min();
         maxAdjustment = high - super.max();
-        strengthCap = previous.STRReq();
     }
 
     @Override
@@ -184,7 +198,7 @@ public class MeleeWeapon extends Weapon {
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put(MIRRORED, mirrored);
-        if (mirrored) {
+        if (mirrored || minAdjustment != 0 || maxAdjustment != 0) {
             bundle.put("shapeMin", minAdjustment);
             bundle.put("shapeMax", maxAdjustment);
             bundle.put("shapeStrength", strengthCap);
@@ -195,8 +209,8 @@ public class MeleeWeapon extends Weapon {
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         mirrored = bundle.getBoolean(MIRRORED);
-        if (mirrored) {
-            bones = false;
+        if (mirrored) bones = false;
+        if (mirrored || bundle.contains("shapeMin")) {
             minAdjustment = bundle.getInt("shapeMin");
             maxAdjustment = bundle.getInt("shapeMax");
             strengthCap = bundle.getInt("shapeStrength");

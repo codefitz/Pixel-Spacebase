@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.effects.particles.SmokeParticle;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.ui.EvaLockerTile;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
@@ -123,6 +124,7 @@ public class Bomb extends Item {
             CellEmitter.center(cell).burst(BlastParticle.FACTORY, 30);
         }
 
+        EvaLockerTile.breach(cell, true);
         boolean terrainAffected = false;
         for (int n : PathFinder.NEIGHBOURS9) {
             int c = cell + n;

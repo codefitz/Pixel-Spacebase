@@ -472,8 +472,7 @@ public class GameScene extends PixelScene {
         add(busy);
 
         switch (InterlevelScene.mode) {
-            case RESURRECT:
-                PhaseShiftUpgrade.appear(SpacebaseRun.hero, SpacebaseRun.level.entrance);
+            case REWIND:
                 new Flare(8, 32).color(0xFFFF66, true).show(hero, 2f);
                 break;
             case RETURN:
@@ -543,6 +542,7 @@ public class GameScene extends PixelScene {
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = SpacebaseRun.hero.buff(
                 com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
         if (journey != null && journey.activeBossFight()) SpacebaseRun.level.press(SpacebaseRun.hero.pos, SpacebaseRun.hero);
+        SpacebaseRun.rememberLevelStart();
         SpacebaseRun.hero.next();
 
         Camera.main.target = hero;

@@ -20,31 +20,32 @@
  */
 package com.wafitz.pixelspacebase.items;
 
-import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.effects.CellEmitter;
-import com.wafitz.pixelspacebase.effects.Speck;
-import com.wafitz.pixelspacebase.messages.Messages;
-import com.wafitz.pixelspacebase.sprites.ItemSprite.Glowing;
-import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
+import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.utils.GLog;
-import com.watabou.noosa.audio.Sample;
+import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.scenes.InterlevelScene;
+import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
+import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
+import java.util.UUID;
 
+// Keep the serialized class name so existing clones become time reversal devices.
 public class Clone extends Item {
 
-    private static final String AC_UPGRADE = "UPGRADE";
+    private static final String AC_REWIND = "REWIND";
+    private String deviceId = UUID.randomUUID().toString();
 
     {
-        image = ItemSpriteSheet.CLONE;
-
-        //Revival triggers can persist between runs as station-side emergency backups.
+        image = ItemSpriteSheet.TIME_REVERSAL_DEVICE;
+        defaultAction = AC_REWIND;
         bones = true;
     }
-
-    private Boolean upgraded = false;
 
     @Override
     public boolean isUpgradable() {
@@ -57,68 +58,71 @@ public class Clone extends Item {
     }
 
     @Override
+    public boolean collect(Container container) {
+        // During save restoration the hero is not installed yet. Keep legacy extras until landing.
+        Hero hero = SpacebaseRun.hero;
+        if (hero != null && container.owner == hero) {
+            Clone owned = hero.belongings.getItem(Clone.class);
+            if (owned != null && owned != this) {
+                GLog.w(Messages.get(this, "owned"));
+                return false;
+            }
+        }
+        return super.collect(container);
+    }
+
+    @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        MedigelContainer vial = hero.belongings.getItem(MedigelContainer.class);
-        if (vial != null && vial.isFull() && !upgraded)
-            actions.add(AC_UPGRADE);
+        actions.add(AC_REWIND);
         return actions;
     }
 
     @Override
-    public void execute(final Hero hero, String action) {
+    public void execute(Hero hero, String action) {
+        if (!AC_REWIND.equals(action)) {
+            super.execute(hero, action);
+        } else if (hero.isAlive() && hero.belongings.backpack.contains(this)) {
+            GameScene.show(new WndOptions(name(), Messages.get(this, "confirm"),
+                    Messages.get(this, "ac_rewind"), Messages.get(this, "cancel")) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index == 0) InterlevelScene.rewind(Clone.this);
+                }
+            });
+        }
+    }
 
-        super.execute(hero, action);
-
-        if (action.equals(AC_UPGRADE)) {
-
-        MedigelContainer vial = hero.belongings.getItem(MedigelContainer.class);
-            if (vial != null) {
-                upgraded = true;
-                vial.empty();
-                GLog.p(Messages.get(this, "upgrade"));
-                hero.spend(1f);
-                hero.busy();
-
-
-                Sample.INSTANCE.play(Assets.SND_DRINK);
-                CellEmitter.get(hero.pos).start(Speck.factory(Speck.LIGHT), 0.2f, 3);
-                hero.sprite.operate(hero.pos);
+    // A device fabricated during this visit is already gone after restoring the snapshot.
+    public void consumeAtStart(Hero hero, Level level) {
+        for (Item item : hero.belongings) {
+            if (sameDevice(item)) {
+                item.detachAll(hero.belongings.backpack);
+                return;
+            }
+        }
+        for (Heap heap : level.heaps.values()) {
+            if (heap.items.removeIf(this::sameDevice)) {
+                if (heap.isEmpty() && heap.type != Heap.Type.WORKSHOP_STORAGE) level.heaps.remove(heap.pos);
+                return;
             }
         }
     }
 
-    @Override
-    public String desc() {
-        if (upgraded)
-            return Messages.get(this, "desc_upgraded");
-        else
-            return super.desc();
+    private boolean sameDevice(Item item) {
+        return item instanceof Clone && deviceId.equals(((Clone) item).deviceId);
     }
-
-    public Boolean isStabilized() {
-        return upgraded;
-    }
-
-    private static final Glowing WHITE = new Glowing(0xFFFFCC);
-
-    @Override
-    public Glowing glowing() {
-        return isStabilized() ? WHITE : null;
-    }
-
-    private static final String UPGRADED = "upgraded";
 
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
-        bundle.put(UPGRADED, upgraded);
+        bundle.put("deviceId", deviceId);
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
-        upgraded = bundle.getBoolean(UPGRADED);
+        if (bundle.contains("deviceId")) deviceId = bundle.getString("deviceId");
     }
 
     @Override

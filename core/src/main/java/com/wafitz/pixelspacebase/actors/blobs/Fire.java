@@ -32,6 +32,7 @@ import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.mines.Mine;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.ui.EvaLockerTile;
 
 public class Fire extends Blob {
 
@@ -87,6 +88,7 @@ public class Fire extends Blob {
     }
 
     private void burn(int pos) {
+        EvaLockerTile.breach(pos, false);
         Char ch = Actor.findChar(pos);
         if (ch != null) {
             Buff.affect(ch, Burning.class).reignite(ch);

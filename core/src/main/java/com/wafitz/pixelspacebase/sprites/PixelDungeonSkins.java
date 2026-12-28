@@ -30,7 +30,7 @@ public final class PixelDungeonSkins {
         map(ItemSpriteSheet.PARTS, 14); map(ItemSpriteSheet.DEWDROP, 81);
         map(ItemSpriteSheet.REMAINS, 0); map(ItemSpriteSheet.DISCARDEDSUIT, 0);
         map(ItemSpriteSheet.CHEST, 11); map(ItemSpriteSheet.LOCKED_CHEST, 12); map(ItemSpriteSheet.CRYSTAL_CHEST, 105);
-        map(ItemSpriteSheet.CLONE, 1); map(ItemSpriteSheet.ENHANCEMENTCHIP, 80); map(ItemSpriteSheet.WEIGHT, 123);
+        map(ItemSpriteSheet.ENHANCEMENTCHIP, 80); map(ItemSpriteSheet.WEIGHT, 123);
         map(ItemSpriteSheet.TORCH, 84); map(ItemSpriteSheet.BEACON, 85); map(ItemSpriteSheet.BOMB, 124);
         map(ItemSpriteSheet.IRON_KEYCARD, 9); map(ItemSpriteSheet.GOLDEN_KEYCARD, 10); map(ItemSpriteSheet.SECURITY_KEYCARD, 8);
         map(ItemSpriteSheet.MASTERY, 82); map(ItemSpriteSheet.ARMOR_KIT, 86); map(ItemSpriteSheet.ESCAPE_POD_OVERRIDE, 87);

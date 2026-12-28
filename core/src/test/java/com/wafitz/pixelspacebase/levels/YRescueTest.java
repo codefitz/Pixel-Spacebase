@@ -47,7 +47,7 @@ public class YRescueTest {
             SpacebaseRun.depth = 23;
             journey.recordHeroTurn();
             SpacebaseRun.depth = 24;
-            for (int i = 0; i < 49; i++) journey.recordHeroTurn();
+            for (int i = 0; i < 199; i++) journey.recordHeroTurn();
             IntBundle saved = new IntBundle();
             journey.storeInBundle(saved);
             journey = new YRescueJourney();

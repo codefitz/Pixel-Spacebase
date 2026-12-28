@@ -36,7 +36,7 @@ import com.wafitz.pixelspacebase.effects.TeleportTransition;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.Level;
-import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
+import com.wafitz.pixelspacebase.items.Clone;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.ui.GameLog;
@@ -56,8 +56,16 @@ public class InterlevelScene extends PixelScene {
 
     private static final float TIME_TO_FADE = 0.3f;
 
+    private static Clone rewindDevice;
+
+    public static void rewind(Clone device) {
+        rewindDevice = device;
+        mode = Mode.REWIND;
+        Game.switchScene(InterlevelScene.class);
+    }
+
     public enum Mode {
-        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, BREACH_SHORTCUT, NONE
+        DESCEND, ASCEND, CONTINUE, REWIND, RETURN, FALL, RESET, BREACH_SHORTCUT, NONE
     }
 
     public static Mode mode;
@@ -134,8 +142,10 @@ public class InterlevelScene extends PixelScene {
                         case CONTINUE:
                             restore();
                             break;
-                        case RESURRECT:
-                            resurrect();
+                        case REWIND:
+                            GameLog.wipe();
+                            SpacebaseRun.rewind(rewindDevice);
+                            rewindDevice = null;
                             break;
                         case RETURN:
                             returnTo();
@@ -413,24 +423,7 @@ public class InterlevelScene extends PixelScene {
             SpacebaseRun.switchLevel(SpacebaseRun.loadLevel(StartScene.curClass), -1);
         } else {
             Level level = SpacebaseRun.loadLevel(StartScene.curClass);
-            SpacebaseRun.switchLevel(level, SpacebaseRun.hero.pos);
-        }
-    }
-
-    private void resurrect() throws IOException {
-
-        Actor.fixTime();
-
-        if (SpacebaseRun.level.locked) {
-            if (SpacebaseRun.level instanceof SecurityBossLevel)
-                ((SecurityBossLevel) SpacebaseRun.level).reclaimProperty();
-            SpacebaseRun.hero.resurrect(SpacebaseRun.depth);
-            SpacebaseRun.depth = SpacebaseRun.previousDepth(SpacebaseRun.depth);
-            Level level = SpacebaseRun.newLevel();
-            SpacebaseRun.switchLevel(level, level.entrance);
-        } else {
-            SpacebaseRun.hero.resurrect(-1);
-            SpacebaseRun.resetLevel();
+            SpacebaseRun.resumeLevel(level, SpacebaseRun.hero.pos);
         }
     }
 

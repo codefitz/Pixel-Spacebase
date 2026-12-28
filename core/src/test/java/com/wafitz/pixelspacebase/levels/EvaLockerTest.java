@@ -1,6 +1,12 @@
 package com.wafitz.pixelspacebase.levels;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.Uniform;
+import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.levels.painters.EvaLockerPainter;
@@ -9,6 +15,7 @@ import com.wafitz.pixelspacebase.ui.EvaLockerTile;
 import com.watabou.utils.Random;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 
@@ -64,6 +71,50 @@ public class EvaLockerTest {
             assertEquals(new HashSet<>(Arrays.asList(2, 3, 4, 5)), positions);
         } finally {
             Random.seed();
+        }
+    }
+
+    @Test public void breachSweepsOnlyTheLockerOnce() {
+        Level previousLevel = SpacebaseRun.level;
+        Hero previousHero = SpacebaseRun.hero;
+        try {
+            for (Armor armor : new Armor[]{null, new Uniform(), new SpaceSuit()}) {
+                TestLevel level = new TestLevel();
+                SpacebaseRun.level = level;
+                Room room = (Room) new Room().set(1, 1, 6, 6);
+                room.type = Room.Type.EVA_LOCKER;
+                level.rooms = new ArrayList<>(Arrays.asList(room));
+                EvaLockerTile.add(level, 1, 3, EvaLockerTile.HATCH);
+                Hero hero = SpacebaseRun.hero = new Hero() {
+                    @Override public void permanentDeath(Class<?> cause, String message) {
+                        assertEquals(Chasm.OpenSpace.class, cause);
+                        HP = 0;
+                    }
+                };
+                hero.HP = 10;
+                hero.pos = 5 + 5 * 8;
+                hero.belongings.armor = armor;
+                Mob inside = new Mob() { @Override public int exp() { return 0; } };
+                inside.hostile = false;
+                inside.pos = 4 + 4 * 8;
+                Mob doorway = new Mob() { };
+                doorway.pos = 6 + 4 * 8;
+                level.mobs = new HashSet<>(Arrays.asList(inside, doorway));
+
+                EvaLockerTile.breach(2 + 2 * 8, false);
+                assertEquals(2, level.mobs.size());
+                if (armor == null) EvaLockerTile.breach(2 + 2 * 8, true);
+                else EvaLockerTile.breach(2 + 3 * 8, false);
+                assertEquals(armor instanceof SpaceSuit, hero.isAlive());
+                assertFalse(level.mobs.contains(inside));
+                assertTrue(level.mobs.contains(doorway));
+                doorway.pos--;
+                EvaLockerTile.breach(2 + 3 * 8, true);
+                assertTrue(level.mobs.contains(doorway));
+            }
+        } finally {
+            SpacebaseRun.level = previousLevel;
+            SpacebaseRun.hero = previousHero;
         }
     }
 

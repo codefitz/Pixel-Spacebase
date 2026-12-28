@@ -72,6 +72,11 @@ public class Burning extends Buff implements Hero.Doom {
     @Override
     public boolean act() {
 
+        if (target instanceof Hero && SpacebaseRun.level.isOpenToVacuum(target.pos)) {
+            detach();
+            return true;
+        }
+
         if (target.isAlive()) {
 
             //maximum damage scales from 6 to 2 depending on remaining hp.

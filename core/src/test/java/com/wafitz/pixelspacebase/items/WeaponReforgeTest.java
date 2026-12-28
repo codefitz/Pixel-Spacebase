@@ -23,6 +23,10 @@ import com.wafitz.pixelspacebase.items.weapon.melee.UltonAxe;
 import com.wafitz.pixelspacebase.items.weapon.melee.BrightHammer;
 import com.wafitz.pixelspacebase.items.weapon.melee.PhotonMaul;
 import com.wafitz.pixelspacebase.items.weapon.melee.UltonCleaver;
+import com.wafitz.pixelspacebase.items.blasters.ShockBlaster;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Bundlable;
+import java.util.HashMap;
 import org.junit.Test;
 import org.junit.BeforeClass;
 import org.junit.AfterClass;
@@ -141,7 +145,7 @@ public class WeaponReforgeTest {
         assertNull(SpecialReforge.recipe(new BrightSaber(), new BrightSaber()));
     }
 
-    @Test public void equippedWeaponKeepsItsIdentityAndGetsTheHigherLevelPlusOne() {
+    @Test public void leftWeaponSurvivesEvenWhenRightIsEquipped() {
         Hero previous = SpacebaseRun.hero;
         try {
             SpacebaseRun.hero = new Hero();
@@ -149,9 +153,8 @@ public class WeaponReforgeTest {
             SpacebaseRun.hero.belongings.weapon = equipped;
             for (Item spare : new Item[]{new BrightSaber(), new Dagger()}) {
                 spare.level(2);
-                assertSame(equipped, Leonard.reforgeSurvivor(spare, equipped));
+                assertSame(spare, Leonard.reforgeSurvivor(spare, equipped));
                 assertSame(equipped, Leonard.reforgeSurvivor(equipped, spare));
-                assertEquals(3, Leonard.reforgeLevel(equipped, spare));
             }
         } finally {
             SpacebaseRun.hero = previous;
@@ -169,7 +172,8 @@ public class WeaponReforgeTest {
             donor.identify();
             assertNull(Leonard.verify(arm, donor));
             assertNull(Leonard.verify(donor, arm));
-            assertEquals(3, Leonard.reforgeLevel(arm, donor));
+            Leonard.reinforce(arm, donor);
+            assertEquals(3, arm.level());
             for (MeleeWeapon equipped : new MeleeWeapon[]{arm, donor}) {
                 SpacebaseRun.hero.belongings.weapon = equipped;
                 assertSame(arm, Leonard.reforgeSurvivor(arm, donor));
@@ -182,16 +186,38 @@ public class WeaponReforgeTest {
         }
     }
 
-    @Test public void differentMeleeWeaponsUseLevelThenTier() {
-        Item dagger = new Dagger().identify();
-        Item saber = new BrightSaber().identify();
-        assertNull(Leonard.verify(dagger, saber));
-        assertSame(saber, Leonard.reforgeSurvivor(dagger, saber));
-        assertSame(saber, Leonard.reforgeSurvivor(saber, dagger));
-
-        dagger.level(2);
-        assertSame(dagger, Leonard.reforgeSurvivor(saber, dagger));
+    @Test public void leftWeaponInheritsBetterDamageOrGetsOneUpgrade() {
+        Dagger dagger = new Dagger();
+        BrightSaber saber = new BrightSaber();
         assertSame(dagger, Leonard.reforgeSurvivor(dagger, saber));
+        Leonard.reinforce(dagger, saber);
+        assertEquals(saber.min(), dagger.min());
+        assertEquals(saber.max(), dagger.max());
+
+        Bundle save = new Bundle() {
+            final HashMap<String, Object> values = new HashMap<>();
+            @Override public boolean contains(String key) { return values.containsKey(key); }
+            @Override public void put(String key, int value) { values.put(key, value); }
+            @Override public void put(String key, boolean value) { values.put(key, value); }
+            @Override public void put(String key, Enum<?> value) { values.put(key, value); }
+            @Override public void put(String key, Bundlable value) { values.put(key, value); }
+            @Override public int getInt(String key) { return (int) values.getOrDefault(key, 0); }
+            @Override public boolean getBoolean(String key) { return Boolean.TRUE.equals(values.get(key)); }
+            @Override public Bundlable get(String key) { return (Bundlable) values.get(key); }
+            @Override public <E extends Enum<E>> E getEnum(String key, Class<E> type) {
+                return type.cast(values.get(key));
+            }
+        };
+        dagger.storeInBundle(save);
+        Dagger restored = new Dagger();
+        restored.restoreFromBundle(save);
+        assertEquals(saber.min(), restored.min());
+        assertEquals(saber.max(), restored.max());
+        Leonard.reinforce(restored, saber);
+        assertEquals(1, restored.level());
+        assertTrue(restored.max() > saber.max());
+        Leonard.reinforce(restored, new Dagger());
+        assertEquals(2, restored.level());
     }
 
     @Test public void cuttingLaserCannotBeForgedInEitherSlot() {
@@ -201,7 +227,7 @@ public class WeaponReforgeTest {
         assertNotNull(Leonard.verify(blaster, mounted));
     }
 
-    @Test public void differentBlastersUseLevelThenSelectionOrder() {
+    @Test public void leftBlasterSurvivesAndInheritsBetterStats() {
         Item laser = new LazerGun().identify();
         Item repairBlaster = new EMP().identify();
         assertNull(Leonard.verify(laser, repairBlaster));
@@ -209,7 +235,14 @@ public class WeaponReforgeTest {
         assertSame(repairBlaster, Leonard.reforgeSurvivor(repairBlaster, laser));
 
         repairBlaster.level(1);
-        assertSame(repairBlaster, Leonard.reforgeSurvivor(laser, repairBlaster));
+        assertSame(laser, Leonard.reforgeSurvivor(laser, repairBlaster));
+        Leonard.reinforce(laser, repairBlaster);
+        assertEquals(1, laser.level());
+        LazerGun gun = new LazerGun();
+        ShockBlaster shock = new ShockBlaster();
+        Leonard.reinforce(gun, shock);
+        assertEquals(shock.min(), gun.min());
+        assertEquals(shock.max(), gun.max());
     }
 
     @Test public void differentWeaponsStillRequireCompatibleTypesAndWorkingIdentifiedInputs() {

@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.DamageBlaster;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.SpecialReforge;
@@ -204,26 +205,23 @@ public class Leonard extends CrewMember {
         return item instanceof MeleeWeapon && !(item instanceof DM3000Launcher);
     }
 
-    public static int reforgeLevel(Item first, Item second) {
-        return Math.max(first.level(), second.level()) + 1;
+    public static Item reforgeSurvivor(Item first, Item second) {
+        if (second instanceof LoaderArm) return second;
+        if (first instanceof LoaderArm) return first;
+        if (canCombineWeapons(first, second) && SpecialReforge.recipe(first, second) == null) return first;
+        return second.level() > first.level() ? second : first;
     }
 
-    public static Item reforgeSurvivor(Item first, Item second) {
-        if (first instanceof LoaderArm && !(second instanceof LoaderArm)) return first;
-        if (second instanceof LoaderArm && !(first instanceof LoaderArm)) return second;
-
-        Hero hero = SpacebaseRun.hero;
-        if (hero != null && isForgeableMelee(first) && isForgeableMelee(second)
-                && SpecialReforge.recipe(first, second) == null) {
-            if (first.isEquipped(hero)) return first;
-            if (second.isEquipped(hero)) return second;
+    public static void reinforce(Item primary, Item donor) {
+        if (isForgeableMelee(primary) && !(primary instanceof LoaderArm)) {
+            ((MeleeWeapon) primary).reforge((MeleeWeapon) donor);
+        } else if (primary instanceof DamageBlaster && donor instanceof DamageBlaster) {
+            ((DamageBlaster) primary).reforge((DamageBlaster) donor);
+        } else if (primary instanceof Blaster) {
+            primary.level(Math.max(primary.level() + 1, donor.level()));
+        } else {
+            primary.level(Math.max(primary.level(), donor.level()) + 1);
         }
-        if (first.level() != second.level()) return first.level() > second.level() ? first : second;
-        if (first.getClass() != second.getClass() && isForgeableMelee(first) && isForgeableMelee(second)
-                && ((MeleeWeapon) second).tier > ((MeleeWeapon) first).tier) {
-            return second;
-        }
-        return first;
     }
 
     public static void upgrade(Item item1, Item item2) {
@@ -272,7 +270,7 @@ public class Leonard extends CrewMember {
                 return false;
             }
             second.detachAll(hero.belongings.backpack);
-            first.level(reforgeLevel(first, second)); //prevents on-upgrade effects like enhance/enhancement removal
+            reinforce(first, second);
             if (first instanceof HoverPod) ((HoverPod) first).reinforce();
             Badges.validateItemLevelAquired(first);
         }

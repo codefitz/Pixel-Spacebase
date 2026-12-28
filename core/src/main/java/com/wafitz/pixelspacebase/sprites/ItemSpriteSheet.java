@@ -65,7 +65,7 @@ public class ItemSpriteSheet {
     public static final int RECYCLE_BIN = CONTAINERS + 15;
 
     private static final int SINGLE_USE = xy(1, 3);   //32 slots
-    public static final int CLONE = SINGLE_USE;
+    public static final int TIME_REVERSAL_DEVICE = SINGLE_USE;
     public static final int ENHANCEMENTCHIP = SINGLE_USE + 1;
     public static final int WEIGHT = SINGLE_USE + 2;
     public static final int FORCEFIELD = SINGLE_USE + 3;
