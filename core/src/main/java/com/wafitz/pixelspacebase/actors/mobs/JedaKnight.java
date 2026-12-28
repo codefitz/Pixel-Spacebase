@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.items.food.Food;
 import com.wafitz.pixelspacebase.items.weapon.melee.Knuckles;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.sprites.JedaKnightSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Bundle;
@@ -98,6 +99,7 @@ public class JedaKnight extends Mob {
 
                 if (--hitsToDisarm == 0) {
                     hero.belongings.weapon = null;
+                    if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateWeapon();
                     SpacebaseRun.quickslot.clearItem(weapon);
                     weapon.updateQuickslot();
                     SpacebaseRun.level.drop(weapon, hero.pos).sprite.drop();

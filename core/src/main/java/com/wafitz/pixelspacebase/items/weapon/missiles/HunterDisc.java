@@ -26,6 +26,7 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.sprites.MissileSprite;
 
@@ -112,6 +113,7 @@ public class HunterDisc extends MissileWeapon {
 
         if (throwEquiped) {
             owner.belongings.weapon = this;
+            if (owner.sprite instanceof HeroSprite) ((HeroSprite) owner.sprite).updateWeapon();
             owner.spend(-TIME_TO_EQUIP);
             SpacebaseRun.quickslot.replaceSimilar(this);
             updateQuickslot();

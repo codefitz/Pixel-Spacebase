@@ -63,8 +63,12 @@ public class HeroSprite extends CharSprite {
     private boolean restoringHeroForm;
     private boolean hunterSuitForm;
     private boolean loaderSuitForm;
+    private boolean classArmorForm;
     private String indoorSheet;
+    private String mirroredSheetPath;
     private boolean helmetOn;
+    private int weaponOverlaySlot = HeroWeaponArtwork.NONE;
+    private WeaponOverlay weaponOverlay;
 
     static boolean exposed(Level level, int cell) {
         return level != null && level.insideMap(cell)
@@ -131,7 +135,9 @@ public class HeroSprite extends CharSprite {
     public void updateArmor() {
         itemForm = false;
         indoorSheet = null;
+        mirroredSheetPath = null;
         helmetOn = false;
+        classArmorForm = false;
         resetSuitScale();
         resetColor();
         Hero hero = (Hero) ch;
@@ -141,27 +147,31 @@ public class HeroSprite extends CharSprite {
         loaderSuitForm = !classArmor && !PixelDungeonSkins.active()
                 && hero.belongings.armor instanceof Loader;
         if (!PixelDungeonSkins.active() && classArmor) {
+            classArmorForm = true;
             updateClassArmor(hero.heroClass);
+            syncWeaponOverlay();
             applySavedItemForm(hero);
             return;
         }
         if (loaderSuitForm) {
             updateLoader(hero.heroClass);
+            syncWeaponOverlay();
             applySavedItemForm(hero);
             return;
         }
         if (!PixelDungeonSkins.active() && hero.belongings.armor instanceof HoverPod) {
             updateHoverPod(hero.heroClass);
+            syncWeaponOverlay();
             applySavedItemForm(hero);
             return;
         }
         boolean rescueArtwork = PixelDungeonSkins.active();
-        boolean mirrored = !rescueArtwork && hero.meleeWeapon() != null
-                && hero.belongings.weapon.isMirrored();
+        boolean mirrored = !rescueArtwork && HeroWeaponArtwork.usesShapeshifterGreenForm(hero, hero.meleeWeapon());
         if (rescueArtwork) {
             texture(PixelDungeonSkins.heroSheet(hero.heroClass));
         } else {
-            equipSheet(mirrored ? mirrorSheet(hero.belongings.weapon.image()) : hero.heroClass.spritesheet());
+            mirroredSheetPath = mirrored ? mirrorSheet(hero.meleeWeapon().image()) : null;
+            equipSheet(mirrored ? mirroredSheetPath : hero.heroClass.spritesheet());
         }
 
         TextureFilm tierAtlas = rescueArtwork || mirrored
@@ -171,6 +181,7 @@ public class HeroSprite extends CharSprite {
         TextureFilm film = new TextureFilm(tierAtlas, armorTier, frameWidth, FRAME_HEIGHT);
 
         configureSuitAnimations(film);
+        syncWeaponOverlay();
         applySavedItemForm(hero);
         place(ch.pos);
     }
@@ -181,10 +192,12 @@ public class HeroSprite extends CharSprite {
                 || weaponImage == ItemSpriteSheet.SAI) return "shapeshifter_forms/dagger.png";
         if (weaponImage == ItemSpriteSheet.BRIGHT_HAMMER
                 || weaponImage == ItemSpriteSheet.ORB_MELDER
-                || weaponImage == ItemSpriteSheet.REPULSOR_BATON) return "shapeshifter_forms/hammer.png";
+                || weaponImage == ItemSpriteSheet.REPULSOR_BATON
+                || weaponImage == ItemSpriteSheet.PHOTON_MAUL) return "shapeshifter_forms/hammer.png";
         if (weaponImage == ItemSpriteSheet.HOLO_AXE
                 || weaponImage == ItemSpriteSheet.ULTONAXE
-                || weaponImage == ItemSpriteSheet.PICK_AXE) return "shapeshifter_forms/axe.png";
+                || weaponImage == ItemSpriteSheet.PICK_AXE
+                || weaponImage == ItemSpriteSheet.ULTON_CLEAVER) return "shapeshifter_forms/axe.png";
         if (weaponImage == ItemSpriteSheet.GNOLLSHIELD
                 || weaponImage == ItemSpriteSheet.ULTON_SHIELD) return "shapeshifter_forms/shield.png";
         if (weaponImage == ItemSpriteSheet.SPANNER
@@ -284,9 +297,12 @@ public class HeroSprite extends CharSprite {
     public void shapeshiftToItem(int itemImage) {
         itemForm = true;
         indoorSheet = null;
+        mirroredSheetPath = null;
         helmetOn = false;
         hunterSuitForm = false;
         loaderSuitForm = false;
+        classArmorForm = false;
+        weaponOverlaySlot = HeroWeaponArtwork.NONE;
         resetSuitScale();
 
         texture(PixelDungeonSkins.itemSheet(itemImage));
@@ -362,8 +378,44 @@ public class HeroSprite extends CharSprite {
 		 */
     }
 
+    public void updateWeapon() {
+        if (!(ch instanceof Hero)) return;
+        Hero hero = (Hero) ch;
+        boolean wantsMirrored = !itemForm && !classArmorForm && !loaderSuitForm
+                && !PixelDungeonSkins.active()
+                && !(hero.belongings.armor instanceof HoverPod)
+                && HeroWeaponArtwork.usesShapeshifterGreenForm(hero, hero.meleeWeapon());
+        String desiredMirrorSheet = wantsMirrored ? mirrorSheet(hero.meleeWeapon().image()) : null;
+        if ((desiredMirrorSheet == null) != (mirroredSheetPath == null)
+                || (desiredMirrorSheet != null && !desiredMirrorSheet.equals(mirroredSheetPath))) {
+            updateArmor();
+            return;
+        }
+        syncWeaponOverlay();
+    }
+
+    private void syncWeaponOverlay() {
+        if (!(ch instanceof Hero)) {
+            weaponOverlaySlot = HeroWeaponArtwork.NONE;
+            return;
+        }
+        Hero hero = (Hero) ch;
+        int slot = HeroWeaponArtwork.overlaySlot(hero, PixelDungeonSkins.active(), itemForm);
+        if (slot == weaponOverlaySlot && (slot == HeroWeaponArtwork.NONE || weaponOverlay != null)) {
+            return;
+        }
+        weaponOverlaySlot = slot;
+        if (slot != HeroWeaponArtwork.NONE) {
+            if (weaponOverlay == null) {
+                weaponOverlay = new WeaponOverlay();
+            }
+            weaponOverlay.showSlot(slot);
+        }
+    }
+
     @Override
     public void update() {
+        updateWeapon();
         if (indoorSheet != null && helmetOn != exposed(SpacebaseRun.level, ch.pos)) {
             helmetOn = !helmetOn;
             // Identical frame grids let us keep the current animation and its callback.
@@ -377,6 +429,83 @@ public class HeroSprite extends CharSprite {
         sleeping = ch.isAlive() && ((Hero) ch).resting;
 
         super.update();
+    }
+
+    @Override
+    public void draw() {
+        super.draw();
+        drawWeaponOverlay();
+    }
+
+    private void drawWeaponOverlay() {
+        if (weaponOverlay == null || weaponOverlaySlot == HeroWeaponArtwork.NONE) return;
+        if (!visible || curAnim == die || (ch != null && !ch.isAlive())) return;
+
+        int poseDx = (curAnim == attack || curAnim == zap) && (curFrame == 1 || curFrame == 2) ? 1 : 0;
+        int poseDy = (curAnim == attack || curAnim == zap) && curFrame == 0 ? -2
+                : (curAnim == run && (curFrame == 1 || curFrame == 4) ? 1 : 0);
+
+        float localX;
+        float localY;
+        if (hunterSuitForm) {
+            float relX = 6f + poseDx;
+            float relY = 6f + poseDy;
+            localX = relX * HUNTER_FRAME_WIDTH_SCALE - 1f;
+            localY = (relY + 3f) * HUNTER_FRAME_HEIGHT_SCALE - 4f;
+        } else if (classArmorForm) {
+            localX = 8f + poseDx;
+            localY = 5f + poseDy;
+        } else {
+            localX = 6f + poseDx;
+            localY = 6f + poseDy;
+        }
+
+        if (flipHorizontal) {
+            localX = width - localX - weaponOverlay.width;
+        }
+
+        weaponOverlay.camera = camera();
+        weaponOverlay.setFlipHorizontal(flipHorizontal);
+        weaponOverlay.scale.set(scale.x, scale.y);
+        weaponOverlay.x = x + localX * scale.x;
+        weaponOverlay.y = y + localY * scale.y;
+        weaponOverlay.rm = rm;
+        weaponOverlay.gm = gm;
+        weaponOverlay.bm = bm;
+        weaponOverlay.am = am;
+        weaponOverlay.ra = ra;
+        weaponOverlay.ga = ga;
+        weaponOverlay.ba = ba;
+        weaponOverlay.aa = aa;
+        weaponOverlay.draw();
+    }
+
+    @Override
+    public void destroy() {
+        if (weaponOverlay != null) {
+            weaponOverlay.destroy();
+            weaponOverlay = null;
+        }
+        super.destroy();
+    }
+
+    private static final class WeaponOverlay extends Image {
+        WeaponOverlay() {
+            super(Assets.HERO_WEAPONS);
+        }
+
+        void showSlot(int slot) {
+            int left = (slot % HeroWeaponArtwork.COLUMNS) * HeroWeaponArtwork.CELL_SIZE;
+            int top = (slot / HeroWeaponArtwork.COLUMNS) * HeroWeaponArtwork.CELL_SIZE;
+            frame(left, top, HeroWeaponArtwork.CELL_SIZE, HeroWeaponArtwork.CELL_SIZE);
+        }
+
+        void setFlipHorizontal(boolean flip) {
+            if (flipHorizontal != flip) {
+                flipHorizontal = flip;
+                updateFrame();
+            }
+        }
     }
 
     public boolean sprint(boolean on) {

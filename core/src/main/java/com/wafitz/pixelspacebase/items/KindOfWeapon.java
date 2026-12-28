@@ -30,6 +30,7 @@ import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Random;
 
@@ -96,6 +97,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 
             hero.belongings.weapon = this;
             activate(hero);
+            if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateWeapon();
 
             updateQuickslot();
 
@@ -120,6 +122,7 @@ abstract public class KindOfWeapon extends EquipableItem {
         if (!isMirrored() && super.doUnequip(hero, collect, single)) {
 
             hero.belongings.weapon = null;
+            if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateWeapon();
             return true;
 
         } else {
@@ -134,6 +137,7 @@ abstract public class KindOfWeapon extends EquipableItem {
             onDetach();
             SpacebaseRun.quickslot.clearItem(this);
             hero.belongings.weapon = null;
+            if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateWeapon();
             updateQuickslot();
         }
     }

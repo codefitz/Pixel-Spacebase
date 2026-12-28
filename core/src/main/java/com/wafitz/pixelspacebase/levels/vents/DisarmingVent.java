@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.Knuckles;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.PathFinder;
@@ -70,6 +71,7 @@ public class DisarmingVent extends Vent {
                 int cell = SpacebaseRun.level.randomRespawnCell();
                 if (cell != -1) {
                     hero.belongings.weapon = null;
+                    if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateWeapon();
                     SpacebaseRun.quickslot.clearItem(weapon);
                     weapon.updateQuickslot();
 
