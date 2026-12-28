@@ -16,7 +16,15 @@ if (signAlpha) {
     }
 }
 
+def playtest = rootProject.file('.developer-tools').isFile()
+
 android {
+    sourceSets {
+        debug.java.srcDir(playtest ? 'src/playtest/java' : 'src/standard/java')
+        release.java.srcDir('src/standard/java')
+        if (playtest) testDebug.java.srcDir('src/testPlaytest/java')
+    }
+
     signingConfigs {
         if (signAlpha) {
             studioAlpha {

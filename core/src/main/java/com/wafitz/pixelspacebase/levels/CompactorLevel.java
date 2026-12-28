@@ -1,5 +1,6 @@
 package com.wafitz.pixelspacebase.levels;
 
+import com.wafitz.pixelspacebase.DeveloperTools;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
@@ -90,7 +91,9 @@ public class CompactorLevel extends Level {
     }
 
     public int remaining() { return LIMIT - turns; }
-    public void recordTurn() { turns++; }
+    public void recordTurn() {
+        if (!DeveloperTools.god()) turns++;
+    }
 
     // Melee spends time before its animation delivers the hit.
     public boolean resolveTurn(Hero hero) {
@@ -103,7 +106,7 @@ public class CompactorLevel extends Level {
             Game.switchScene(InterlevelScene.class);
             return true;
         }
-        if (closed == turns) return false;
+        if (DeveloperTools.god() || closed == turns) return false;
         advanceWalls();
         GameScene.updateMap();
         Sample.INSTANCE.play(Assets.SND_ROCKS);

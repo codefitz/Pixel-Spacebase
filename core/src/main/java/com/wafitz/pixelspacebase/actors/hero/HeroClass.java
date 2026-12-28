@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.actors.hero;
 
+import com.wafitz.pixelspacebase.DeveloperTools;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
@@ -75,6 +76,7 @@ public enum HeroClass {
                 break;
         }
 
+        if (DeveloperTools.ENABLED) DeveloperTools.equip(hero);
         hero.updateAwareness();
     }
 

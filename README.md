@@ -85,6 +85,20 @@ Increase the manifest version code above the last published build and run `./scr
 
 Debug builds use the separate `.dev` app ID and saves.
 
+For local playtesting, create an empty `.developer-tools` file at the repository root
+(`touch .developer-tools`). Sync Gradle and rebuild debug. Delete the file and rebuild
+to return to ordinary debug. Release builds always exclude the tools. Keep the
+opted-in APK private because anyone running it can use the controls. Both debug
+builds share the same saves, including items already granted.
+
+- On character selection, tap **DEV** and choose **Loadout OFF** to select one of
+  three presets. Add items, choose quantities or upgrade levels where supported,
+  and tap **Save**. The active preset adds to class gear on each new run.
+  Choose **Off** to keep the presets without applying them.
+- Toggle **God Mode** from **DEV** or the in-game menu. **GOD** appears on the
+  health bar while enabled. The toggle lasts until switched off or the app
+  process exits. It also pauses the compactor walls.
+
 1. Build the debug APK using:
    ```bash
    ./gradlew :core:assembleDebug

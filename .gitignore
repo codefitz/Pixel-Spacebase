@@ -19,3 +19,6 @@ local.properties
 *.idea
 *.jar
 .DS_Store
+
+# Local playtest tools
+/.developer-tools

@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.windows;
 
+import com.wafitz.pixelspacebase.DeveloperTools;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -72,6 +73,15 @@ public class WndGame extends Window {
                 GameScene.show(new WndLog());
             }
         });
+
+        if (DeveloperTools.ENABLED && SpacebaseRun.hero.isAlive()) {
+            addButton(new RedButton(DeveloperTools.toggleLabel()) {
+                @Override protected void onClick() {
+                    DeveloperTools.toggle();
+                    hide();
+                }
+            });
+        }
 
         // Restart
         if (!SpacebaseRun.hero.isAlive()) {

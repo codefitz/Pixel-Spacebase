@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.scenes;
 
+import com.wafitz.pixelspacebase.DeveloperTools;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
@@ -217,6 +218,15 @@ public class StartScene extends PixelScene {
         ExitButton btnExit = new ExitButton();
         btnExit.setPos(Camera.main.width - btnExit.width(), 0);
         add(btnExit);
+        if (DeveloperTools.ENABLED) {
+            RedButton dev = new RedButton("DEV") {
+                @Override protected void onClick() {
+                    DeveloperTools.show();
+                }
+            };
+            dev.setRect(0, 0, 28, 16);
+            add(dev);
+        }
 
         curClass = null;
         updateClass(HeroClass.values()[PixelSpacebase.lastClass()]);

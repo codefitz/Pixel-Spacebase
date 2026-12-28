@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.ui;
 
+import com.wafitz.pixelspacebase.DeveloperTools;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.effects.Speck;
@@ -265,7 +266,7 @@ public class StatusPane extends Component {
             PixelScene.align(podText);
         }
 
-        hpText.text(Integer.toString((int) health));
+        hpText.text(DeveloperTools.god() ? "GOD" : Integer.toString((int) health));
         hpText.measure();
         layoutHealthText();
 

@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.actors.hero;
 
+import com.wafitz.pixelspacebase.DeveloperTools;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.Assets;
@@ -1309,6 +1310,7 @@ public class Hero extends Char {
 
     @Override
     public void damage(int dmg, Object src) {
+        if (DeveloperTools.god()) return;
         YRescueJourney journey = buff(YRescueJourney.class);
         if (journey != null && journey.phase == YRescueJourney.Phase.RESOLVING) return;
         if (buff(TimeFolder.timeStasis.class) != null)
@@ -1827,6 +1829,10 @@ public class Hero extends Char {
 
     @Override
     public void die(Object cause) {
+        if (DeveloperTools.god()) {
+            HP = HT;
+            return;
+        }
 
         curAction = null;
         YRescueJourney journey = buff(YRescueJourney.class);
@@ -1879,6 +1885,10 @@ public class Hero extends Char {
 
     // No body remains for a clone or a rescue.
     public void permanentDeath(Class<?> cause, String message) {
+        if (DeveloperTools.god()) {
+            HP = HT;
+            return;
+        }
         curAction = null;
         berserk = null;
         Actor.fixTime();
