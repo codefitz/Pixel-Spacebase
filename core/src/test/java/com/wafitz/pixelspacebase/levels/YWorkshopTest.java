@@ -20,6 +20,15 @@ import java.util.*;
 import static org.junit.Assert.*;
 
 public class YWorkshopTest {
+    @Test public void displaysIgnoreInteractionsAndDamage() {
+        YTrader.Display display = new YTrader.Display();
+        assertNotNull(display.spriteClass);
+        assertFalse(display.hostile);
+        assertFalse(display.interact());
+        display.damage(999, this);
+        assertTrue(display.isAlive());
+    }
+
     @Test public void workshopGivesThreePickupsAndThreeFiniteOffers() {
         int previous = SpacebaseRun.challenges;
         try {

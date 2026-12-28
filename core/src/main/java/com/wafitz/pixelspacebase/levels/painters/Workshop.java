@@ -422,7 +422,7 @@ public class Workshop extends Painter {
         for (int y = workshop.top + 1; y < workshop.bottom; y++) {
             for (int x = workshop.left + 1; x < workshop.right; x++) {
                 int cell = x + y * level.width();
-                if (cell != trader && cell != storage) {
+                if (cell != storage && (trader == -1 || Statistics.yGone() || Math.abs(cell - trader) > 1)) {
                     cells.add(cell);
                 }
             }
@@ -497,15 +497,13 @@ public class Workshop extends Painter {
 
     private static void placeTrader(Level level, int pos) {
         if (Statistics.yGone()) return;
-        Mob makerbot = new YTrader();
-        makerbot.pos = pos;
-        level.mobs.add(makerbot);
-
-        for (int i = 0; i < PathFinder.NEIGHBOURS9.length; i++) {
-            int p = makerbot.pos + PathFinder.NEIGHBOURS9[i];
-            if (level.map[p] == Terrain.EMPTY_SP) {
-                level.map[p] = Terrain.WATER;
-            }
+        YTrader trader = new YTrader();
+        trader.pos = pos;
+        level.mobs.add(trader);
+        for (int side : new int[]{-1, 1}) {
+            YTrader.Display display = new YTrader.Display();
+            display.pos = pos + side;
+            level.mobs.add(display);
         }
     }
 

@@ -27,6 +27,7 @@ import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
@@ -438,8 +439,14 @@ public abstract class Blaster extends BlasterWeapon {
             int distance = curBlaster.malfunctioning ? bolt.dist : curBlaster.zapDistance(bolt);
             Char hit = Actor.findChar(bolt.path.get(distance));
             int aimedDistance = bolt.path.indexOf(target);
-            if (aimedDistance > 0 && aimedDistance <= distance && Y.isY(aimed)) {
+            if (aimedDistance > 0 && aimedDistance <= distance && (Y.isY(aimed) || aimed instanceof YTrader.Display)) {
                 hit = aimed;
+            }
+            if (hit instanceof YTrader.Display) {
+                Camoflage.dispel();
+                ((YTrader.Display) hit).onZap();
+                curBlaster.blasterUsed();
+                return;
             }
             if (Y.isY(hit)) {
                 Camoflage.dispel();
