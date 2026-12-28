@@ -317,7 +317,7 @@ public class StartScene extends PixelScene {
                 // Keep pre-lock Captain saves playable.
                 return Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2) || GamesInProgress.check(cl) != null;
             case DM3000:
-                return dm3000Unlocked;
+                return dm3000Unlocked || GamesInProgress.check(cl) != null;
             case SHAPESHIFTER:
                 return shapeshifterUnlocked;
             default:

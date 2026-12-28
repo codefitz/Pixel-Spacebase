@@ -87,6 +87,7 @@ public class Assets {
     public static final String OUTER_COLONY_SHOCK_TROOPER = "outer_colony_shock_trooper.png";
     public static final String FACEHUGGER = "facehugger.png";
     public static final String DM300 = "dm300.png";
+    public static final String DM800 = "dm800.png";
     public static final String TURRET = "turret.png";
     public static final String ELEMENTAL = "elemental.png";
     public static final String JEDA_KNIGHT = "jeda_knight.png";

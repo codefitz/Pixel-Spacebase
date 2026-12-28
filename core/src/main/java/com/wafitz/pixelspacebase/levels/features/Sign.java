@@ -25,6 +25,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.particles.ElmoParticle;
 import com.wafitz.pixelspacebase.levels.DeadEndLevel;
+import com.wafitz.pixelspacebase.levels.EngineeringBossLevel;
 import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.messages.Languages;
@@ -57,6 +58,8 @@ public class Sign {
 
             if (SpacebaseRun.level instanceof SecurityBossLevel && ((SecurityBossLevel) SpacebaseRun.level).isCaptainFight()) {
                 GameScene.show(new WndMessage(Messages.get(Sign.class, "tip_captain")));
+            } else if (SpacebaseRun.level instanceof EngineeringBossLevel && ((EngineeringBossLevel) SpacebaseRun.level).isDM800Fight()) {
+                GameScene.show(new WndMessage(Messages.get(Sign.class, "tip_15_dm800")));
             } else if (SpacebaseRun.depth <= 21) {
                 GameScene.show(new WndMessage(Messages.get(Sign.class, "tip_" + SpacebaseRun.depth)));
             } else {

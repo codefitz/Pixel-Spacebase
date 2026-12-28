@@ -40,6 +40,7 @@ Hoverpod tier row 4 uses a silver/navy capsule with cyan hover jets and each her
 | `ContainmentMassSprite` | `containment_mass.png` | 880x96 | 88x96 | 10x1 | 10 | 10 | Breach Child. |
 | `MaintenanceCrawlerSprite` | `maintenance_crawler.png` | 1024x128 | 64x64 | 16x2 | 32 | 14 |  |
 | `DM300Sprite` | `dm300.png` | 1024x128 | 88x80 | 11x1 | 11 | 9 | Sheet dimensions are not an exact multiple of frame size. |
+| `DM800Sprite` | `dm800.png` | 320x264 | 80x88 | 4x3 | 12 | 12 | Hunter-killer chrome endoskeleton; idle, walk, melee, laser charge/fire, and shutdown poses. |
 | `DroneSprite` | `drone.png` | 1024x64 | 64x64 | 16x1 | 16 | 11 |  |
 | `ElementalSprite` | `elemental.png` | 1024x128 | 48x56 | 21x2 | 42 | 14 | Sheet dimensions are not an exact multiple of frame size. |
 | `EyeSprite` | `eye.png` | 1024x128 | 64x72 | 16x1 | 16 | 10 | Sheet dimensions are not an exact multiple of frame size. |

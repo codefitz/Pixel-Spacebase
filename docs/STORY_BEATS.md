@@ -99,15 +99,15 @@ Current side content:
 
 ### Floor 15: Lower Engineering Boss
 
-Boss: DM-300.
+Boss: DM-300 (first clear), replaced by DM-800 after unlocking DM-3000.
 
 Current beat:
 
 - DM-300 detects unauthorized personnel.
 - DM-300 now reveals the unstable command module through combat text: it recognizes its protection role, but its emotion core is beyond tactical tolerance.
 - It repairs itself during the fight.
-- On defeat it questions why it was made angry.
-- This encounter currently gates the DM-3000 playable class.
+- On defeat it questions why it was made angry, and defeating it unlocks the DM-3000 playable class.
+- On subsequent runs after DM-3000 is unlocked (or when playing as DM-3000), Reactor Works is guarded by DM-800, a terminator-style hunter-killer endoskeleton that fires quick laser shots and telegraphed piercing laser beams.
 
 Current story direction:
 

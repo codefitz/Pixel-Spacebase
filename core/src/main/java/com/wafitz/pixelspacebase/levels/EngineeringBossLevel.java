@@ -21,12 +21,15 @@
 package com.wafitz.pixelspacebase.levels;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.Bones;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
-import com.wafitz.pixelspacebase.actors.mobs.Bestiary;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.actors.mobs.DM300;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.DM800;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.Heap;
@@ -234,6 +237,15 @@ public class EngineeringBossLevel extends Level {
         return super.rescueBossLandingCell();
     }
 
+    public boolean isDM800Fight() {
+        return Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_3)
+                || (SpacebaseRun.hero != null && SpacebaseRun.hero.heroClass == HeroClass.DM3000);
+    }
+
+    Mob createBoss() {
+        return isDM800Fight() ? new DM800() : new DM300();
+    }
+
     @Override
     public void press(int cell, Char hero) {
 
@@ -244,7 +256,7 @@ public class EngineeringBossLevel extends Level {
             enteredArena = true;
             seal();
 
-            Mob boss = Bestiary.mob(SpacebaseRun.depth);
+            Mob boss = createBoss();
             boss.state = boss.WANDERING;
             do {
                 boss.pos = Random.Int(length());

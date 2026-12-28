@@ -38,6 +38,8 @@ public class Beam extends Image {
 
     private float timeLeft;
 
+    protected float thickness = 1f;
+
     private Beam(PointF s, PointF e, Effects.Type asset, float duration) {
         super(Effects.get(asset));
 
@@ -74,13 +76,28 @@ public class Beam extends Image {
         }
     }
 
+    public static class LaserRay extends Beam {
+        public LaserRay(PointF s, PointF e) {
+            super(s, e, Effects.Type.LIGHT_RAY, 0.4f);
+            hardlight(0xFF2828);
+        }
+    }
+
+    public static class HeavyLaserRay extends Beam {
+        public HeavyLaserRay(PointF s, PointF e) {
+            super(s, e, Effects.Type.LIGHT_RAY, 0.65f);
+            hardlight(0xFF1A1A);
+            thickness = 1.6f;
+        }
+    }
+
     @Override
     public void update() {
         super.update();
 
         float p = timeLeft / duration;
         alpha(p);
-        scale.set(scale.x, p);
+        scale.set(scale.x, p * thickness);
 
         if ((timeLeft -= Game.elapsed) <= 0) {
             killAndErase();
