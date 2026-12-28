@@ -18,6 +18,7 @@ import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
+import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
 import com.watabou.utils.Bundlable;
@@ -29,6 +30,20 @@ import java.util.HashMap;
 import static org.junit.Assert.*;
 
 public class HoverPodSystemsTest {
+
+    @Test
+    public void podDisablesMeleeUntilRemoved() {
+        Hero hero = new Hero();
+        hero.belongings.weapon = new Dagger();
+        hero.belongings.armor = new HoverPod();
+        ToughXeno target = new ToughXeno();
+        target.pos = hero.pos + 1;
+        assertFalse(hero.canAttack(target));
+        assertNull(hero.meleeWeapon());
+        assertFalse(new Dagger().actions(hero).contains("EQUIP"));
+        hero.belongings.armor = null;
+        assertSame(hero.belongings.weapon, hero.meleeWeapon());
+    }
 
     @Test
     public void attacksAndExplosionsCostIntegrityEvenWhenDamageExceedsHeroHealth() {

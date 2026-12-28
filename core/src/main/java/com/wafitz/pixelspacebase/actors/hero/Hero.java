@@ -487,6 +487,7 @@ public class Hero extends Char {
     }
 
     public KindOfWeapon meleeWeapon() {
+        if (HoverPod.equipped(this) != null) return null;
         BlasterWeapon blaster = BlasterWeapon.selectedBlaster(this);
         return blaster != null && blaster.isHeld() ? null : belongings.weapon;
     }
@@ -504,7 +505,7 @@ public class Hero extends Char {
     }
 
     public boolean canAttack(Char enemy) {
-        if (enemy == null || pos == enemy.pos)
+        if (enemy == null || pos == enemy.pos || HoverPod.equipped(this) != null)
             return false;
 
         //can always attack adjacent enemies
@@ -1634,6 +1635,15 @@ public class Hero extends Char {
                 if (blaster != null && blaster.isHeld() && ((Mob) ch).hostile && !isCharmedBy(ch)) {
                     blaster.shootAt(this, cell);
                     return false; // The blaster handles turn advancement.
+                }
+                if (HoverPod.equipped(this) != null) {
+                    BlasterWeapon laser = HoverPod.equippedBlaster(this);
+                    if (laser != null && laser.isEquipped(this) && ((Mob) ch).hostile && !isCharmedBy(ch)) {
+                        laser.shootAt(this, cell);
+                    } else {
+                        GLog.w(Messages.get(HoverPod.class, "weapons"));
+                    }
+                    return false;
                 }
                 curAction = new HeroAction.Attack(ch);
             }

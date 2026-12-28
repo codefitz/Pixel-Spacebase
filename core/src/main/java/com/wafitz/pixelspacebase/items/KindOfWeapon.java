@@ -24,6 +24,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
@@ -31,6 +32,8 @@ import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 abstract public class KindOfWeapon extends EquipableItem {
 
@@ -46,7 +49,30 @@ abstract public class KindOfWeapon extends EquipableItem {
     }
 
     @Override
+    public ArrayList<String> actions(Hero hero) {
+        ArrayList<String> actions = super.actions(hero);
+        if (HoverPod.equipped(hero) != null) {
+            actions.remove(AC_EQUIP);
+            actions.remove(AC_THROW);
+        }
+        return actions;
+    }
+
+    @Override
+    public void execute(Hero hero, String action) {
+        if (AC_THROW.equals(action) && HoverPod.equipped(hero) != null) {
+            GLog.w(Messages.get(HoverPod.class, "weapons"));
+            return;
+        }
+        super.execute(hero, action);
+    }
+
+    @Override
     public boolean doEquip(Hero hero) {
+        if (HoverPod.equipped(hero) != null) {
+            GLog.w(Messages.get(HoverPod.class, "weapons"));
+            return false;
+        }
 
         if (hero.belongings.armor instanceof Loader && !(this instanceof LoaderArm)) {
             GLog.w(Messages.get(Loader.class, "arm_locked"));
