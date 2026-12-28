@@ -24,6 +24,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.Jawar;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.plasmids.TitanPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.MyoFiberPlasmid;
@@ -119,6 +120,16 @@ public class Frost extends FlavourBuff {
     @Override
     public String desc() {
         return Messages.get(this, "desc", dispTurns());
+    }
+
+    public static int thermalShock(Char target, int damage) {
+        if (damage > 0 && target instanceof Mob && ((Mob) target).hostile
+                && !((Mob) target).ally && target.buff(Frost.class) != null) {
+            if (target.sprite != null)
+                target.sprite.showStatus(CharSprite.NEGATIVE, Messages.get(Frost.class, "shock"));
+            return damage * 3;
+        }
+        return damage;
     }
 
     public static float duration(Char ch) {

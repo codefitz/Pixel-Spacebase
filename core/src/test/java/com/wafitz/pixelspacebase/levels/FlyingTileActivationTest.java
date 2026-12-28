@@ -8,6 +8,7 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroAction;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.levels.vents.ExplosiveVent;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.mines.Mine;
 import com.watabou.utils.SparseArray;
@@ -44,6 +45,7 @@ public class FlyingTileActivationTest {
         level.width = level.height = 3;
         level.length = 9;
         level.map = new int[level.length];
+        level.map[CELL - 1] = Terrain.EMPTY;
         level.entrance = level.exit = -1;
         level.heaps = new SparseArray<Heap>() {
             @Override public Heap get(int cell) { return null; }
@@ -53,6 +55,23 @@ public class FlyingTileActivationTest {
         };
     }
 
+    @Test public void flightCrossesHullGapsButNotWallsOrMapEdges() {
+        for (Level deck : new Level[]{level, new LastLevel()}) {
+            SpacebaseRun.level = deck;
+            deck.width = deck.height = 3;
+            deck.length = 9;
+            deck.map = new int[9];
+            deck.map[CELL] = Terrain.CHASM;
+            hero.flying = false;
+            assertFalse(hero.canFlyOver(CELL));
+            hero.flying = true;
+            assertTrue(hero.canFlyOver(CELL));
+            assertFalse(hero.canFlyOver(CELL - 1));
+            deck.map[CELL] = Terrain.WALL;
+            assertFalse(hero.canFlyOver(CELL));
+        }
+    }
+
     @After public void tearDown() {
         Actor.chars().remove(hero);
         SpacebaseRun.hero = previousHero;
@@ -60,17 +79,54 @@ public class FlyingTileActivationTest {
         SpacebaseRun.visible = previousVisible;
     }
 
-    @Test public void hoverpodCanDeliberatelyTriggerAProtectedVent() throws Exception {
-        Vent vent = allocate(TestVent.class).set(CELL);
+    @Test public void hoverpodNeedsAnotherTapToTriggerHiddenVent() throws Exception {
+        hero.belongings.armor = allocate(HoverPod.class);
+        checkFlyOver();
+    }
+
+    @Test public void flyingHunterNeedsAnotherTapToTriggerHiddenVent() throws Exception {
+        hero.flying = true;
+        checkFlyOver();
+    }
+
+    @Test public void explosiveVentOnlyTriggersOnGroundedArrival() throws Exception {
+        Vent vent = placeVent(allocate(TestExplosiveVent.class));
+        hero.belongings.armor = allocate(HoverPod.class);
+        hero.pos = CELL - 1;
+        hero.move(CELL);
+        assertTrue(vent.active);
+
+        hero.belongings.armor = null;
+        hero.move(CELL - 1);
+        hero.move(CELL);
+        assertFalse(vent.active);
+    }
+
+    private Vent placeVent(Vent vent) {
+        vent.set(CELL);
         vent.active = true;
         level.vents = new SparseArray<Vent>() {
             @Override public Vent get(int cell) { return cell == CELL ? vent : null; }
         };
-        level.map[CELL] = Terrain.VENT;
+        level.map[CELL] = Terrain.HIDDEN_VENT;
         level.buildFlagMaps();
-        hero.belongings.armor = allocate(HoverPod.class);
+        return vent;
+    }
 
-        level.press(CELL, hero);
+    private void checkFlyOver() throws Exception {
+        Vent vent = placeVent(allocate(TestVent.class));
+        hero.pos = CELL - 1;
+        assertTrue(hero.handle(CELL, true));
+        hero.move(CELL);
+        assertFalse(((HeroAction.Move) hero.curAction).press);
+
+        Field awareness = Hero.class.getDeclaredField("awareness");
+        awareness.setAccessible(true);
+        awareness.setFloat(hero, 1f);
+        SpacebaseRun.visible[CELL] = true;
+        assertFalse(hero.search(false));
+        SpacebaseRun.visible[CELL] = false;
+        assertEquals(Terrain.HIDDEN_VENT, level.map[CELL]);
         assertTrue(vent.active);
         assertTrue(tapCurrentTile());
         assertFalse(vent.active);
@@ -106,6 +162,11 @@ public class FlyingTileActivationTest {
     }
 
     private static class TestVent extends Vent {
+        @Override protected void disarm() { active = false; }
+        @Override public void activate() {}
+    }
+
+    private static class TestExplosiveVent extends ExplosiveVent {
         @Override protected void disarm() { active = false; }
         @Override public void activate() {}
     }

@@ -226,6 +226,9 @@ public class PixelSpacebase extends Game {
                 {"actors.mobs.ArmoredCrawler", "actors.mobs.GreatCrab"},
                 {"actors.mobs.BithAcolyte", "actors.mobs.Guard"},
                 {"actors.mobs.ContainmentMass", "actors.mobs.Yog"},
+                {"actors.mobs.ContainmentMass$BurningFist", "actors.mobs.Yog$BurningFist"},
+                {"actors.mobs.ContainmentMass$RottingFist", "actors.mobs.Yog$RottingFist"},
+                {"actors.mobs.ContainmentMass$Larva", "actors.mobs.Yog$Larva"},
                 {"actors.mobs.Facehugger", "actors.mobs.Spinner"},
                 {"actors.mobs.HolodeckMonarch", "actors.mobs.King"},
                 {"actors.mobs.HoodedRaiderCommander", "actors.mobs.GnollTrickster"},
@@ -736,7 +739,7 @@ public class PixelSpacebase extends Game {
     }
 
     public static int quickSlots() {
-        return Preferences.INSTANCE.getInt(Preferences.KEY_QUICKSLOTS, 4, 0, 4);
+        return Preferences.INSTANCE.getInt(Preferences.KEY_QUICKSLOTS, QuickSlot.SIZE, 0, QuickSlot.SIZE);
     }
 
     public static void flipToolbar(boolean value) {

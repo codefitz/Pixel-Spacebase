@@ -30,6 +30,9 @@ import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
+import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -85,6 +88,15 @@ public class ItemSprite extends MovieClip {
         }
 
         view(image, glowing);
+    }
+
+    public static ItemSprite forShop(Item item) {
+        int image;
+        if (item instanceof Plasmid) image = ((Plasmid) item).unsealedImage();
+        else if (item instanceof Upgrade) image = ((Upgrade) item).unsealedImage();
+        else image = item.image();
+        Glowing glow = item instanceof GrenadeUpgrade ? ((GrenadeUpgrade) item).unsealedGlow() : null;
+        return new ItemSprite(image, glow);
     }
 
     protected void originToCenter() {
@@ -191,7 +203,12 @@ public class ItemSprite extends MovieClip {
         if (this.emitter != null) this.emitter.killAndErase();
         emitter = null;
         applyVisitFrame(image);
-        if ((this.glowing = glowing) == null) {
+        this.glowing = glowing;
+        if (glowing != null && glowing.period == 0f) {
+            // A zero period gives the icon a steady tint.
+            tint(glowing.color, 0.55f);
+            this.glowing = null;
+        } else if (glowing == null) {
             resetColor();
         }
         return this;

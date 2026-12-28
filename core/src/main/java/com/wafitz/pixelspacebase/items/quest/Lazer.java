@@ -41,7 +41,7 @@ import java.util.ArrayList;
 public class Lazer extends Item {
 
     {
-        image = ItemSpriteSheet.HOLOBATTERY;
+        image = ItemSpriteSheet.UNSTABLE_HOLO_PROJECTOR;
 
         malfunctioning = true;
         malfunctioningKnown = true;
@@ -52,6 +52,11 @@ public class Lazer extends Item {
     @Override
     public ArrayList<String> actions(Hero hero) {
         return new ArrayList<>(); //yup, no dropping this one
+    }
+
+    @Override
+    public int resaleValue() {
+        return 5;
     }
 
     @Override

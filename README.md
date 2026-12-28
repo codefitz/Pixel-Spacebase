@@ -71,6 +71,20 @@ Run `scripts/setup.sh` to install the Android SDK and NDK and create the require
 
 ## Building and Installing on Android
 
+### Updating a sideloaded alpha
+
+Open the new APK on the same Android profile and choose **Update**. The published v1.0.6 and v1.0.7 alpha r2 share a signing key. The withdrawn first v1.0.7 alpha used a different key and cannot update directly to r2. Uninstalling or clearing storage deletes local saves.
+
+### Building an alpha
+
+Keep the Studio keystore outside the repository at `~/.android/pixel-spacebase.keystore` or set `PIXEL_ALPHA_KEYSTORE` to its path. Keep an encrypted backup. Gradle checks the signing certificate and signs release builds with this key. Without a configured keystore, Gradle can still produce unsigned builds for development.
+
+Increase the manifest version code above the last published build and run `./scripts/build-alpha.sh`. The script requires the Studio key, verifies the signed APK and checks the standard package ID and minimum version code (10010). Distribute `core/build/outputs/apk/release/Pixel-Spacebase-alpha-<code>.apk`.
+
+### Development builds
+
+Debug builds use the separate `.dev` app ID and saves.
+
 1. Build the debug APK using:
    ```bash
    ./gradlew :core:assembleDebug

@@ -37,7 +37,7 @@ import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 
-class Eldridge extends ClassArmor {
+public class Eldridge extends ClassArmor {
 
     {
         image = ItemSpriteSheet.ARMOR_SHAPESHIFTER;

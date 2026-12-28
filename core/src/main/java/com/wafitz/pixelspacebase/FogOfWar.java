@@ -118,29 +118,24 @@ public class FogOfWar extends Image {
         FastEditTexture fog = (FastEditTexture) texture;
 
         int brightness = PixelSpacebase.brightness() + 2;
+        boolean maze = SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 
         for (int i = updating.top; i < updating.bottom; i++) {
             int cell = (pWidth - 1) * i + updating.left;
             fog.pixels.position((width2) * i + updating.left);
             for (int j = updating.left; j < updating.right; j++) {
-                if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-                    // Ignore explored/mapped terrain, brightness and the station's hull exemption.
-                    boolean lit = cell >= pWidth && cell < SpacebaseRun.level.length() && j > 0 && j < pWidth - 1
-                            && visible[cell] && visible[cell - (pWidth - 1)]
-                            && visible[cell - 1] && visible[cell - (pWidth - 1) - 1];
-                    fog.pixels.put(lit ? VISIBLE[brightness] : 0xFF000000);
-                } else if (!touchesDiscoverableCell(j, i, pWidth - 1, pHeight - 1, Level.discoverable)) {
+                if (!maze && !touchesDiscoverableCell(j, i, pWidth - 1, pHeight - 1, Level.discoverable)) {
                     // The level is stored as a rectangle, but most cells outside the
                     // generated station are unused. Do not let fog turn that space
                     // into an opaque black box; the station's outer walls form its edge.
                     fog.pixels.put(TRANSPARENT);
-                } else if (touchesHullEdge(j, i, pWidth - 1, pHeight - 1,
+                } else if (!maze && touchesHullEdge(j, i, pWidth - 1, pHeight - 1,
                         Level.discoverable, SpacebaseRun.level.map)) {
                     // The station hull is part of the level's known boundary, not
                     // unexplored space. Leave its outer edge clear from level start.
                     fog.pixels.put(TRANSPARENT);
                 } else if (cell < pWidth || cell >= SpacebaseRun.level.length() || j == 0 || j == pWidth - 1) {
-                    fog.pixels.put(INVISIBLE[brightness]);
+                    fog.pixels.put(maze ? 0xFF000000 : INVISIBLE[brightness]);
                 } else if (visible[cell] && visible[cell - (pWidth - 1)] &&
                         visible[cell - 1] && visible[cell - (pWidth - 1) - 1]) {
                     fog.pixels.put(VISIBLE[brightness]);
@@ -151,7 +146,7 @@ public class FogOfWar extends Image {
                         mapped[cell - 1] && mapped[cell - (pWidth - 1) - 1]) {
                     fog.pixels.put(MAPPED[brightness]);
                 } else {
-                    fog.pixels.put(INVISIBLE[brightness]);
+                    fog.pixels.put(maze ? 0xFF000000 : INVISIBLE[brightness]);
                 }
                 cell++;
             }

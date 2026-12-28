@@ -27,11 +27,14 @@ import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.FogOfWar;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
-import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.actors.buffs.Hunger;
 import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.DecontaminationStation;
 import com.wafitz.pixelspacebase.effects.BannerSprites;
 import com.wafitz.pixelspacebase.effects.BlobEmitter;
 import com.wafitz.pixelspacebase.effects.EmoIcon;
@@ -43,14 +46,23 @@ import com.wafitz.pixelspacebase.items.DroneController;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.MedigelContainer;
+import com.wafitz.pixelspacebase.items.TorchBattery;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
+import com.wafitz.pixelspacebase.items.food.Food;
+import com.wafitz.pixelspacebase.items.quest.ScrewDriver;
 import com.wafitz.pixelspacebase.items.upgrades.PhaseShiftUpgrade;
 import com.wafitz.pixelspacebase.effects.TeleportEffect;
 import com.wafitz.pixelspacebase.effects.TeleportTransition;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.RegularLevel;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
@@ -60,9 +72,11 @@ import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.DiscardedItemSprite;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
+import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.ui.ActionIndicator;
 import com.wafitz.pixelspacebase.ui.AttackIndicator;
 import com.wafitz.pixelspacebase.ui.Banner;
+import com.wafitz.pixelspacebase.ui.BuffIndicator;
 import com.wafitz.pixelspacebase.ui.BusyIndicator;
 import com.wafitz.pixelspacebase.ui.CustomTileVisual;
 import com.wafitz.pixelspacebase.ui.GameLog;
@@ -75,6 +89,7 @@ import com.wafitz.pixelspacebase.ui.QuickSlotButton;
 import com.wafitz.pixelspacebase.ui.ResumeIndicator;
 import com.wafitz.pixelspacebase.ui.StatusPane;
 import com.wafitz.pixelspacebase.ui.SpacebaseBackdrop;
+import com.wafitz.pixelspacebase.ui.Tag;
 import com.wafitz.pixelspacebase.ui.TerrainFeaturesTilemap;
 import com.wafitz.pixelspacebase.ui.WaterLayer;
 import com.wafitz.pixelspacebase.ui.Toast;
@@ -98,6 +113,8 @@ import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
@@ -155,6 +172,15 @@ public class GameScene extends PixelScene {
     private LootIndicator loot;
     private ActionIndicator action;
     private ResumeIndicator resume;
+    private ItemActionTag emergencyMedigel;
+    private ItemActionTag equipmentToggle;
+    private ItemActionTag switchWeapon;
+    private ItemActionTag podLaser;
+    private ItemActionTag podRepair;
+    private ItemActionTag suitSpecial;
+    private ItemActionTag salvage;
+    private ItemActionTag consumeSupplies;
+    private TextureFilm equipmentIcons;
 
     @Override
     public void create() {
@@ -185,6 +211,8 @@ public class GameScene extends PixelScene {
         tiles = new SpacebaseTilemap();
         terrain.add(tiles);
 
+        teleporterPads = new TeleporterPads(SpacebaseRun.level, terrain);
+
         ripples = new Group();
         terrain.add(ripples);
 
@@ -196,12 +224,12 @@ public class GameScene extends PixelScene {
         }
 
         terrainFeatures = new TerrainFeaturesTilemap(SpacebaseRun.level.mines, SpacebaseRun.level.vents);
+        terrainFeatures.addFloorCracks(terrain);
         terrain.add(terrainFeatures);
 
         levelVisuals = SpacebaseRun.level.addVisuals();
         add(levelVisuals);
 
-        teleporterPads = new TeleporterPads(SpacebaseRun.level);
         add(teleporterPads);
 
         heaps = new Group();
@@ -246,6 +274,10 @@ public class GameScene extends PixelScene {
         add(hunterSensorMarkers);
 
         add(hunterSignatures);
+
+        for (Mob mob : SpacebaseRun.level.mobs) {
+            if (mob instanceof HullListener) addHullStrikeWarning((HullListener) mob);
+        }
 
         spells = new Group();
         add(spells);
@@ -309,16 +341,129 @@ public class GameScene extends PixelScene {
         log.camera = uiCamera;
         add(log);
 
-        layoutTags();
+        emergencyMedigel = new ItemActionTag(0x72CC9C, new ItemSprite(ItemSpriteSheet.AIRTANK, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                MedigelContainer gel = hero.belongings.getItem(MedigelContainer.class);
+                String action = gel == null ? null : gel.emergencyAction(hero);
+                if (action != null && canUseItemActions(hero)) {
+                    GameScene.ready();
+                    gel.execute(hero, action);
+                }
+            }
+        };
+        add(emergencyMedigel);
+
+        Image equipmentIcon = new Image(Assets.BUFFS_LARGE);
+        equipmentIcons = new TextureFilm(equipmentIcon.texture, 16, 16);
+        equipmentToggle = new ItemActionTag(0xCDD5C0, equipmentIcon) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                Armor armor = hero.belongings.armor;
+                String toggle = armor == null ? null : armor.toggleAction(hero);
+                if (toggle != null && canUseItemActions(hero)) {
+                    GameScene.ready();
+                    armor.execute(hero, toggle);
+                }
+            }
+        };
+        add(equipmentToggle);
+
+        switchWeapon = new ItemActionTag(0x72CC9C, new ItemSprite(ItemSpriteSheet.LIGHTBLASTER, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                BlasterWeapon blaster = BlasterWeapon.selectedBlaster(hero);
+                if (blaster != null && canUseItemActions(hero)) {
+                    GameScene.ready();
+                    blaster.toggleHold(hero);
+                }
+            }
+        };
+        add(switchWeapon);
+
+        podLaser = new ItemActionTag(0xFFFFFF, new ItemSprite(ItemSpriteSheet.LIGHTBLASTER, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                HoverPodBlaster laser = HoverPod.equippedBlaster(hero);
+                if (laser != null && canUseItemActions(hero)) {
+                    ready();
+                    laser.executeQuickslot(hero);
+                }
+            }
+        };
+        add(podLaser);
+
+        podRepair = new ItemActionTag(0x72CC9C, new ItemSprite(ItemSpriteSheet.PARTS, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                HoverPod pod = HoverPod.equipped(hero);
+                String repair = pod == null ? null : pod.partsRepairAction();
+                if (repair != null && canUseItemActions(hero)) {
+                    GameScene.ready();
+                    pod.execute(hero, repair);
+                }
+            }
+        };
+        add(podRepair);
+
+        suitSpecial = new ItemActionTag(0xC5A9E0, new ItemSprite(ItemSpriteSheet.ARMOR_KIT, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                Armor armor = hero.belongings.armor;
+                if (!canUseItemActions(hero) || armor == null) return;
+                String special = armor.specialAction(hero);
+                if (special != null) {
+                    ready();
+                    armor.execute(hero, special);
+                }
+            }
+        };
+        add(suitSpecial);
+
+        salvage = new ItemActionTag(0xE9A65E, new ItemSprite(ScrewDriver.IMAGE, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                if (!canUseItemActions(hero)) return;
+                ScrewDriver wrench = hero.belongings.getItem(ScrewDriver.class);
+                if (wrench != null) {
+                    ready();
+                    wrench.execute(hero, wrench.defaultAction);
+                }
+            }
+        };
+        add(salvage);
+
+        consumeSupplies = new ItemActionTag(0xDDBD79, new ItemSprite(ItemSpriteSheet.RATION, null)) {
+            @Override
+            protected void onClick() {
+                Hero hero = SpacebaseRun.hero;
+                if (!canUseItemActions(hero)) return;
+                Item supply = contextSupply(hero);
+                if (supply != null) {
+                    ready();
+                    // Utility batteries use EAT (labelled Drain) to power DM3000.
+                    supply.execute(hero, Food.AC_USE);
+                }
+            }
+        };
+        add(consumeSupplies);
 
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-            com.wafitz.pixelspacebase.ui.MazeNavigationFeedback movement =
+            mazeMovement =
                     new com.wafitz.pixelspacebase.ui.MazeNavigationFeedback(
                             (com.wafitz.pixelspacebase.levels.DarkMazeLevel) SpacebaseRun.level,
-                            uiCamera.width / 2, toolbar.top() - 16);
-            movement.camera = uiCamera;
-            add(movement);
+                            uiCamera.width / 2, toolbar.controlsTop() - 16);
+            mazeMovement.camera = uiCamera;
+            add(mazeMovement);
         }
+        layoutTags();
 
         busy = new BusyIndicator();
         busy.camera = uiCamera;
@@ -335,7 +480,12 @@ public class GameScene extends PixelScene {
                 PhaseShiftUpgrade.appear(SpacebaseRun.hero, SpacebaseRun.hero.pos);
                 break;
             case FALL:
-                Chasm.heroLand();
+                if (SpacebaseRun.depth != 0) Chasm.heroLand();
+                break;
+            case BREACH_SHORTCUT:
+                if (SpacebaseRun.depth == 1 && Statistics.breachShortcutMelted) {
+                    GLog.w(Messages.get(this, "breach_shortcut_melted"));
+                }
                 break;
             case DESCEND:
                 switch (SpacebaseRun.depth) {
@@ -398,16 +548,15 @@ public class GameScene extends PixelScene {
         Camera.main.target = hero;
 
         if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
-            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel) {
-                GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.AlienPlanetLevel.class, "arrival"));
+            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.CompactorLevel) {
+                GLog.w(Messages.get(SpacebaseRun.level, "arrival",
+                        ((com.wafitz.pixelspacebase.levels.CompactorLevel) SpacebaseRun.level).remaining()));
+            } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.AlienPlanetLevel
+                    || SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
+                GLog.h(Messages.get(SpacebaseRun.level, Statistics.yGone() ? "stranded" : "arrival"));
             } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-                if (journey != null && journey.isPunishment() && InterlevelScene.mode == InterlevelScene.Mode.RETURN) {
-                    GLog.n("%s: \"%s\"", Messages.get(Y.class, "name"), Messages.get(Y.class, "zap_punishment"));
-                }
                 String arrival = SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? "arrival_dm3000" : "arrival";
                 GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.DarkMazeLevel.class, arrival));
-            } else if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
-                GLog.h(Messages.get(com.wafitz.pixelspacebase.levels.PixelDungeonLevel.class, "arrival"));
             } else if (SpacebaseRun.depth < Statistics.deepestFloor) {
                 GLog.h(Messages.get(this, "welcome_back"), SpacebaseRun.depth, SpacebaseRun.hero.givenName());
             } else {
@@ -436,6 +585,8 @@ public class GameScene extends PixelScene {
             }
 
             announceNowPlaying();
+            if (SpacebaseRun.level instanceof SecurityBossLevel)
+                ((SecurityBossLevel) SpacebaseRun.level).announce();
 
             boolean teleportArrival = InterlevelScene.teleportTravel
                     && TeleporterPads.enabled(SpacebaseRun.level);
@@ -545,7 +696,7 @@ public class GameScene extends PixelScene {
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney rescue = SpacebaseRun.hero.buff(
                 com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
         if (rescue != null && rescue.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING)
-            rescue.showBossExtraction();
+            rescue.showExtraction();
 
         boolean mazeExit = false;
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
@@ -554,7 +705,18 @@ public class GameScene extends PixelScene {
             mazeExit = maze.exitReached;
             if (mazeExit && SpacebaseRun.hero.isAlive() && !Actor.isActing() && !hero.isMoving && rescue != null
                     && rescue.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.VISITING) {
-                rescue.requestReturn();
+                if (!maze.chase) rescue.requestReturn();
+                else if (!mazeResultShown) {
+                    mazeResultShown = true;
+                    int parts = maze.resultingParts(SpacebaseRun.parts);
+                    show(new WndMessage(Messages.get(maze, maze.caught ? "caught" : "escaped", parts)) {
+                        @Override public void hide() {
+                            super.hide();
+                            SpacebaseRun.parts = parts;
+                            rescue.requestReturn();
+                        }
+                    });
+                }
                 return;
             }
         }
@@ -578,13 +740,14 @@ public class GameScene extends PixelScene {
             log.newLine();
         }
 
+        boolean layoutChanged = false;
         if (tagAttack != attack.active ||
                 tagLoot != loot.visible ||
                 tagAction != action.visible ||
                 tagResume != resume.visible) {
 
             //we only want to change the layout when new tags pop in, not when existing ones leave.
-            boolean tagAppearing = (attack.active && !tagAttack) ||
+            layoutChanged = (attack.active && !tagAttack) ||
                     (loot.visible && !tagLoot) ||
                     (action.visible && !tagAction) ||
                     (resume.visible && !tagResume);
@@ -593,13 +756,133 @@ public class GameScene extends PixelScene {
             tagLoot = loot.visible;
             tagAction = action.visible;
             tagResume = resume.visible;
-
-            if (tagAppearing) layoutTags();
         }
 
-        cellSelector.enable(SpacebaseRun.hero.ready);
+        Hero currentHero = SpacebaseRun.hero;
+        boolean canUseItems = canUseItemActions(currentHero);
+        MedigelContainer gel = currentHero.belongings.getItem(MedigelContainer.class);
+        boolean hasEmergencyAction = gel != null && gel.emergencyAction(currentHero) != null;
+        boolean showEmergency = currentHero.isAlive() && hasEmergencyAction;
+        layoutChanged |= emergencyMedigel.setState(showEmergency, canUseItems && hasEmergencyAction, true);
+
+        Armor armor = currentHero.belongings.armor;
+        boolean showToggle = currentHero.isAlive() && armor != null && armor.toggleAction(currentHero) != null;
+        boolean toggleOn = false;
+        if (showToggle) {
+            boolean jetpack = armor.hasHunterJetpack();
+            equipmentToggle.icon.frame(equipmentIcons.get(jetpack ? BuffIndicator.JETPACK : BuffIndicator.LIGHT));
+            toggleOn = jetpack ? armor.hunterJetpackOn() : HoverPod.torchActive(currentHero);
+        }
+        layoutChanged |= equipmentToggle.setState(showToggle, canUseItems, toggleOn);
+
+        BlasterWeapon selected = BlasterWeapon.selectedBlaster(currentHero);
+        if (selected != null) {
+            int melee = currentHero.belongings.weapon == null ? ItemSpriteSheet.WEAPON_HOLDER
+                    : currentHero.belongings.weapon.image();
+            switchWeapon.setWeaponIcons(selected.isHeld() ? selected.image() : melee,
+                    selected.isHeld() ? melee : selected.image());
+        }
+        layoutChanged |= switchWeapon.setState(currentHero.isAlive() && selected != null, canUseItems, true);
+
+        HoverPodBlaster laser = HoverPod.equippedBlaster(currentHero);
+        boolean armed = laser != null && laser.isEquipped(currentHero);
+        layoutChanged |= podLaser.setState(currentHero.isAlive() && laser != null,
+                canUseItems && (!armed || laser.curCharges > 0), armed);
+
+        HoverPod pod = HoverPod.equipped(currentHero);
+        boolean showRepair = currentHero.isAlive() && pod != null && pod.partsRepairAction() != null;
+        layoutChanged |= podRepair.setState(showRepair, canUseItems, true);
+
+        boolean showSpecial = currentHero.isAlive() && armor != null && armor.isClassArmor();
+        boolean canUseSpecial = showSpecial && armor.specialAction(currentHero) != null;
+        if (showSpecial) suitSpecial.setItemIcon(armor.image());
+        layoutChanged |= suitSpecial.setState(showSpecial, canUseItems && canUseSpecial, true);
+
+        boolean showSalvage = currentHero.isAlive() && ScrewDriver.salvageTarget(currentHero) != -1
+                && currentHero.belongings.getItem(ScrewDriver.class) != null;
+        layoutChanged |= salvage.setState(showSalvage, canUseItems, true);
+
+        Item supply = currentHero.isAlive() ? contextSupply(currentHero) : null;
+        if (supply != null) consumeSupplies.setItemIcon(supply.image());
+        layoutChanged |= consumeSupplies.setState(supply != null, canUseItems, true);
+
+        if (layoutChanged) layoutTags();
+        cellSelector.enable(currentHero.ready);
     }
 
+    private static boolean canUseItemActions(Hero hero) {
+        return hero.ready && hero.isAlive() && hero.paralysed == 0;
+    }
+
+    static Item contextSupply(Hero hero) {
+        Hunger hunger = hero.buff(Hunger.class);
+        if (hunger == null || hunger.hunger() < Hunger.HUNGRY) return null;
+        return hero.heroClass == HeroClass.DM3000
+                ? hero.belongings.getItem(TorchBattery.class)
+                : hero.belongings.getItem(Food.class);
+    }
+
+    private static class ItemActionTag extends Tag {
+        private final Image icon;
+        private int itemIcon = -1;
+        private ItemSprite alternate;
+        private int alternateIcon = -1;
+
+        ItemActionTag(int color, Image icon) {
+            super(color);
+            this.icon = icon;
+            add(icon);
+            setSize(24, 24);
+            camera = uiCamera;
+            bg.hardlight(color);
+            visible = hotArea.active = false;
+        }
+
+        void setWeaponIcons(int active, int inactive) {
+            if (alternate == null) {
+                alternate = new ItemSprite(inactive, null);
+                alternate.scale.set(0.5f);
+                add(alternate);
+            } else if (alternateIcon != inactive) {
+                alternate.frame(inactive);
+            }
+            alternateIcon = inactive;
+            setItemIcon(active);
+        }
+
+        void setItemIcon(int image) {
+            if (itemIcon == image) return;
+            itemIcon = image;
+            ((ItemSprite) icon).frame(image);
+            layout();
+        }
+
+        boolean setState(boolean show, boolean enabled, boolean highlighted) {
+            boolean changed = visible != show;
+            visible = hotArea.active = show;
+            if (alternate != null) alternate.alpha(enabled ? 0.8f : 0.3f);
+            icon.alpha(enabled ? (highlighted ? 1f : 0.6f) : 0.3f);
+            return changed;
+        }
+
+        @Override
+        protected void layout() {
+            super.layout();
+            icon.x = centerX() - icon.width() / 2;
+            icon.y = centerY() - icon.height() / 2;
+            if (alternate != null) {
+                icon.x -= 3;
+                icon.y -= 1;
+                alternate.x = right() - alternate.width() - 1;
+                alternate.y = bottom() - alternate.height() - 1;
+                align(alternate);
+            }
+            align(icon);
+        }
+    }
+
+    private boolean mazeResultShown;
+    private com.wafitz.pixelspacebase.ui.MazeNavigationFeedback mazeMovement;
     private boolean tagAttack = false;
     private boolean tagLoot = false;
     private boolean tagAction = false;
@@ -609,37 +892,39 @@ public class GameScene extends PixelScene {
 
         if (scene == null) return;
 
-        float tagLeft = PixelSpacebase.flipTags() ? 0 : uiCamera.width - scene.attack.width();
+        float pos = scene.toolbar.controlsTop();
+        if (scene.mazeMovement != null) scene.mazeMovement.setTop(pos - 16);
+        scene.layoutPrompt();
 
-        if (PixelSpacebase.flipTags()) {
-            scene.log.setRect(scene.attack.width(), scene.toolbar.top(), uiCamera.width - scene.attack.width(), 0);
-        } else {
-            scene.log.setRect(0, scene.toolbar.top(), uiCamera.width - scene.attack.width(), 0);
-        }
+        ArrayList<Tag> tags = new ArrayList<>(12);
+        if (scene.equipmentToggle.visible) tags.add(scene.equipmentToggle);
+        if (scene.switchWeapon.visible) tags.add(scene.switchWeapon);
+        if (scene.podLaser.visible) tags.add(scene.podLaser);
+        if (scene.podRepair.visible) tags.add(scene.podRepair);
+        if (scene.emergencyMedigel.visible) tags.add(scene.emergencyMedigel);
+        if (scene.tagAttack) tags.add(scene.attack);
+        if (scene.tagLoot) tags.add(scene.loot);
+        if (scene.tagAction) tags.add(scene.action);
+        if (scene.tagResume) tags.add(scene.resume);
+        if (scene.suitSpecial.visible) tags.add(scene.suitSpecial);
+        if (scene.consumeSupplies.visible) tags.add(scene.consumeSupplies);
+        if (scene.salvage.visible) tags.add(scene.salvage);
 
-        float pos = scene.toolbar.top();
+        boolean flip = PixelSpacebase.flipTags();
+        float tagWidth = scene.attack.width();
+        float room = pos - scene.pane.bottom();
+        int rows = Math.max(1, Math.min(tags.size(), (int) (room / 20)));
+        float tagHeight = Math.min(24, (float) Math.floor(room / rows));
+        int columns = Math.max(1, (tags.size() + rows - 1) / rows);
+        float reservedWidth = columns * tagWidth;
+        scene.log.setRect(flip ? reservedWidth : 0, pos, uiCamera.width - reservedWidth, 0);
 
-        if (scene.tagAttack) {
-            scene.attack.setPos(tagLeft, pos - scene.attack.height());
-            scene.attack.flip(tagLeft == 0);
-            pos = scene.attack.top();
-        }
-
-        if (scene.tagLoot) {
-            scene.loot.setPos(tagLeft, pos - scene.loot.height());
-            scene.loot.flip(tagLeft == 0);
-            pos = scene.loot.top();
-        }
-
-        if (scene.tagAction) {
-            scene.action.setPos(tagLeft, pos - scene.action.height());
-            scene.action.flip(tagLeft == 0);
-            pos = scene.action.top();
-        }
-
-        if (scene.tagResume) {
-            scene.resume.setPos(tagLeft, pos - scene.resume.height());
-            scene.resume.flip(tagLeft == 0);
+        for (int i = 0; i < tags.size(); i++) {
+            Tag tag = tags.get(i);
+            float offset = (i / rows) * tagWidth;
+            float left = flip ? offset : uiCamera.width - tagWidth - offset;
+            tag.setRect(left, pos - (i % rows + 1) * tagHeight, tag.width(), tagHeight);
+            tag.flip(flip);
         }
     }
 
@@ -702,7 +987,9 @@ public class GameScene extends PixelScene {
         sprite.visible = SpacebaseRun.visible[mob.pos];
         mobs.add(sprite);
         sprite.link(mob);
-        hunterSignatures.add(new HunterSignature(mob));
+        if (!(mob instanceof DecontaminationStation)) {
+            hunterSignatures.add(new HunterSignature(mob));
+        }
     }
 
     private synchronized void prompt(String text) {
@@ -721,8 +1008,15 @@ public class GameScene extends PixelScene {
                 }
             };
             prompt.camera = uiCamera;
-            prompt.setPos((uiCamera.width - prompt.width()) / 2, uiCamera.height - 60);
+            layoutPrompt();
             add(prompt);
+        }
+    }
+
+    private void layoutPrompt() {
+        if (prompt != null) {
+            prompt.setPos((uiCamera.width - prompt.width()) / 2,
+                    toolbar.controlsTop() - Math.max(34, prompt.height() + 2));
         }
     }
 
@@ -770,6 +1064,27 @@ public class GameScene extends PixelScene {
         SpacebaseRun.level.mobs.add(mob);
         Actor.add(mob);
         scene.addMobSprite(mob);
+    }
+
+    private void addHullStrikeWarning(HullListener listener) {
+        ColorBlock warning = new ColorBlock(14, 14, 0xFFFF5929) {
+            @Override
+            public void update() {
+                super.update();
+                int cell = listener.markedCell();
+                visible = listener.isAlive() && cell >= 0
+                        && (SpacebaseRun.hero.pos == cell || SpacebaseRun.visible[cell]);
+                if (visible) {
+                    point(SpacebaseTilemap.tileToWorld(cell));
+                    x += 1;
+                    y += 1;
+                }
+            }
+        };
+        warning.alpha(0.45f);
+        warning.visible = false;
+        // The mark remains visible even when the hero's tile is in darkness.
+        add(warning);
     }
 
     public static void addTemporarySprite(Mob mob) {
@@ -905,7 +1220,17 @@ public class GameScene extends PixelScene {
         final com.wafitz.pixelspacebase.actors.hero.Hero hero = SpacebaseRun.hero;
         InterlevelScene.mode = mode;
         InterlevelScene.teleportTravel = departingScene != null
-                && TeleporterPads.isPad(SpacebaseRun.level, SpacebaseRun.level.map[hero.pos]);
+                && TeleporterPads.showsPad(SpacebaseRun.level, hero.pos, SpacebaseRun.level.map[hero.pos]);
+        if (departingScene != null && InterlevelScene.leavingThroughPodHatch()) {
+            hero.busy();
+            departingScene.addToFront(new FadeOutIn(0, 0.35f, 0, 0, new Callback() {
+                @Override
+                public void call() {
+                    Game.switchScene(InterlevelScene.class);
+                }
+            }));
+            return;
+        }
         if (!InterlevelScene.teleportTravel) {
             Game.switchScene(InterlevelScene.class);
             return;
@@ -980,7 +1305,8 @@ public class GameScene extends PixelScene {
             } else if (time < fadeOutTime + holdTime + fadeInTime) {
                 alpha(1f - (time - fadeOutTime - holdTime) / fadeInTime);
             } else {
-                killAndErase();
+                if (fadeInTime > 0) killAndErase();
+                else { alpha(1f); active = false; }
                 if (callback != null) {
                     callback.call();
                 }
@@ -1070,10 +1396,7 @@ public class GameScene extends PixelScene {
             return;
         }
 
-        boolean hiddenMazeCell = SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel
-                && cell != SpacebaseRun.level.exit && cell >= 0 && cell < SpacebaseRun.level.length()
-                && !SpacebaseRun.visible[cell];
-        if (cell < 0 || cell >= SpacebaseRun.level.length() || hiddenMazeCell
+        if (cell < 0 || cell >= SpacebaseRun.level.length()
                 || (!(SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel && cell == SpacebaseRun.level.exit)
                 && !SpacebaseRun.level.visited[cell] && !SpacebaseRun.level.mapped[cell])) {
             GameScene.show(new WndMessage(Messages.get(GameScene.class, "dont_know")));

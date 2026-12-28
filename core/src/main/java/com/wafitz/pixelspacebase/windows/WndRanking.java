@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.windows;
 
+import com.wafitz.pixelspacebase.QuickSlot;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
@@ -247,21 +248,26 @@ public class WndRanking extends WndTabbed {
             }
 
             pos = 0;
-            for (int i = 0; i < 4; i++) {
+            int shownSlots = QuickSlot.SIZE;
+            while (shownSlots > 4 && SpacebaseRun.quickslot.getItem(shownSlots - 1) == null) {
+                shownSlots--;
+            }
+            int slotWidth = (WIDTH + 1) / shownSlots - 1;
+            for (int i = 0; i < shownSlots; i++) {
                 if (SpacebaseRun.quickslot.getItem(i) != null) {
                     QuickSlotButton slot = new QuickSlotButton(SpacebaseRun.quickslot.getItem(i));
 
-                    slot.setRect(pos, 116, 28, 28);
+                    slot.setRect(pos, 116, slotWidth, 28);
 
                     add(slot);
 
                 } else {
-                    ColorBlock bg = new ColorBlock(28, 28, 0x9953564D);
+                    ColorBlock bg = new ColorBlock(slotWidth, 28, 0x9953564D);
                     bg.x = pos;
                     bg.y = 116;
                     add(bg);
                 }
-                pos += 29;
+                pos += slotWidth + 1;
             }
         }
 
@@ -393,6 +399,7 @@ public class WndRanking extends WndTabbed {
         protected void layout() {
             bg.x = x;
             bg.y = y;
+            bg.size(width, height);
 
             super.layout();
         }

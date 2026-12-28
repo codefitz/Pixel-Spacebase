@@ -46,9 +46,7 @@ public class YRescuer extends NPC {
         reached[start] = true;
         for (int i = 0; i < queue.size(); i++) {
             int cell = queue.get(i);
-            boolean occupied = false;
-            for (Mob mob : level.mobs) if (mob.pos == cell) { occupied = true; break; }
-            if (cell != exclude && !occupied && Level.passable[cell]
+            if (cell != exclude && level.isUnoccupied(cell) && Level.passable[cell]
                     && !level.isPlasmaCell(cell) && !level.isDoorlessRoomCell(cell)) {
                 candidates.add(cell);
             }
@@ -70,9 +68,7 @@ public class YRescuer extends NPC {
 
     public static int safeReturnCell(Level level) {
         int cell = level.entrance;
-        boolean occupied = false;
-        for (Mob mob : level.mobs) if (mob.pos == cell) { occupied = true; break; }
-        if (!occupied && Level.passable[cell] && !level.isPlasmaCell(cell)
+        if (level.isUnoccupied(cell) && Level.passable[cell] && !level.isPlasmaCell(cell)
                 && !level.isDoorlessRoomCell(cell)) return cell;
         return randomReachableCell(level, -1);
     }
@@ -133,6 +129,7 @@ public class YRescuer extends NPC {
     @Override public boolean interact() {
         final YRescueJourney ticket = SpacebaseRun.hero.buff(YRescueJourney.class);
         if (ticket == null || ticket.sourceDepth < 1) return false;
+        ticket.markYFound();
         sprite.turnTo(pos, SpacebaseRun.hero.pos);
         GameScene.show(new WndOptions(Messages.get(Y.class, "name"),
                 Messages.get(Y.class, ticket.destination == YRescueJourney.Destination.PIXEL_DUNGEON

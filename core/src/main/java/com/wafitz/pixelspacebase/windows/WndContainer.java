@@ -27,19 +27,23 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.food.Food;
+import com.wafitz.pixelspacebase.items.upgrades.RepairUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
@@ -66,7 +70,9 @@ public class WndContainer extends WndTabbed {
         ALL,
         UNIDENTIFED,
         UNIDED_OR_MALFUNCTIONING,
+        KNOWN_MALFUNCTION,
         UPGRADEABLE,
+        FORGE,
         QUICKSLOT,
         TO_MAKE,
         WEAPON,
@@ -78,7 +84,34 @@ public class WndContainer extends WndTabbed {
         FOOD,
         PLASMID,
         UPGRADE,
-        EQUIPMENT
+        EQUIPMENT;
+
+        public boolean accepts(Item item) {
+            if (item.name() == null) return false;
+            switch (this) {
+                case TO_MAKE: return (item.resaleValue() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning);
+                case UPGRADEABLE: return item.isUpgradable();
+                case FORGE: return Leonard.canForge(item);
+                case UNIDENTIFED: return !item.isIdentified();
+                case UNIDED_OR_MALFUNCTIONING: return ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning))
+                            || item instanceof Weapon && ((Weapon) item).hasMalfunctionEnhance()
+                            || item instanceof Armor && ((Armor) item).hasMalfunctionEnhancement();
+                case KNOWN_MALFUNCTION: return RepairUpgrade.canFixKnownMalfunction(item);
+                case QUICKSLOT: return item.canQuickslot(SpacebaseRun.hero);
+                case WEAPON: return (item instanceof MeleeWeapon || item instanceof HunterDisc);
+                case MELTABLE_WEAPON: return DM3000Launcher.canMelt(SpacebaseRun.hero, item);
+                case ARMOR: return (item instanceof Armor);
+                case ENHANCEABLE: return (item instanceof MeleeWeapon || item instanceof HunterDisc || item instanceof Armor);
+                case BLASTER: return (item instanceof Blaster);
+                case DEVICE: return (item instanceof Device);
+                case FOOD: return (item instanceof Food);
+                case PLASMID: return (item instanceof Plasmid);
+                case UPGRADE: return (item instanceof Upgrade);
+                case EQUIPMENT: return (item instanceof EquipableItem);
+                case ALL: return true;
+                default: return false;
+            }
+        }
     }
 
     protected static final int COLS_P = 4;
@@ -95,6 +128,7 @@ public class WndContainer extends WndTabbed {
 
     private int nCols;
     private int nRows;
+    private final BlasterWeapon heldBlaster;
 
     protected int count;
     protected int col;
@@ -115,18 +149,28 @@ public class WndContainer extends WndTabbed {
         lastContainer = container;
 
         nCols = PixelSpacebase.landscape() ? COLS_L : COLS_P;
-        nRows = (Belongings.BACKPACK_SIZE + 4 + 1) / nCols + ((Belongings.BACKPACK_SIZE + 4 + 1) % nCols > 0 ? 1 : 0);
+        BlasterWeapon selected = BlasterWeapon.selectedBlaster(SpacebaseRun.hero);
+        heldBlaster = selected != null && selected.isHeld() ? selected : null;
+        Item podBlaster = podBlaster(container);
+        int slots = Belongings.BACKPACK_SIZE + 4 + 1 + (podBlaster == null ? 0 : 1);
+        if (container == SpacebaseRun.hero.belongings.backpack && heldBlaster != null
+                && SpacebaseRun.hero.belongings.weapon != null && !container.items.contains(heldBlaster)) slots++;
+        nRows = (slots + nCols - 1) / nCols;
 
         int slotsWidth = SLOT_SIZE * nCols + SLOT_MARGIN * (nCols - 1);
         int slotsHeight = SLOT_SIZE * nRows + SLOT_MARGIN * (nRows - 1);
 
         RenderedText txtTitle = PixelScene.renderText(title != null ? title : Messages.titleCase(container.name()), 9);
         txtTitle.hardlight(TITLE_COLOR);
+        int maxTitleWidth = slotsWidth - 4;
+        if (txtTitle.width() > maxTitleWidth) {
+            txtTitle.scale.set(txtTitle.scale.x * maxTitleWidth / txtTitle.width());
+        }
         txtTitle.x = (int) (slotsWidth - txtTitle.width()) / 2;
         txtTitle.y = (int) (TITLE_HEIGHT - txtTitle.height()) / 2;
         add(txtTitle);
 
-        placeItems(container);
+        placeItems(container, podBlaster);
 
         resize(slotsWidth, slotsHeight + TITLE_HEIGHT);
 
@@ -170,11 +214,21 @@ public class WndContainer extends WndTabbed {
                 lastContainer(listener, mode, title);
     }
 
-    protected void placeItems(Container container) {
+    private Item podBlaster(Container container) {
+        Hero hero = SpacebaseRun.hero;
+        if (mode != Mode.UPGRADEABLE && mode != Mode.QUICKSLOT && !(mode == Mode.ALL && listener == null)) {
+            return null;
+        }
+        HoverPodBlaster laser = HoverPod.equippedBlaster(hero);
+        return laser != null && container == laser.displayContainer(hero) ? laser : null;
+    }
+
+    private void placeItems(Container container, Item podBlaster) {
 
         // Equipped items
         Belongings stuff = SpacebaseRun.hero.belongings;
-        placeItem(stuff.weapon != null ? stuff.weapon : new Placeholder(ItemSpriteSheet.WEAPON_HOLDER));
+        Item weapon = heldBlaster != null ? heldBlaster : stuff.weapon;
+        placeItem(weapon != null ? weapon : new Placeholder(ItemSpriteSheet.WEAPON_HOLDER));
         placeItem(stuff.armor != null ? stuff.armor : new Placeholder(ItemSpriteSheet.ARMOR_HOLDER));
         placeItem(stuff.misc1 != null ? stuff.misc1 : new Placeholder(ItemSpriteSheet.MODULE_HOLDER));
         placeItem(stuff.misc2 != null ? stuff.misc2 : new Placeholder(ItemSpriteSheet.MODULE_HOLDER));
@@ -186,13 +240,19 @@ public class WndContainer extends WndTabbed {
             row = 1;
         }
 
+        if (podBlaster != null) placeItem(podBlaster);
+
+        // Keep the equipped melee weapon accessible while the blaster is in hand.
+        if (backpack && heldBlaster != null && stuff.weapon != null) placeItem(stuff.weapon);
+
         // Items in the container
         for (Item item : container.items) {
-            placeItem(item);
+            if (item != heldBlaster) placeItem(item);
         }
 
         // Free Space
-        while (count - (backpack ? 4 : nCols) < container.size) {
+        int firstSlot = backpack ? 4 : nCols;
+        while (count - firstSlot < container.size + (podBlaster == null ? 0 : 1)) {
             placeItem(null);
         }
 
@@ -351,7 +411,7 @@ public class WndContainer extends WndTabbed {
             super.item(item);
             if (item != null) {
 
-                bg.texture(TextureCache.createSolid(item.isEquipped(SpacebaseRun.hero) ? EQUIPPED : NORMAL));
+                bg.texture(TextureCache.createSolid(item == heldBlaster || item.isEquipped(SpacebaseRun.hero) ? EQUIPPED : NORMAL));
                 if (item.malfunctioning && item.malfunctioningKnown) {
                     bg.ra = +0.3f;
                     bg.ga = -0.15f;
@@ -360,39 +420,7 @@ public class WndContainer extends WndTabbed {
                     bg.ba = 0.2f;
                 }
 
-                if (item.name() == null) {
-                    enable(false);
-                } else {
-                    enable(
-                            mode == Mode.TO_MAKE && (item.resaleValue() > 0) && (!item.isEquipped(SpacebaseRun.hero) || !item.malfunctioning) ||
-                                    mode == Mode.UPGRADEABLE && item.isUpgradable() ||
-                                    mode == Mode.UNIDENTIFED && !item.isIdentified() ||
-                                    mode == Mode.UNIDED_OR_MALFUNCTIONING && ((item instanceof EquipableItem || item instanceof Blaster) && (!item.isIdentified() || item.malfunctioning)) ||
-                                    mode == Mode.QUICKSLOT && (item.defaultAction != null || SpacebaseRun.hero.heroClass == HeroClass.SHAPESHIFTER && item.canBeThrown(SpacebaseRun.hero)) ||
-                                    mode == Mode.WEAPON && (item instanceof MeleeWeapon || item instanceof HunterDisc) ||
-                                    mode == Mode.MELTABLE_WEAPON && DM3000Launcher.canMelt(SpacebaseRun.hero, item) ||
-                                    mode == Mode.ARMOR && (item instanceof Armor) ||
-                                    mode == Mode.ENHANCEABLE && (item instanceof MeleeWeapon || item instanceof HunterDisc || item instanceof Armor) ||
-                                    mode == Mode.BLASTER && (item instanceof Blaster) ||
-                                    mode == Mode.DEVICE && (item instanceof Device) ||
-                                    mode == Mode.FOOD && (item instanceof Food) ||
-                                    mode == Mode.PLASMID && (item instanceof Plasmid) ||
-                                    mode == Mode.UPGRADE && (item instanceof Upgrade) ||
-                                    mode == Mode.EQUIPMENT && (item instanceof EquipableItem) ||
-                                    mode == Mode.ALL
-                    );
-                    //extra logic for malfunctioning weapons or armor
-                    if (!active && mode == Mode.UNIDED_OR_MALFUNCTIONING) {
-                        if (item instanceof Weapon) {
-                            Weapon w = (Weapon) item;
-                            enable(w.hasMalfunctionEnhance());
-                        }
-                        if (item instanceof Armor) {
-                            Armor a = (Armor) item;
-                            enable(a.hasMalfunctionEnhancement());
-                        }
-                    }
-                }
+                enable(mode.accepts(item));
             } else {
                 bg.color(NORMAL);
             }
@@ -410,7 +438,9 @@ public class WndContainer extends WndTabbed {
 
         @Override
         protected void onClick() {
-            if (!lastContainer.contains(item) && !item.isEquipped(SpacebaseRun.hero)) {
+            if (item == null) return;
+            if (item != heldBlaster && !lastContainer.contains(item) && !item.isEquipped(SpacebaseRun.hero)
+                    && item != podBlaster(lastContainer)) {
 
                 hide();
 

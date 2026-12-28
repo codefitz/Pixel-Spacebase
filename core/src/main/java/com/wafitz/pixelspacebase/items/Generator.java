@@ -433,6 +433,18 @@ public class Generator {
         }
     }
 
+    public static Item survivorLoot() {
+        int roll = Random.Int(3);
+        if (roll == 0) {
+            Item module = randomEquippableModule();
+            if (module != null) return module;
+            roll = Random.Int(2) + 1;
+        }
+        int tier = Random.IntRange(3, 5);
+        if (roll == 1) return random(Category.ARMOR.classes[tier - 1].asSubclass(Armor.class));
+        return random(wepTiers[tier - 1]);
+    }
+
     public static Armor randomArmor() {
         return randomArmor(SpacebaseRun.depth / 5);
     }

@@ -147,6 +147,10 @@ public class Badges {
         GAMES_PLAYED_3(62, true),
         GAMES_PLAYED_4(63, true),
         HAPPY_END(38),
+        FIRST_FOOTPRINTS(38),
+        NINE_LIVES(30),
+        ALL_HANDS(36),
+        NO_ONE_LEFT_BEHIND(39),
         CHAMPION(39, true),
         SUPPORTER(31, true);
 
@@ -879,6 +883,11 @@ public class Badges {
         }
 
         displayBadge(badge);
+    }
+
+    public static void validateEnding(Badge ending) {
+        local.add(ending);
+        displayBadge(ending);
     }
 
     public static void validateHappyEnd() {

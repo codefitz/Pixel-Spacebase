@@ -77,6 +77,11 @@ public class PetCarrier extends KindofMisc {
     }
 
     @Override
+    public int resaleValue() {
+        return 50;
+    }
+
+    @Override
     public boolean isUpgradable() {
         return false;
     }
@@ -107,6 +112,14 @@ public class PetCarrier extends KindofMisc {
 
     public boolean hasCat() {
         return hasCat;
+    }
+
+    public void onRecycled() {
+        if (hasCat) {
+            removeCat();
+            StationCat.markDead();
+            GLog.i(Messages.get(this, "wail"));
+        }
     }
 
     public void putCat() {

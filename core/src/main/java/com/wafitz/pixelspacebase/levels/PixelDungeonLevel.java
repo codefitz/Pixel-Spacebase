@@ -155,7 +155,7 @@ public class PixelDungeonLevel extends Level {
             case Terrain.LOCKED_EXIT: return 25;
             case Terrain.UNLOCKED_EXIT: return 26;
             case Terrain.SIGN: return 29;
-            case Terrain.WELL: case Terrain.HEALING_TANK: return 34;
+            case Terrain.WELL: case Terrain.HEALING_TANK: case Terrain.REPAIR_BAY: return 34;
             case Terrain.STATUE: return 35;
             case Terrain.STATUE_SP: return 36;
             case Terrain.BOOKSHELF: return 41;

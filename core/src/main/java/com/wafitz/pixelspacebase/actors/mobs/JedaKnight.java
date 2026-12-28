@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.food.Food;
 import com.wafitz.pixelspacebase.items.weapon.melee.Knuckles;
+import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.JedaKnightSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
@@ -91,7 +92,8 @@ public class JedaKnight extends Mob {
             Hero hero = SpacebaseRun.hero;
             KindOfWeapon weapon = hero.belongings.weapon;
 
-            if (weapon != null && !weapon.isMirrored() && !(weapon instanceof Knuckles) && !weapon.malfunctioning) {
+            if (weapon != null && !weapon.isMirrored() && !(weapon instanceof Knuckles)
+                    && !(weapon instanceof LoaderArm) && !weapon.malfunctioning) {
                 if (hitsToDisarm == 0) hitsToDisarm = Random.NormalIntRange(4, 8);
 
                 if (--hitsToDisarm == 0) {

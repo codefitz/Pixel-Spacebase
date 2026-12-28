@@ -22,6 +22,7 @@ package com.wafitz.pixelspacebase.windows;
 
 import android.util.Log;
 
+import com.wafitz.pixelspacebase.QuickSlot;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -263,7 +264,7 @@ public class WndSettings extends WndTabbed {
             chkFlipTags.checked(PixelSpacebase.flipTags());
             add(chkFlipTags);
 
-            OptionSlider slots = new OptionSlider(Messages.get(this, "quickslots"), "0", "4", 0, 4) {
+            OptionSlider slots = new OptionSlider(Messages.get(this, "quickslots"), "0", Integer.toString(QuickSlot.SIZE), 0, QuickSlot.SIZE) {
                 @Override
                 protected void onChange() {
                     PixelSpacebase.quickSlots(getSelectedValue());

@@ -32,7 +32,7 @@ import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.watabou.noosa.audio.Sample;
 
-class DM3000Armor extends ClassArmor {
+public class DM3000Armor extends ClassArmor {
 
     {
         image = ItemSpriteSheet.ARMOR_DM3000;

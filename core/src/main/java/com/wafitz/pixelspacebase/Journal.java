@@ -39,7 +39,8 @@ public class Journal {
         HOLOGRAM,
         GUNSMITH,
         TROLL,
-        ARP;
+        ARP,
+        REPAIR_BAY;
 
         public String desc() {
             return Messages.get(this, name());

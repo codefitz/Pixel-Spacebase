@@ -25,6 +25,7 @@ import com.wafitz.pixelspacebase.scenes.PixelScene;
 import com.wafitz.pixelspacebase.ui.RedButton;
 import com.wafitz.pixelspacebase.ui.RenderedTextMultiline;
 import com.wafitz.pixelspacebase.ui.Window;
+import com.watabou.noosa.Image;
 
 public class WndOptions extends Window {
 
@@ -35,6 +36,10 @@ public class WndOptions extends Window {
     private static final int BUTTON_HEIGHT = 20;
 
     public WndOptions(String title, String message, String... options) {
+        this(title, message, null, options);
+    }
+
+    public WndOptions(String title, String message, Image[] icons, String... options) {
         super();
 
         int width = PixelSpacebase.landscape() ? WIDTH_L : WIDTH_P;
@@ -62,6 +67,7 @@ public class WndOptions extends Window {
                 }
             };
             btn.setRect(MARGIN, pos, width - MARGIN * 2, BUTTON_HEIGHT);
+            if (icons != null && i < icons.length) btn.icon(icons[i]);
             add(btn);
 
             pos += BUTTON_HEIGHT + MARGIN;

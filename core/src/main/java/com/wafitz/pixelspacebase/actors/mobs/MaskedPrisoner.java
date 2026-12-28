@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.actors.mobs;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.blobs.ToxicGas;
@@ -32,6 +33,7 @@ import com.wafitz.pixelspacebase.actors.hero.HeroSubClass;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.TrainingManual;
 import com.wafitz.pixelspacebase.items.equippablemodules.PortableMaker;
 import com.wafitz.pixelspacebase.items.upgrades.MappingUpgrade;
@@ -58,8 +60,7 @@ public class MaskedPrisoner extends Mob {
     {
         spriteClass = MaskedPrisonerSprite.class;
 
-        //HP = HT = 120; - one shot for testing
-        HP = HT = 1;
+        HP = HT = 120;
         EXP = 20;
         defenseSkill = 20;
 
@@ -115,8 +116,10 @@ public class MaskedPrisoner extends Mob {
 
         //phase 1 of the fight is over
         if (beforeHitHP > HT / 2 && HP <= HT / 2) {
-            HP = (HT / 2) - 1;
-            GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, "masked_prisoner_interesting"));
+            HP = src instanceof PhaseRifle ? HT / 2 : (HT / 2) - 1;
+            if (!Statistics.yGone()) {
+                GLog.n("%s: \"%s\" ", Messages.get(Y.class, "name"), Messages.get(Y.class, this instanceof CaptainBoss ? "captain_interesting" : "masked_prisoner_interesting"));
+            }
             ((SecurityBossLevel) SpacebaseRun.level).progress();
             BossHealthBar.bleed(true);
 
@@ -138,8 +141,7 @@ public class MaskedPrisoner extends Mob {
             SpacebaseRun.level.drop(new TrainingManual(), pos).sprite.drop();
         }
 
-        GameScene.bossSlain();
-        super.die(cause);
+        resolveFight(cause);
 
         Badges.validateBossSlain();
 
@@ -150,6 +152,11 @@ public class MaskedPrisoner extends Mob {
 
         yell(Messages.get(this, "defeated"));
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.bossVictory();
+    }
+
+    protected void resolveFight(Object cause) {
+        GameScene.bossSlain();
+        super.die(cause);
     }
 
     @Override
@@ -187,13 +194,18 @@ public class MaskedPrisoner extends Mob {
         int newPos;
         //if we're in phase 1, want to warp around within the room
         if (HP > HT / 2) {
-            do {
-                newPos = Random.Int(SpacebaseRun.level.length());
-            } while (
-                    !(SpacebaseRun.level.map[newPos] == Terrain.INACTIVE_VENT || SpacebaseRun.level.map[newPos] == Terrain.VENT) ||
-                            Level.solid[newPos] ||
-                            SpacebaseRun.level.adjacent(newPos, enemy.pos) ||
-                            Actor.findChar(newPos) != null);
+            // A small rotunda can run out of free vents. Select uniformly from those left.
+            newPos = -1;
+            int choices = 0;
+            for (int cell = 0; cell < SpacebaseRun.level.length(); cell++) {
+                int tile = SpacebaseRun.level.map[cell];
+                if ((tile == Terrain.INACTIVE_VENT || tile == Terrain.VENT)
+                        && !Level.solid[cell] && !SpacebaseRun.level.adjacent(cell, enemy.pos)
+                        && Actor.findChar(cell) == null && Random.Int(++choices) == 0) {
+                    newPos = cell;
+                }
+            }
+            if (newPos == -1) return;
 
             //otherwise go wherever, as long as it's a little bit away
         } else {
@@ -246,6 +258,11 @@ public class MaskedPrisoner extends Mob {
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        if (HT == 1) {
+            // Old test saves reached the maze with -1 HP.
+            HT = 120;
+            HP = HP > 0 ? HT : HT / 2 - 1;
+        }
         BossHealthBar.assignBoss(this);
         if (HP <= HT / 2) BossHealthBar.bleed(true);
     }
@@ -262,7 +279,15 @@ public class MaskedPrisoner extends Mob {
 
             } else {
 
-                if (enemyInFOV) {
+                if (SpacebaseRun.level instanceof SecurityBossLevel
+                        && ((SecurityBossLevel) SpacebaseRun.level).prisonFight()) {
+                    target = SpacebaseRun.hero.pos;
+                    int oldPos = pos;
+                    if (getCloser(target)) {
+                        spend(1 / speed());
+                        return moveSprite(oldPos, pos);
+                    }
+                } else if (enemyInFOV) {
                     target = enemy.pos;
                 } else {
                     chooseEnemy();

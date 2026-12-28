@@ -20,12 +20,10 @@
  */
 package com.wafitz.pixelspacebase.items;
 
-import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.armor.Armor;
-import com.wafitz.pixelspacebase.items.armor.ClassArmor;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
@@ -90,24 +88,8 @@ public class ArmorKit extends Item {
 
         GLog.w(Messages.get(this, "upgraded", armor.name()));
 
-        ClassArmor classArmor = ClassArmor.upgrade(curUser, armor);
-        if (curUser.belongings.armor == armor) {
-
-            curUser.belongings.armor = classArmor;
-            ((HeroSprite) curUser.sprite).updateArmor();
-            classArmor.activate(curUser);
-            if (armor instanceof com.wafitz.pixelspacebase.items.armor.HoverPod) {
-                curUser.viewDistance = SpacebaseRun.heroViewDistance();
-                SpacebaseRun.observe(Math.max(curUser.viewDistance,
-                        com.wafitz.pixelspacebase.actors.buffs.Light.DISTANCE) + 1);
-            }
-
-        } else {
-
-            armor.detach(curUser.belongings.backpack);
-            classArmor.collect(curUser.belongings.backpack);
-
-        }
+        armor.applyKit(curUser.heroClass);
+        if (armor.isEquipped(curUser)) ((HeroSprite) curUser.sprite).updateArmor();
 
         curUser.sprite.operate(curUser.pos);
         Sample.INSTANCE.play(Assets.SND_EVOKE);

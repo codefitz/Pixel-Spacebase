@@ -4,22 +4,38 @@ Open feature work and outstanding gameplay acceptance from v1.0.6 continue here.
 
 ## Follow-up Issues and Features
 
+Both the 1.0.7 alpha and the separate 1.0.7-dev debug build use standard class inventories and normal death, clone and rescue rules. Debug saves remain separate from alpha saves.
+
 - [ ] **Identify any remaining blank icons in the Pixel Dungeon rescue.** The current Android 37 debug build showed distinct backpack icons and tabs for Utility Kit, Ordnance Kit, Plasmid Kit and Blaster Holster in a staged Commander visit. All four hero appearances rendered in controlled visits. The original blank items were unspecified and did not reproduce in the sampled inventory.
+  - Unmapped items now use their Spacebase icons instead of a faint generic placeholder. The atlas check and debug build passed. In the next playtest batch, check the utility battery, powercell, Portal Tunneler and pet carrier in the backpack and in a quickslot during the visit. Check known kit icons alongside them.
 - [ ] **Verify portal tunneler use after SET and UNSET in game.** Added UNSET to clear the saved return coordinate without spending charge or requiring equipment; TUNNEL remains available with or without a marker. Corrected targeting/help text to explain random self-teleportation versus creature relocation, used value comparisons for actions, and defaulted saves without a marker field to unset. Three focused regression tests and debug/minified release builds passed. The full suite ran 136 tests with the same five previously recorded failures (two EclipseSaber tests, YRescueReturnCallback, YRescue ticket persistence and HoverpodArtwork). Code inspection did not reproduce SET disabling TUNNEL; confirm charged self-targeting, RETURN on the same/across decks, clearing/re-setting, quickslot use and save/reload on the affected save/device before closing the report. A 30 November Android 37 run with controlled saves confirmed charged self-targeting after SET and UNSET at one charge per use, same-deck RETURN, clearing and re-setting, quickslot activation, and cold reload retaining the marker and quickslot. A staged deck 6 load returned to the exact saved deck 1 tile. The originally affected save/device remains to be checked.
-- [ ] Scope other tradable specialisms.
-- [ ] Command floor needs an overhaul - it's too bright and confusing.
-- [ ] Predator enemy needs a bit of polish and smoothing - it's too bitty.
-- [ ] Make Yog Duza hands into giant angels. The Yog Duza eye can be like the star child from 2001. The grubs can be replaced by some other mechanic I haven't thought of yet.
-- [ ] The very first level where the exit triggers a dialogue looking at the escape pod. Let's actaully make that entrance go right to the Yog Duza boss fight - a kind of fun challenge/easter egg. Rather than blocking the hero, it's like you have the option of going right into the final fight!
-  - [ ] Let's make sure that door exists on the boss level, but if you exit back to level 1, then something happens (like one of the angels melts it) So you can't go back through again to the boss level (unless you fully defeated the angels first).
-- [ ] Allow the hero to upgrade and combine different weapon classes (like the sabers). The most powerful weapon is the one that persists with a strenght bonus. We can add some new suprise weapons from combining certain types. Melee > Melee, Blaster > Blaster.
+- [x] Scope additional paid services for Y's alien colony. Start with a mechanic for equipment malfunctions and a technician for DM3000 repairs. Prices below are provisional.
+  - [x] **Equipment mechanic — 125 parts.** Clear a known malfunction or malfunctioning enhancement from one selected piece of equipment, including equipped gear. Reuse the applicable Repair Upgrade effects. Preserve item levels and leave identification to the existing specialist.
+  - [x] **Robotics technician — 100 parts.** Restore DM3000 to full HP for the same price the doctor charges other heroes. Leave its power level, status effects and ammunition alone.
+  - Both providers use the colony's resident interactions and artwork, confirm the price, and charge parts and one turn on success. They are placed on new and restored visits.
+  - [ ] Verify both services in game, including cancellation, insufficient parts and repeat visits on a restored colony save.
+- [x] Restyle Command with dark graphite plating, recessed red-alert lighting, status-coded doors and quieter plasma. The Command Core and final corridor share the updated palette.
+  - [ ] Verify route and hazard legibility in game on Command decks and at the core, including in low light and on restored saves.
+- [x] Simplify the Predator and Hunter suit sprites with flatter armour colours and clearer helmets at the existing sprite sizes.
+  - [ ] Check both sprites at normal game scale, including the Predator's attack and the Hunter suit's flight animation.
+- [x] Replace Yog Duza with the Breach Child, a child suspended inside a breach in the light. The Verdigris and Cinder Angels shield it while alive. An adjacent hit can trigger a repulsion pulse in place of spawning grubs; previously saved grubs can still load.
+  - [x] Place one or two reactor grubs beside an inactive vent on newly generated Command decks 22–24. A wounded grub flees to the nearest reachable inactive vent.
+  - [x] Add fragile Breach Motes to the final fight. The Child starts shedding them after it comes into view, one every two turns with at most two alive. Motes disappear after a hit or when the Child dies.
+  - [ ] Verify the angels' size, attack animations and shielding, the Breach Child's repulsion and mote cadence, and grub escapes in game. Check a restored encounter and confirm victory opens the escape route.
+- [x] Add an optional Deck 1 escape-pod airlock shortcut into the Breach Child arena, with a warning and a choice to turn back.
+  - [x] Add a return door inside the arena. Retreating to Deck 1 while either angel survives melts the airlock shut for that run.
+  - [ ] Playtest both dialogue choices, the return door, retreat before and after defeating the angels, and save/reload on both decks.
+- [x] Merge different handheld melee weapons or different blasters at the Upgrade Bench. The equipped weapon stays equipped and takes the higher input level plus one. If neither is equipped, the higher-level weapon gains one level. At equal levels with neither equipped, the higher-tier melee weapon wins, then the first selection breaks any remaining tie. The confirmation names the weapon consumed and the resulting upgrade. Brightsaber + Darksaber still yields an Eclipse Saber.
+  - [ ] Playtest mixed melee and blaster merges, cancellation, equipped weapons, holster and quickslot updates, and save/reload. Check balance when feeding low-tier weapons into a stronger weapon.
+- [x] Add the Hull Listener, a blind enemy that tracks vibrations and marks a tile before a potentially lethal strike for 50% of maximum HP, rounded up. Eligible station decks can spawn one, capped at two appearances per run. Durability and evasion scale at spawn, with faster recovery on deeper decks.
+  - [ ] Playtest hearing, the warning and dodge window, lethal damage, recovery, placement across depths, and save/reload during the wind-up.
+- [x] Add the Hunter suit's required Biological Detector with its green icon. Find one near the entrance on the first deck where the Hunter suit drops as loot. Workshop crafting unlocks on Deck 11 or the first Hunter suit drop, whichever comes first.
+- [x] Start all three Hunter scanners at 880 parts each. Add 10% of each recipe’s base price per sector reached after unlock, before crafting discounts.
+  - [ ] Playtest the drop, recipe unlock and green life signs with the detector equipped in darkness.
 
 ## Decisions and Features to Scope
 
-- [ ] **Choose a replacement for Yog Duza.** A giant angel is one suggestion; settle the concept, name, artwork and any encounter changes before implementation.
-- [ ] **Define the blind enemy.** It should take 50% of the hero's health when it finds them. Decide whether that means current or maximum HP, how it detects the hero, and where it belongs before implementing or balancing it.
 - [ ] **Scope the pixel-art overhaul.** List the assets to replace, agree the style and frame conventions, and split the work into reviewable batches using the sprite-direction map. Retain the original tribute artwork already archived for possible Easter eggs.
-- [ ] **Resolve the biological detector icon assignment.** The v1.0.5 artwork includes a biological icon, but there is no separate bio-detector item. Decide where it belongs before assigning it; item and trap module icons are already implemented.
 
 ## Carried-over In-game Verification
 
@@ -37,8 +53,11 @@ Previous build and playthrough results are in the [v1.0.6 release record](docs/P
 - [ ] Confirm Command decontamination stations appear near the entrance on new and restored decks. Rinsing takes one turn, clears acid/fire and leaves water on ordinary floors; Medigel extinguishing uses one charge without healing.
 - [ ] Confirm Repair Blaster door warnings cover doors along the beam path. Cancel must spend no charge or turn; Fire anyway must remain available.
 - [ ] Confirm the life bar shows current HP only, and level-5 queen eggs/xenomorph spawns stay on walkable ground outside the sealed rescue chamber.
-- [ ] Add another quickslot.
-- [ ] Add buttons for special actions - e.g. jetpack, suit special, extinguish, consume food/battery, equipped items. Add these to the right side of the screen.
+- [x] Add an optional fifth quickslot in v1.0.7.1. Choose it in Settings. On narrow screens it sits above the fourth slot. Android 37 debug playtesting confirmed assignment, the throw prompt and a cold reload retaining both the fifth slot setting and the assigned item. The save-compatibility test covers four- and five-slot placeholder layouts.
+- [x] Finish the contextual side buttons for the jetpack, Hoverpod headlight, suit special, Medigel, food or battery, and equipped items. The food and battery buttons appear when hunger or low power sets in. The equipped-items button opens the existing item actions.
+  - Staged Android 37 runs verified the Commander headlight, jetpack, suit targeting, equipped-item actions, eating and extinguishing, plus DM3000's suit special, Cleanse and Drain in landscape. Save inspection confirmed one Medigel charge per use and one ration or battery consumed.
+  - In mirrored landscape, seven simultaneous controls wrapped to a second column and the wrapped equipped-items button opened normally.
+  - Fixed all four upgraded class suits failing to restore from saves. The Commander suit reloaded with its jetpack still on. All 181 unit tests and both Android builds passed.
 
 ### Travel, Rescues and Saved Games
 
@@ -49,11 +68,14 @@ Previous build and playthrough results are in the [v1.0.6 release record](docs/P
 - [ ] Complete the [staged Y rescue acceptance checks](docs/Y_RESCUE_PLAN.md#android-37-acceptance-pass). The 30 November emulator pass confirmed the deck 5 countdown, first ordinary rescue, origin returns, planet purchase, cat and saved cargo transfer, Sleeper victory and defeat, unlit maze exit and Hunter overlay, and the Commander's Pixel Dungeon visit. The linked pass lists the remaining cases.
 - [ ] Confirm new runs reject unrelated deck files and produce normal loot from level 6 onward. Check legacy unmarked-deck handling, skipped unfinished bosses approached from below and current-run victory requirements for completed legacy boss decks.
 - [ ] Confirm teleport-pad departure/arrival effects, locked departures, colours and travel/save behaviour across deck types, with Maintenance ladders retained. Confirm the implemented v1.0.6 filled centres in game, including dimmed locked pads and both Holodeck phases.
-- [ ] Confirm the escape-pod ending text, cat variant, launch and stay buttons resolve correctly.
+- [ ] Review the [Deck 26 escape and survivor rescue plan](docs/ESCAPE_POD_PLAN.md). Verify the original launch and stay flow for legacy override saves.
 
 ### Rooms and Visuals
 
 - [ ] Confirm normal Habitat fire spread and burning after sprinkler removal on newly generated and existing decks, including travel/save/reload. Controlled legacy-buff retirement and Medigel suppression checks passed; the sprinkler implementation in the v1.0.5 archive is historical and superseded by this change.
+- [x] Add occasional hull doors opening into space and optional detached wings on larger regular decks from Deck 3. Both transporters stay on the main section.
+  - [x] Guard every detached dead end and stock it with deck-scaled parts. Put bonus gear and a Grav-Lift Plasmid in a far chest.
+  - [ ] Fly out and back through a standalone door, cross to a detached wing by flight and Portal Tunneler, then check the return vent and save/reload on both sides.
 - [ ] Confirm exterior platforms look like exposed bridges and new layouts leave two tiles of open space at the tip; existing saved layouts should remain intact.
 - [ ] Confirm shared hull corners retain interior fog while revealing only exterior hull walls; enclosed gaps stay covered. Check that Engineering decks, including floor 11, have no black exterior rectangles.
 - [ ] Confirm Hunter detection uses green biological signatures, blue heap-item silhouettes and red trap silhouettes with each trap's artwork. Include unidentified caches, Pixel Dungeon artwork and the intended darkness/module/activation conditions.

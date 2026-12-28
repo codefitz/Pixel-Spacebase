@@ -35,8 +35,7 @@ public class QuickSlot {
      * which can happen for a stackable item that has been 'used up', these are refered to a placeholders.
      */
 
-    //note that the current max size is coded at 4, due to UI constraints, but it could be much much bigger with no issue.
-    public static int SIZE = 4;
+    public static final int SIZE = 6;
     private Item[] slots = new Item[SIZE];
 
 
@@ -44,6 +43,22 @@ public class QuickSlot {
     public void setSlot(int slot, Item item) {
         clearItem(item); //we don't want to allow the same item in multiple slots.
         slots[slot] = item;
+    }
+
+    public void assignPickup(Item pickup, Iterable<Item> backpack, int visibleSlots) {
+        int empty = getSlot(null);
+        if (empty < 0 || empty >= visibleSlots) return;
+
+        // A pickup may have merged into an existing stack inside a container.
+        for (Item stored : backpack) {
+            if (stored == pickup || pickup.stackable && pickup.isSimilar(stored)) {
+                if (!contains(stored)) {
+                    setSlot(empty, stored);
+                    stored.updateQuickslot();
+                }
+                return;
+            }
+        }
     }
 
     public void clearSlot(int slot) {

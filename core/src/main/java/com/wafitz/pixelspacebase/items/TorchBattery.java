@@ -61,14 +61,9 @@ public class TorchBattery extends Item {
                 return;
             }
 
-            detach(hero.belongings.backpack);
-            torch.recharge();
-
-            hero.spend(TIME_TO_RECHARGE);
+            recharge(hero, torch);
             hero.busy();
             hero.sprite.operate(hero.pos);
-
-            GLog.p(Messages.get(this, "recharged", torch.name()));
         } else if (action.equals(Food.AC_USE) && hero.heroClass == HeroClass.DM3000) {
             detach(hero.belongings.backpack);
             DM3000Power.consumeBattery(hero);
@@ -76,6 +71,13 @@ public class TorchBattery extends Item {
             hero.spend(DM3000Power.TIME_TO_CONSUME);
             hero.busy();
         }
+    }
+
+    void recharge(Hero hero, Torch torch) {
+        detach(hero.belongings.backpack);
+        torch.recharge();
+        hero.spend(TIME_TO_RECHARGE);
+        GLog.p(Messages.get(this, "recharged", torch.name()));
     }
 
     private Torch findRechargeableTorch(Hero hero) {

@@ -33,10 +33,11 @@ Hoverpod tier row 4 uses a silver/navy capsule with cyan hover jets and each her
 | `AlbinoSprite` | `xenomorph.png` | 1024x256 | 64x60 | 16x4 | 64 | 15 | Sheet dimensions are not an exact multiple of frame size. |
 | `JawarScavengerSprite` | `jawar.png` | 624x312 | 48x52 | 13x6 | 78 | 12 | Sheet dimensions are not an exact multiple of frame size. |
 | `OuterColonyShockTrooperSprite` | `outer_colony_shock_trooper.png` | 528x128 | 48x64 | 11x2 | 22 | 11 |  |
-| `BurningFistSprite` | `burning_fist.png` | 1024x128 | 96x68 | 10x1 | 10 | 7 | Sheet dimensions are not an exact multiple of frame size. |
+| `BreachMoteSprite` | `breach_mote.png` | 200x48 | 40x48 | 5x1 | 5 | 5 | Hover, strike and dissipation. |
+| `BurningFistSprite` | `burning_fist.png` | 728x104 | 104x104 | 7x1 | 7 | 7 | Cinder Angel. |
 | `ConfusedShapeshifterSprite` | `confused_shapeshifter.png` | 1024x64 | 64x64 | 16x1 | 16 | 10 |  |
 | `ContainmentEchoSprite` | `containment_echo.png` | 256x64 | 64x60 | 4x1 | 4 | 4 | Sheet dimensions are not an exact multiple of frame size. |
-| `ContainmentMassSprite` | `containment_mass.png` | 1024x128 | 80x76 | 12x1 | 12 | 10 | Sheet dimensions are not an exact multiple of frame size. |
+| `ContainmentMassSprite` | `containment_mass.png` | 880x96 | 88x96 | 10x1 | 10 | 10 | Breach Child. |
 | `MaintenanceCrawlerSprite` | `maintenance_crawler.png` | 1024x128 | 64x64 | 16x2 | 32 | 14 |  |
 | `DM300Sprite` | `dm300.png` | 1024x128 | 88x80 | 11x1 | 11 | 9 | Sheet dimensions are not an exact multiple of frame size. |
 | `DroneSprite` | `drone.png` | 1024x64 | 64x64 | 16x1 | 16 | 11 |  |
@@ -65,7 +66,7 @@ Hoverpod tier row 4 uses a silver/navy capsule with cyan hover jets and each her
 | `ReplicatorSwarmSprite` | `replicator_swarm.png` | 1024x64 | 64x64 | 16x1 | 16 | 15 |  |
 | `RotHeartSprite` | `rot_heart.png` | 512x64 | 64x64 | 8x1 | 8 | 8 |  |
 | `RotLasherSprite` | `rot_lasher.png` | 512x64 | 48x64 | 10x1 | 10 | 7 | Sheet dimensions are not an exact multiple of frame size. |
-| `RottingFistSprite` | `rotting_fist.png` | 512x128 | 96x68 | 5x1 | 5 | 5 | Sheet dimensions are not an exact multiple of frame size. |
+| `RottingFistSprite` | `rotting_fist.png` | 728x104 | 104x104 | 7x1 | 7 | 7 | Verdigris Angel. |
 | `RupturedCrewSuitSprite` | `ruptured_crew_suit.png` | 1008x60 | 48x60 | 21x1 | 21 | 16 | Spacesuit poses with empty, visorless helmet. |
 | `ScorpioSprite` | `predator.png` | 288x204 | 72x68 | 4x3 | 12 | 11 | Masked alien predator; idle, shoulder-launcher attack, walk and death poses. Acidic variant retains the old sheet. |
 | `SeniorSprite` | `jeda_knight.png` | 1024x128 | 60x56 | 17x2 | 34 | 17 | Sheet dimensions are not an exact multiple of frame size. |

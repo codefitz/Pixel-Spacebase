@@ -1,21 +1,30 @@
 package com.wafitz.pixelspacebase.items;
 
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.modules.Module;
+import com.wafitz.pixelspacebase.items.food.Food;
 import com.wafitz.pixelspacebase.items.upgrades.GrenadeUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
+import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
 import com.wafitz.pixelspacebase.mines.Mine;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 
@@ -27,7 +36,20 @@ public final class WorkshopCatalog {
     public static final int HUNTER_SUIT_DECK = 11;
 
     public enum Section {
-        BACKPACK, ORDNANCE, UTILITY, PLASMIDS, BLASTERS
+        WORKBENCH, PLASMIDS, FOOD, MODS,
+        BACKPACK(WORKBENCH), ORDNANCE(WORKBENCH), BLASTERS(WORKBENCH),
+        UPGRADES(MODS), MODULES(MODS),
+        ARMOR(BACKPACK), BACKPACK_EXTENSIONS(BACKPACK), WEAPONS(BACKPACK), EVERYTHING_ELSE(BACKPACK);
+
+        public final Section parent;
+
+        Section() {
+            this(null);
+        }
+
+        Section(Section parent) {
+            this.parent = parent;
+        }
     }
 
     public static final class Recipe {
@@ -40,7 +62,7 @@ public final class WorkshopCatalog {
             this.item = item;
             this.section = section(item);
             this.deck = deck;
-            this.price = Math.max(1, item.cost()) * markup;
+            this.price = fabricationPrice(item, markup, deck, Statistics.deepestFloor);
         }
 
         public boolean alreadyGenerated() {
@@ -51,6 +73,21 @@ public final class WorkshopCatalog {
             return (item instanceof Container || item instanceof Powercell || item instanceof EquippableModule)
                     && hero.belongings.getItem(item.getClass()) != null;
         }
+    }
+
+    public static int fabricationPrice(Item item, int markup, int unlockDeck, int deepestDeck) {
+        int base = Math.max(1, item.cost()) * markup;
+        if (item instanceof HunterScanner) base = HunterScanner.BASE_PRICE;
+        if (item instanceof Nanobots) base = 800;
+
+        // Add 10% of the original price per sector after unlocking.
+        int sectors = Math.max(0, (deepestDeck - 1) / 5 - (unlockDeck - 1) / 5);
+        return base + Math.round(base * sectors / 10f);
+    }
+
+    public static int detectorUnlockDeck() {
+        int suitDeck = Statistics.firstHunterSuitDeck;
+        return suitDeck > 0 ? Math.min(suitDeck, HUNTER_SUIT_DECK) : HUNTER_SUIT_DECK;
     }
 
     private WorkshopCatalog() {
@@ -74,11 +111,13 @@ public final class WorkshopCatalog {
         add(recipes, Generator.Category.UPGRADE, 1, 5, false);
         add(recipes, Generator.Category.FOOD, 1, 5, false);
 
-        add(recipes, 1, 5, SynthesizedFood.class, Torch.class, TorchBattery.class,
+        add(recipes, 1, 3, Torch.class);
+        add(recipes, 1, 5, SynthesizedFood.class, TorchBattery.class,
                 PortableRender.class, OrdnanceKit.class);
-        add(recipes, 6, 8, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
+        add(recipes, 6, 8, PhaseRifle.class, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class);
         add(recipes, 11, 15, Powercell.class, DroneController.class, WeaponTuner.class,
                 HunterItemScanner.class, HunterTrapScanner.class);
+        add(recipes, detectorUnlockDeck(), 15, BiologicalDetector.class);
         add(recipes, 16, 25, Clone.class, EnhancementChip.class);
         Collections.sort(recipes, (first, second) -> {
             if (first.deck != second.deck) return first.deck - second.deck;
@@ -96,8 +135,12 @@ public final class WorkshopCatalog {
             // Armour tiers use array position instead of drop weights.
             // Include legitimate upgrades and plasmids normally distributed as fixed rewards.
             if (armour) {
-                int unlock = category.classes[i] == HunterSpaceSuit.class ? HUNTER_SUIT_DECK : 1 + i * 5;
-                add(recipes, unlock, 5 + i * 3, category.classes[i]);
+                Class<?> type = category.classes[i];
+                int unlock = deck + i * 5;
+                // Basic life support is needed as soon as exterior platforms can appear.
+                if (type == SpaceSuit.class) unlock = deck;
+                if (type == HunterSpaceSuit.class) unlock = HUNTER_SUIT_DECK;
+                add(recipes, unlock, 5 + i * 3, type);
             } else if (weight > 0 || category == Generator.Category.PLASMID
                     || category == Generator.Category.UPGRADE) {
                 boolean rare = weight < 5 && (category == Generator.Category.PLASMID
@@ -120,15 +163,21 @@ public final class WorkshopCatalog {
     }
 
     static Section section(Item item) {
-        if (item instanceof Blaster) return Section.BLASTERS;
+        if (item instanceof Blaster || item instanceof PhaseRifle) return Section.BLASTERS;
         if (item instanceof Plasmid) {
             return ((Plasmid) item).isGrenade() ? Section.ORDNANCE : Section.PLASMIDS;
         }
+        if (item instanceof Mine.StimulantDevice) return Section.PLASMIDS;
+        if (item instanceof Food) return Section.FOOD;
+        if (item instanceof Module || item instanceof EquippableModule) return Section.MODULES;
         if (item.goesInOrdnanceKit() || item instanceof GrenadeUpgrade || item instanceof MissileWeapon
-                || item instanceof Mine.Device || item instanceof Bomb) {
+                || item instanceof Bomb) {
             return Section.ORDNANCE;
         }
-        if (item.goesInUtilityKit() || item instanceof Upgrade) return Section.UTILITY;
-        return Section.BACKPACK;
+        if (item instanceof Upgrade) return Section.UPGRADES;
+        if (item instanceof Armor) return Section.ARMOR;
+        if (item instanceof Container) return Section.BACKPACK_EXTENSIONS;
+        if (item instanceof Weapon) return Section.WEAPONS;
+        return Section.EVERYTHING_ELSE;
     }
 }

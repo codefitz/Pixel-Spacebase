@@ -165,21 +165,17 @@ Primary story function:
 
 - Show the real source of corruption beneath earlier failures.
 - Replace normal station hazards with occult/extradimensional or severe biological hazards.
-- Prepare for the Containment Mass as the final threat.
+- Prepare for the Breach Child as the final threat.
 
 ### Floor 25: End Boss
 
-Boss: Containment Mass.
+Boss: Breach Child.
 
 Current beat:
 
-- The Containment Mass is an organism fused around the evacuation spine.
-- Its appendages and larvae defend the route to the escape pods.
-- It speaks as hunger and containment failure rather than inherited prophecy.
-
-Resolved story note:
-
-- The Containment Mass is framed as a sealed bio-containment parasite whose origin remains ambiguous: sample, stowaway, or breach experiment.
+- A childlike figure appears inside a breach across the evacuation spine. Something on its side has wrapped itself around the route to the escape pods.
+- The Verdigris and Cinder Angels defend the Child, which can repel nearby attackers.
+- The Child says it answered the station's call for help. The encounter leaves open who made the call and what came through with it.
 
 ### Floor 26: Finale / Escape
 
@@ -276,7 +272,7 @@ Story role:
 | 10 | Masked Prisoner | Prisoner/assassin containment failure | Strong Pixel Spacebase fit |
 | 15 | DM-300 | Unstable station defense platform | Good Pixel Spacebase fit, now split from DM-3000 player class |
 | 20 | Holodeck Monarch | Rogue hard-light monarch simulation | Player-facing text converted; sprite remains inherited |
-| 25 | Containment Mass | Bio-containment parasite fused around evacuation access | Internal and player-facing naming converted |
+| 25 | Breach Child | A figure inside a breach across evacuation access | Original art and player-facing name, with save identifiers retained |
 
 ## Current Continuity Gaps
 
@@ -294,5 +290,5 @@ Use the existing mechanics as the skeleton:
 2. Security reveals that command knew a containment breach was inevitable.
 3. Lower engineering reveals the breach is tied to old station experiments and surviving engineers.
 4. Command/habitation reveals historical corruption, Yendor involvement, or a failed ruling/AI faction.
-5. Command reveals the Containment Mass or the final anomaly as the root cause.
+5. Command reveals the Breach Child and the breach across the evacuation spine.
 6. The finale uses the end artifact to either reclaim the station, seal the breach, or escape with proof of what happened.

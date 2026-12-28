@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.items.equippablemodules;
 
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.buffs.Awareness;
@@ -68,11 +69,6 @@ public class SurveyorModule extends EquippableModule {
 
         if (action.equals(AC_SURVEY)) {
 
-            if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
-                GLog.i(Messages.get(SpacebaseRun.level, "mapping_blocked"));
-                return;
-            }
-
             if (!isEquipped(hero)) GLog.i(Messages.get(EquippableModule.class, "need_to_equip"));
             else if (charge != chargeCap) GLog.i(Messages.get(this, "no_charge"));
             else {
@@ -82,6 +78,8 @@ public class SurveyorModule extends EquippableModule {
                 charge = 0;
                 for (int i = 0; i < SpacebaseRun.level.length(); i++) {
 
+                    if (SpacebaseRun.level instanceof DarkMazeLevel)
+                        SpacebaseRun.level.mapped[i] = Level.discoverable[i];
                     int terr = SpacebaseRun.level.map[i];
                     if ((Terrain.flags[terr] & Terrain.SECRET) != 0) {
 

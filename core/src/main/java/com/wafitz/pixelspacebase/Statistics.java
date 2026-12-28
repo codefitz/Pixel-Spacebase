@@ -27,6 +27,7 @@ public class Statistics {
     public static int partsCollected;
     public static int deepestFloor;
     public static int firstHunterSuitDeck;
+    public static boolean biologicalDetectorFound;
     public static int enemiesSlain;
     public static int foodEaten;
     public static int plasmidsMade;
@@ -42,13 +43,26 @@ public class Statistics {
     public static boolean amuletObtained = false;
     public static int rescueCradleDepths = 0;
     public static int yRescueDepartures = 0;
-    public static boolean yPunishedZap;
+    public static int sealedRoomFalls = 0;
+    public static boolean yVisitedMaze;
+    public static boolean compactorVisited;
+    public static boolean breachShortcutMelted;
+    private static int yZaps;
+
+    public static boolean yGone() {
+        return yZaps >= 5;
+    }
+
+    public static void recordYZap() {
+        yZaps++;
+    }
 
     public static void reset() {
 
         partsCollected = 0;
         deepestFloor = 0;
         firstHunterSuitDeck = 0;
+        biologicalDetectorFound = false;
         enemiesSlain = 0;
         foodEaten = 0;
         plasmidsMade = 0;
@@ -63,7 +77,11 @@ public class Statistics {
         amuletObtained = false;
         rescueCradleDepths = 0;
         yRescueDepartures = 0;
-        yPunishedZap = false;
+        sealedRoomFalls = 0;
+        yVisitedMaze = false;
+        yZaps = 0;
+        compactorVisited = false;
+        breachShortcutMelted = false;
 
     }
 
@@ -78,11 +96,13 @@ public class Statistics {
     private static final String DURATION = "duration";
     private static final String ESCAPE_POD_OVERRIDE = "amuletObtained";
     private static final String RESCUE_CRADLES = "rescueCradleDepths";
+    static final String SEALED_ROOM_FALLS = "sealedRoomFalls";
 
     public static void storeInBundle(Bundle bundle) {
         bundle.put(PARTS, partsCollected);
         bundle.put(DEEPEST, deepestFloor);
         bundle.put("firstHunterSuitDeck", firstHunterSuitDeck);
+        bundle.put("biologicalDetectorFound", biologicalDetectorFound);
         bundle.put(SLAIN, enemiesSlain);
         bundle.put(FOOD, foodEaten);
         bundle.put(CRAFTING, plasmidsMade);
@@ -93,13 +113,18 @@ public class Statistics {
         bundle.put(ESCAPE_POD_OVERRIDE, amuletObtained);
         bundle.put(RESCUE_CRADLES, rescueCradleDepths);
         bundle.put("yRescueDepartures", yRescueDepartures);
-        bundle.put("yPunishedZap", yPunishedZap);
+        bundle.put(SEALED_ROOM_FALLS, sealedRoomFalls);
+        bundle.put("yVisitedMaze", yVisitedMaze);
+        bundle.put("yZaps", yZaps);
+        bundle.put("compactorVisited", compactorVisited);
+        bundle.put("breachShortcutMelted", breachShortcutMelted);
     }
 
     public static void restoreFromBundle(Bundle bundle) {
         partsCollected = bundle.getInt(PARTS);
         deepestFloor = bundle.getInt(DEEPEST);
         firstHunterSuitDeck = bundle.getInt("firstHunterSuitDeck");
+        biologicalDetectorFound = bundle.getBoolean("biologicalDetectorFound");
         enemiesSlain = bundle.getInt(SLAIN);
         foodEaten = bundle.getInt(FOOD);
         plasmidsMade = bundle.getInt(CRAFTING);
@@ -110,7 +135,12 @@ public class Statistics {
         amuletObtained = bundle.getBoolean(ESCAPE_POD_OVERRIDE);
         rescueCradleDepths = bundle.getInt(RESCUE_CRADLES);
         yRescueDepartures = Math.max(0, bundle.getInt("yRescueDepartures"));
-        yPunishedZap = bundle.getBoolean("yPunishedZap");
+        sealedRoomFalls = Math.max(0, bundle.getInt(SEALED_ROOM_FALLS));
+        yVisitedMaze = bundle.getBoolean("yVisitedMaze") || bundle.getBoolean("yPunishedZap");
+        yZaps = bundle.getInt("yZaps");
+        if (bundle.getBoolean("yPunishedZap")) yZaps = Math.max(1, yZaps);
+        compactorVisited = bundle.getBoolean("compactorVisited");
+        breachShortcutMelted = bundle.getBoolean("breachShortcutMelted");
     }
 
 }

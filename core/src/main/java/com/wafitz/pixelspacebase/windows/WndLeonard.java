@@ -25,7 +25,7 @@ import com.wafitz.pixelspacebase.Chrome;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Leonard;
 import com.wafitz.pixelspacebase.items.Item;
-import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.SpecialReforge;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -76,7 +76,7 @@ public class WndLeonard extends Window {
             @Override
             protected void onClick() {
                 btnPressed = btnItem1;
-                GameScene.selectItem(itemSelector, WndContainer.Mode.UPGRADEABLE, Messages.get(WndLeonard.class, "select"));
+                GameScene.selectItem(itemSelector, WndContainer.Mode.FORGE, Messages.get(WndLeonard.class, "select"));
             }
         };
         btnItem1.setRect((WIDTH - BTN_GAP) / 2 - BTN_SIZE, message.top() + message.height() + BTN_GAP, BTN_SIZE, BTN_SIZE);
@@ -86,7 +86,7 @@ public class WndLeonard extends Window {
             @Override
             protected void onClick() {
                 btnPressed = btnItem2;
-                GameScene.selectItem(itemSelector, WndContainer.Mode.UPGRADEABLE, Messages.get(WndLeonard.class, "select"));
+                GameScene.selectItem(itemSelector, WndContainer.Mode.FORGE, Messages.get(WndLeonard.class, "select"));
             }
         };
         btnItem2.setRect(btnItem1.right() + BTN_GAP, btnItem1.top(), BTN_SIZE, BTN_SIZE);
@@ -95,8 +95,25 @@ public class WndLeonard extends Window {
         btnReforge = new RedButton(Messages.get(this, "reforge")) {
             @Override
             protected void onClick() {
-                Leonard.upgrade(btnItem1.item, btnItem2.item, completeQuest);
-                hide();
+                Item first = btnItem1.item;
+                Item second = btnItem2.item;
+                if (isMixedWeaponPair(first, second)) {
+                    Item survivor = Leonard.reforgeSurvivor(first, second);
+                    Item consumed = survivor == first ? second : first;
+                    String title = Messages.get(WndLeonard.class, "merge_weapons");
+                    String message = Messages.get(WndLeonard.class, "merge_confirm",
+                            survivor.name(), Leonard.reforgeLevel(first, second), consumed.toString());
+                    GameScene.show(new WndOptions(title, message, title, Messages.get(WndLeonard.class, "cancel")) {
+                        @Override
+                        protected void onSelect(int index) {
+                            if (index == 0 && Leonard.upgrade(first, second, completeQuest)) {
+                                WndLeonard.this.hide();
+                            }
+                        }
+                    });
+                } else if (Leonard.upgrade(first, second, completeQuest)) {
+                    hide();
+                }
             }
         };
         btnReforge.enable(false);
@@ -114,19 +131,29 @@ public class WndLeonard extends Window {
                 btnPressed.item(item);
 
                 if (btnItem1.item != null && btnItem2.item != null) {
-                    btnReforge.text(Messages.get(WndLeonard.class,
-                            EclipseSaber.canCombine(btnItem1.item, btnItem2.item) ? "fuse_sabers" : "reforge"));
                     String result = Leonard.verify(btnItem1.item, btnItem2.item);
                     if (result != null) {
                         GameScene.show(new WndMessage(result));
                         btnReforge.enable(false);
                     } else {
+                        String key = "reforge";
+                        SpecialReforge recipe = SpecialReforge.recipe(btnItem1.item, btnItem2.item);
+                        if (recipe != null) {
+                            key = recipe.buttonKey;
+                        } else if (isMixedWeaponPair(btnItem1.item, btnItem2.item)) {
+                            key = "merge_weapons";
+                        }
+                        btnReforge.text(Messages.get(WndLeonard.class, key));
                         btnReforge.enable(true);
                     }
                 }
             }
         }
     };
+
+    private static boolean isMixedWeaponPair(Item first, Item second) {
+        return first.getClass() != second.getClass() && SpecialReforge.recipe(first, second) == null;
+    }
 
     private static class ItemButton extends Component {
 

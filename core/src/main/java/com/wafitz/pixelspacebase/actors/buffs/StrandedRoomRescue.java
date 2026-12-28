@@ -10,7 +10,7 @@ import com.watabou.utils.Random;
 
 import java.io.IOException;
 
-/** Counts player turns spent in the sealed fall chamber and calls Y after twenty. */
+/** Counts player turns spent in the sealed fall chamber before calling Y. */
 public class StrandedRoomRescue extends Buff {
 
     private static final String TURNS = "turns";
@@ -23,6 +23,10 @@ public class StrandedRoomRescue extends Buff {
     private Boolean refused;
     private boolean dialogueShown;
 
+    private int rescueDelay() {
+        return 4 + Math.max(1, Statistics.sealedRoomFalls);
+    }
+
     /** Called once when the hero spends time on an action, regardless of its duration. */
     public void recordHeroTurn() {
         if (refused == null && target == SpacebaseRun.hero
@@ -30,7 +34,7 @@ public class StrandedRoomRescue extends Buff {
                 && SpacebaseRun.depth == roomDepth
                 && SpacebaseRun.level.isDoorlessRoomCell(target.pos)) {
             turns++;
-            if (turns == 20) {
+            if (turns >= rescueDelay()) {
                 // Let the actor loop dispatch the rescue after this action, even for fast actions.
                 spend(-cooldown());
             }
@@ -54,7 +58,7 @@ public class StrandedRoomRescue extends Buff {
             return true;
         }
 
-        if (turns >= 20 && !dialogueShown && !Boolean.TRUE.equals(refused)) {
+        if (turns >= rescueDelay() && !dialogueShown && !Boolean.TRUE.equals(refused)) {
             if (refused == null) {
                 refused = Statistics.yRescueDepartures > 0 && Random.Int(100) == 0;
             }

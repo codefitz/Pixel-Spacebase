@@ -57,6 +57,12 @@ public class ItemSpriteSheet {
     public static final int UPGRADE_BENCH = CONTAINERS + 8;
     public static final int BREAKDOWN_BENCH = CONTAINERS + 9;
     public static final int QUANTUM_CHEST = CONTAINERS + 10;
+    public static final int PORTABLE_QUANTUM_CHEST = CONTAINERS + 11;
+
+    public static final int PLASMID_VENDOR = CONTAINERS + 12;
+    public static final int MODS_STATION = CONTAINERS + 13;
+    public static final int KITCHENETTE = CONTAINERS + 14;
+    public static final int RECYCLE_BIN = CONTAINERS + 15;
 
     private static final int SINGLE_USE = xy(1, 3);   //32 slots
     public static final int CLONE = SINGLE_USE;
@@ -114,7 +120,8 @@ public class ItemSpriteSheet {
     public static final int ULTONAXE = WEP_TIER5 + 3;
     public static final int GNOLLSHIELD = WEP_TIER5 + 4;
 
-    //8 free slots
+    public static final int ULTON_CLEAVER = WEP_TIER5 + 5;
+    public static final int PHOTON_MAUL = WEP_TIER5 + 6;
 
     private static final int MISSILE_WEP = xy(1, 10);  //16 slots
     public static final int DART = MISSILE_WEP;
@@ -281,6 +288,7 @@ public class ItemSpriteSheet {
     public static final int TOKEN = QUEST + 6;
     public static final int HARD_LIGHT_EMITTER = TOKEN;
     public static final int BLACK_GOO = QUEST + 7;
+    public static final int UNSTABLE_HOLO_PROJECTOR = QUEST + 8;
 
     private static final int BAGS = xy(1, 28);  //16 slots
     public static final int AIRTANK = BAGS;

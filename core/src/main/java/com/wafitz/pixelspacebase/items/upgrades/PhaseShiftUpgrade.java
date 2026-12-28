@@ -78,10 +78,14 @@ public class PhaseShiftUpgrade extends Upgrade {
     }
 
     public static void appear(Char ch, int pos) {
+        appear(ch, pos, false);
+    }
 
+    public static void appear(Char ch, int pos, boolean exact) {
         ch.sprite.interruptMotion();
 
-        ch.move(pos);
+        if (exact) ch.move(pos, true);
+        else ch.move(pos);
         ch.sprite.place(pos);
 
         if (ch.invisible == 0) {

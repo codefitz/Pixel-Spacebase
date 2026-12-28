@@ -36,6 +36,7 @@ import com.wafitz.pixelspacebase.actors.buffs.SoulMark;
 import com.wafitz.pixelspacebase.actors.buffs.Terror;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroSubClass;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.CrewMember;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.Surprise;
@@ -626,7 +627,7 @@ public abstract class Mob extends Char {
                 SpacebaseRun.level.drop(loot, pos).sprite.drop();
         }
 
-        if (SpacebaseRun.hero.isAlive() && !SpacebaseRun.visible[pos]) {
+        if (!(this instanceof CrewMember) && SpacebaseRun.hero.isAlive() && !SpacebaseRun.visible[pos]) {
             GLog.i(Messages.get(this, "died"));
         }
     }

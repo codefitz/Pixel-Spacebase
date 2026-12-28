@@ -28,6 +28,7 @@ import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
+import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.watabou.utils.Bundle;
@@ -41,8 +42,11 @@ public class MeleeWeapon extends Weapon {
     private static final String AC_STUDY = "STUDY";
     private static final String MIRRORED = "mirrored";
 
+    private static final ItemSprite.Glowing SHAPE_TINT = new ItemSprite.Glowing(0x36E65C, 0f);
+
     public int tier;
     private boolean mirrored;
+    private int minAdjustment, maxAdjustment, strengthCap;
 
     @Override
     public boolean isMirrored() {
@@ -52,6 +56,26 @@ public class MeleeWeapon extends Weapon {
     private boolean usesWeaponStudy(Hero hero) {
         return hero.heroClass == HeroClass.SHAPESHIFTER
                 && !(this instanceof LoaderArm) && !(this instanceof DM3000Launcher);
+    }
+
+    public boolean isWeaponShape(Hero hero) {
+        return mirrored || (hero != null && usesWeaponStudy(hero) && isEquipped(hero));
+    }
+
+    @Override
+    public String name() {
+        return isWeaponShape(SpacebaseRun.hero) ? Messages.get(MeleeWeapon.class, "shape_name", super.name()) : super.name();
+    }
+
+    @Override
+    public String desc() {
+        String desc = super.desc();
+        return isWeaponShape(SpacebaseRun.hero) ? desc + "\n\n" + Messages.get(MeleeWeapon.class, "shape_desc") : desc;
+    }
+
+    @Override
+    public ItemSprite.Glowing glowing() {
+        return isWeaponShape(SpacebaseRun.hero) ? SHAPE_TINT : super.glowing();
     }
 
     @Override
@@ -95,36 +119,88 @@ public class MeleeWeapon extends Weapon {
                 && (isEquipped(hero) || hero.belongings.backpack.contains(this));
     }
 
-    private void study(Hero hero) {
+    void study(Hero hero) {
         if (!canStudy(hero)) return;
 
         KindOfWeapon previous = hero.belongings.weapon;
+        boolean replacingShape = previous instanceof MeleeWeapon && previous != this
+                && ((MeleeWeapon) previous).isWeaponShape(hero);
         if (previous != null && previous != this && !previous.isMirrored()
                 && !previous.doUnequip(hero, true, false)) return;
 
         detachAll(hero.belongings.backpack);
+        if (replacingShape) inheritShape((MeleeWeapon) previous);
+        // Apply the forge bonus after inheritance so it also scales damage.
+        level(level() + 1);
         mirrored = true;
+        levelKnown = true;
         bones = false;
         hero.belongings.weapon = this;
         malfunctioningKnown = true;
         activate(hero);
         if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateArmor();
         updateQuickslot();
-        GLog.i(Messages.get(MeleeWeapon.class, "study_done", name()));
+        GLog.i(Messages.get(MeleeWeapon.class, "study_done", super.name()));
         hero.spendAndNext(TIME_TO_EQUIP);
+    }
+
+    private void inheritShape(MeleeWeapon previous) {
+        if (previous.hasGoodEnhance() && (!hasGoodEnhance() || hasEnhance(previous.enhancement.getClass()))) {
+            enhancement = previous.enhancement;
+        }
+        if (!previous.malfunctioning) {
+            malfunctioning = false;
+            if (hasMalfunctionEnhance()) enhancement = null;
+        }
+
+        Convert tuning = convert == Convert.NONE ? previous.convert : convert;
+        int low = Math.max(tuning.matchDamage(convert, min()), tuning.matchDamage(previous.convert, previous.min()));
+        int high = Math.max(tuning.matchDamage(convert, max()), tuning.matchDamage(previous.convert, previous.max()));
+        convert = tuning;
+
+        // Keep the upgrade level for effects, without rescaling past the better damage roll.
+        level(Math.max(level(), previous.level()));
+        minAdjustment = low - super.min();
+        maxAdjustment = high - super.max();
+        strengthCap = previous.STRReq();
+    }
+
+    @Override
+    public int min() {
+        return super.min() + minAdjustment;
+    }
+
+    @Override
+    public int max() {
+        return super.max() + maxAdjustment;
+    }
+
+    @Override
+    public int STRReq() {
+        return strengthCap > 0 ? Math.min(strengthCap, super.STRReq()) : super.STRReq();
     }
 
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put(MIRRORED, mirrored);
+        if (mirrored) {
+            bundle.put("shapeMin", minAdjustment);
+            bundle.put("shapeMax", maxAdjustment);
+            bundle.put("shapeStrength", strengthCap);
+        }
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         mirrored = bundle.getBoolean(MIRRORED);
-        if (mirrored) bones = false;
+        if (mirrored) {
+            bones = false;
+            minAdjustment = bundle.getInt("shapeMin");
+            maxAdjustment = bundle.getInt("shapeMax");
+            strengthCap = bundle.getInt("shapeStrength");
+        }
     }
 
     @Override

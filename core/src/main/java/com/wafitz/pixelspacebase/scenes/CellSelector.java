@@ -109,8 +109,10 @@ public class CellSelector extends TouchArea {
     public void select(int cell) {
         if (enabled && listener != null && cell != -1) {
 
-            listener.onSelect(cell);
-            GameScene.ready();
+            Listener selected = listener;
+            selected.onSelect(cell);
+            // A multi-step action may have installed its next targeting prompt.
+            if (listener == selected) GameScene.ready();
 
         } else {
 

@@ -103,6 +103,7 @@ public class DiffusionalTerminal extends WellWater {
     private Weapon changeWeapon(MeleeWeapon w) {
 
         Weapon n;
+        if (w.tier < 1 || w.tier > Generator.wepTiers.length) return null;
         Category c = Generator.wepTiers[w.tier - 1];
 
         do {

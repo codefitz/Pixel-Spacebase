@@ -26,7 +26,7 @@ import com.wafitz.pixelspacebase.sprites.SurvivorSprite;
 import com.watabou.utils.Random;
 import com.watabou.utils.Bundle;
 
-public class Survivor extends NPC {
+public class Survivor extends CrewMember {
     private int appearance = Random.Int(2);
 
     public int appearance() { return appearance; }
@@ -58,13 +58,6 @@ public class Survivor extends NPC {
         spriteClass = SurvivorSprite.class;
         HP = HT = 8;
         defenseSkill = 4;
-    }
-
-    @Override
-    protected boolean act() {
-        throwItem();
-        spend(TICK);
-        return true;
     }
 
     @Override

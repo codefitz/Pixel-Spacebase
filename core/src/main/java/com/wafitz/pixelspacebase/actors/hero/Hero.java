@@ -20,14 +20,19 @@
  */
 package com.wafitz.pixelspacebase.actors.hero;
 
+import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.Bones;
+import com.wafitz.pixelspacebase.BuildConfig;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.GamesInProgress;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.Rankings;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.blobs.Fire;
 import com.wafitz.pixelspacebase.actors.blobs.ConfusionGas;
 import com.wafitz.pixelspacebase.actors.blobs.ParalyticGas;
@@ -80,6 +85,7 @@ import com.wafitz.pixelspacebase.items.armor.enhancements.Forcefield;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Obfuscation;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Speed;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Viscosity;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.items.equippablemodules.GravityGun;
 import com.wafitz.pixelspacebase.items.equippablemodules.HoloPad;
 import com.wafitz.pixelspacebase.items.equippablemodules.StrongForcefield;
@@ -101,11 +107,20 @@ import com.wafitz.pixelspacebase.items.upgrades.MappingUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.items.upgrades.UpgradePatch;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
+import com.wafitz.pixelspacebase.actors.buffs.Domination;
+import com.wafitz.pixelspacebase.items.blasters.WaveBlaster;
+import com.wafitz.pixelspacebase.mechanics.Ballistica;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhotonMaul;
+import com.wafitz.pixelspacebase.items.weapon.melee.UltonCleaver;
 import com.wafitz.pixelspacebase.items.weapon.melee.Flail;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.missiles.MissileWeapon;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
+import com.wafitz.pixelspacebase.levels.LastLevel;
+import com.wafitz.pixelspacebase.levels.CompactorLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.levels.features.CraftingTerminal;
@@ -116,7 +131,7 @@ import com.wafitz.pixelspacebase.mines.KoltoPod;
 import com.wafitz.pixelspacebase.mines.WeakForcefield;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
-import com.wafitz.pixelspacebase.scenes.SurfaceScene;
+import com.wafitz.pixelspacebase.scenes.EscapePodScene;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.ui.AttackIndicator;
@@ -130,7 +145,6 @@ import com.wafitz.pixelspacebase.windows.WndMessage;
 import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.wafitz.pixelspacebase.windows.WndResurrect;
 import com.watabou.noosa.Camera;
-import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.GameMath;
@@ -150,7 +164,6 @@ public class Hero extends Char {
     public static final int MAX_LEVEL = 30;
 
     private static final int STARTING_STR = 10;
-    private static final boolean DEV_TEST_INVULNERABLE = false;
 
     private static final float TIME_TO_REST = 1f;
     private static final float TIME_TO_SEARCH = 2f;
@@ -308,7 +321,35 @@ public class Hero extends Char {
     }
 
     public int tier() {
-        return belongings.armor == null ? 0 : belongings.armor.tier;
+        if (belongings.armor == null) return 0;
+        return belongings.armor.isClassArmor() ? 6 : belongings.armor.tier;
+    }
+
+    @Override
+    public boolean attack(Char enemy) {
+        boolean hit = super.attack(enemy);
+        if (hit) HullListener.hearHero(this);
+        return hit;
+    }
+
+    public void afterWeaponHit(Char enemy, int damage) {
+        if (rangedWeapon != null || !isAlive()) return;
+        KindOfWeapon weapon = meleeWeapon();
+        boolean cleave = weapon instanceof UltonCleaver && !enemy.isAlive() && damage >= 2;
+        if (!cleave && !(weapon instanceof PhotonMaul && Random.Int(4) == 0)) return;
+
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            Char target = Actor.findChar(pos + offset);
+            if (!(target instanceof Mob) || !target.isAlive() || !((Mob) target).hostile
+                    || ((Mob) target).ally || target.buff(Domination.class) != null) continue;
+            if (cleave) {
+                target.damage(damage / 2, this);
+            } else {
+                Buff.prolong(target, Paralysis.class, 1f);
+                Ballistica push = new Ballistica(target.pos, target.pos + offset, Ballistica.MAGIC_BOLT);
+                WaveBlaster.throwChar(target, push, 1);
+            }
+        }
     }
 
     public boolean shoot(Char enemy, MissileWeapon wep) {
@@ -331,7 +372,7 @@ public class Hero extends Char {
             accuracy *= 0.5f;
         }
 
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
         int skill = attackSkill + (rangedWeapon != null && belongings.armor != null
                 && belongings.armor.hasHunterTracking() ? 1 : 0);
         if (wep != null) {
@@ -380,8 +421,9 @@ public class Hero extends Char {
                 dr = Math.max(dr, 0);
             }
         }
-        if (belongings.weapon != null)
-            dr += Random.NormalIntRange(0, belongings.weapon.defenseFactor(this));
+        KindOfWeapon weapon = meleeWeapon();
+        if (weapon != null)
+            dr += Random.NormalIntRange(0, weapon.defenseFactor(this));
         if (bark != null) dr += Random.NormalIntRange(0, bark.level());
 
         return dr;
@@ -389,7 +431,7 @@ public class Hero extends Char {
 
     @Override
     public int damageRoll() {
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
         int dmg;
         int bonus = ForceModule.getBonus(this, ForceModule.Force.class);
 
@@ -447,14 +489,20 @@ public class Hero extends Char {
         }
     }
 
+    public KindOfWeapon meleeWeapon() {
+        BlasterWeapon blaster = BlasterWeapon.selectedBlaster(this);
+        return blaster != null && blaster.isHeld() ? null : belongings.weapon;
+    }
+
     public boolean canSurpriseAttack() {
-        if (belongings.weapon == null || !(belongings.weapon instanceof Weapon))
+        KindOfWeapon weapon = meleeWeapon();
+        if (!(weapon instanceof Weapon))
             return true;
 
-        if (STR() < ((Weapon) belongings.weapon).STRReq())
+        if (STR() < ((Weapon) weapon).STRReq())
             return false;
 
-        return !(belongings.weapon instanceof Flail && rangedWeapon == null);
+        return !(weapon instanceof Flail && rangedWeapon == null);
 
     }
 
@@ -466,7 +514,7 @@ public class Hero extends Char {
         if (SpacebaseRun.level.adjacent(pos, enemy.pos))
             return true;
 
-        KindOfWeapon wep = SpacebaseRun.hero.belongings.weapon;
+        KindOfWeapon wep = meleeWeapon();
 
         if (wep != null && SpacebaseRun.level.distance(pos, enemy.pos) <= wep.reachFactor(this)) {
 
@@ -484,7 +532,7 @@ public class Hero extends Char {
     }
 
     public float attackDelay() {
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
         if (wep != null) {
 
             return wep.speedFactor(this);
@@ -503,13 +551,18 @@ public class Hero extends Char {
         boolean preserveShapeshift = preserveShapeshiftForNextSpend;
         preserveShapeshiftForNextSpend = false;
         if (time > 0) {
+            if (this == SpacebaseRun.hero && SpacebaseRun.level instanceof CompactorLevel)
+                ((CompactorLevel) SpacebaseRun.level).recordTurn();
             com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue rescue = buff(
                     com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue.class);
             if (rescue != null) rescue.recordHeroTurn();
+            YRescueJourney journey = buff(YRescueJourney.class);
+            if (journey != null) journey.recordHeroTurn();
         }
         TimeFolder.timeFreeze buff = buff(TimeFolder.timeFreeze.class);
         if (!(buff != null && buff.processTime(time))) {
             super.spend(time);
+            if (time > 0) HullListener.heroSpentTime(this);
             recoverInWater(time);
             if (time > 0
                     && !preserveShapeshift
@@ -575,11 +628,17 @@ public class Hero extends Char {
 
     @Override
     public boolean act() {
+        if (SpacebaseRun.level instanceof CompactorLevel
+                && ((CompactorLevel) SpacebaseRun.level).resolveTurn(this)) return false;
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel
                 && ((com.wafitz.pixelspacebase.levels.DarkMazeLevel) SpacebaseRun.level).exitReached) return false;
-        com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
-        if (journey != null && journey.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING) return false;
+        YRescueJourney journey = buff(YRescueJourney.class);
+        if (journey != null && isAlive() && journey.searchExpired()) {
+            interrupt();
+            resting = false;
+            journey.phase = YRescueJourney.Phase.RESOLVING;
+        }
+        if (journey != null && journey.phase == YRescueJourney.Phase.RESOLVING) return false;
 
         super.act();
 
@@ -696,7 +755,7 @@ public class Hero extends Char {
 
     private boolean actMove(HeroAction.Move action) {
 
-        if (action.dst == pos && canPressFromAbove()
+        if (action.press && action.dst == pos && canPressFromAbove()
                 && SpacebaseRun.level.canPress(pos)) {
             SpacebaseRun.level.press(pos, this, true);
             spend(TICK);
@@ -717,6 +776,9 @@ public class Hero extends Char {
                 return false;
             }
 
+            if (pos == action.dst && SpacebaseRun.level instanceof SecurityBossLevel) {
+                ((SecurityBossLevel) SpacebaseRun.level).useTransporter(pos);
+            }
             if (SpacebaseRun.level.map[pos] == Terrain.SIGN) {
                 Sign.read(pos);
             }
@@ -769,6 +831,7 @@ public class Hero extends Char {
 
             ready();
             sprite.turnTo(pos, npc.pos);
+            if (LastLevel.Rescue.offer(npc)) return false;
             return npc.interact();
 
         } else {
@@ -834,6 +897,8 @@ public class Hero extends Char {
             sprite.operate(dst);
             if (SpacebaseRun.level.map[dst] == Terrain.BREAKER) {
                 FloorBreaker.operate(dst);
+            } else if (SpacebaseRun.level instanceof LastLevel) {
+                ((LastLevel) SpacebaseRun.level).operate(dst);
             }
             return false;
 
@@ -855,8 +920,7 @@ public class Hero extends Char {
             if (heap != null) {
                 Item item = heap.peek();
                 if (item.doPickUp(this)) {
-                    com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                            com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
+                    YRescueJourney journey = buff(YRescueJourney.class);
                     if (journey != null) journey.recordArenaLoot(item);
                     heap.pickUp();
 
@@ -1011,6 +1075,8 @@ public class Hero extends Char {
         sprite.turnTo(pos, cell);
         Sample.INSTANCE.play(Assets.SND_HIT);
         Level.set(cell, replacement);
+        if (SpacebaseRun.level instanceof SecurityBossLevel)
+            ((SecurityBossLevel) SpacebaseRun.level).doorOpened(cell);
         GameScene.updateMap(cell);
         spendAndNext(1f);
     }
@@ -1021,24 +1087,24 @@ public class Hero extends Char {
 
             curAction = null;
 
-            if (StationCat.isFollowing() && SpacebaseRun.bossLevel(SpacebaseRun.depth + 1)) {
-                GameScene.show(new WndOptions(
-                        Messages.get(this, "cat_boss_title"),
-                        Messages.get(this, "cat_boss_warning"),
-                        Messages.get(this, "cat_boss_bring"),
-                        Messages.get(this, "cat_boss_leave")) {
-                    @Override
-                    protected void onSelect(int index) {
-                        if (index == 1) {
-                            StationCat.abandonFollower(SpacebaseRun.level);
-                        }
-                        proceedDescend();
+            YRescueJourney journey = buff(YRescueJourney.class);
+            if (journey != null && journey.visitingStation()) {
+                GameScene.show(new WndOptions(Messages.get(Y.class, "name"),
+                        Messages.get(Y.class, "rescue_exit", journey.sourceDepth),
+                        Messages.get(Y.class, "rescue_continue"), Messages.get(Y.class, "rescue_ask")) {
+                    @Override protected void onSelect(int index) {
+                        if (index == 0) confirmCatAndDescend();
+                        else journey.requestReturn();
+                    }
+
+                    @Override public void onBackPressed() {
+                        hide();
+                        ready();
                     }
                 });
-                return false;
+            } else {
+                confirmCatAndDescend();
             }
-
-            proceedDescend();
             return false;
 
         } else if (getCloser(stairs)) {
@@ -1051,7 +1117,30 @@ public class Hero extends Char {
         }
     }
 
+    private void confirmCatAndDescend() {
+        if (StationCat.isFollowing() && SpacebaseRun.bossLevel(SpacebaseRun.depth + 1)) {
+            GameScene.show(new WndOptions(
+                    Messages.get(this, "cat_boss_title"),
+                    Messages.get(this, "cat_boss_warning"),
+                    Messages.get(this, "cat_boss_bring"),
+                    Messages.get(this, "cat_boss_leave")) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index == 1) {
+                        StationCat.abandonFollower(SpacebaseRun.level);
+                    }
+                    proceedDescend();
+                }
+            });
+        } else {
+            proceedDescend();
+        }
+    }
+
     private void proceedDescend() {
+            YRescueJourney journey = buff(YRescueJourney.class);
+            if (journey != null && journey.visitingStation()) journey.detach();
+
             Buff buff = buff(TimeFolder.timeFreeze.class);
             if (buff != null) buff.detach();
 
@@ -1063,17 +1152,32 @@ public class Hero extends Char {
 
     private boolean actAscend(HeroAction.Ascend action) {
         int stairs = action.dst;
+        if (pos == stairs && isBreachShortcutDoor(stairs)) {
+            travelThroughBreachShortcut();
+            return false;
+        }
         if (pos == stairs && pos == SpacebaseRun.level.entrance) {
 
             if (SpacebaseRun.depth == 1) {
 
                 if (belongings.getItem(EscapePodOverride.class) == null) {
-                    GameScene.show(new WndMessage(Messages.get(this, "leave")));
                     ready();
+                    if (Statistics.breachShortcutMelted) {
+                        GameScene.show(new WndMessage(Messages.get(this, "breach_shortcut_melted")));
+                    } else {
+                        GameScene.show(new WndOptions(
+                                Messages.get(this, "breach_shortcut_title"),
+                                Messages.get(this, "breach_shortcut_warning"),
+                                Messages.get(this, "breach_shortcut_proceed"),
+                                Messages.get(this, "breach_shortcut_cancel")) {
+                            @Override
+                            protected void onSelect(int index) {
+                                if (index == 0) travelThroughBreachShortcut();
+                            }
+                        });
+                    }
                 } else {
-                    SpacebaseRun.win(EscapePodOverride.victoryCause());
-                    SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
-                    Game.switchScene(SurfaceScene.class);
+                    EscapePodScene.launch(EscapePodOverride.victoryCause());
                 }
 
             } else {
@@ -1104,6 +1208,21 @@ public class Hero extends Char {
             ready();
             return false;
         }
+    }
+
+    private boolean isBreachShortcutDoor(int cell) {
+        return !SpacebaseRun.isRescueSideLevel()
+                && SpacebaseRun.level instanceof DeepContainmentCoreLevel
+                && ((DeepContainmentCoreLevel) SpacebaseRun.level).isShortcutDoor(cell);
+    }
+
+    private void travelThroughBreachShortcut() {
+        curAction = null;
+        Buff.detach(this, TimeFolder.timeFreeze.class);
+        for (Mob mob : SpacebaseRun.level.mobs.toArray(new Mob[0])) {
+            if (mob instanceof HoloPad.HologramHero) mob.destroy();
+        }
+        GameScene.travelByPad(InterlevelScene.Mode.BREACH_SHORTCUT);
     }
 
     private boolean actAttack(HeroAction.Attack action) {
@@ -1146,7 +1265,7 @@ public class Hero extends Char {
 
     @Override
     public int attackProc(Char enemy, int damage) {
-        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : belongings.weapon;
+        KindOfWeapon wep = rangedWeapon != null ? rangedWeapon : meleeWeapon();
 
         if (wep != null) damage = wep.proc(this, enemy, damage);
 
@@ -1190,9 +1309,8 @@ public class Hero extends Char {
 
     @Override
     public void damage(int dmg, Object src) {
-        com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
-        if (journey != null && journey.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING) return;
+        YRescueJourney journey = buff(YRescueJourney.class);
+        if (journey != null && journey.phase == YRescueJourney.Phase.RESOLVING) return;
         if (buff(TimeFolder.timeStasis.class) != null)
             return;
 
@@ -1202,8 +1320,9 @@ public class Hero extends Char {
             return;
 
         HoverPod pod = HoverPod.equipped(this);
+        boolean hullStrike = src instanceof HullListener;
         if (dmg > 0 && pod != null && HoverPod.blocksImpact(src)) {
-            pod.absorbHit(this);
+            pod.absorbHit(this, src);
             return;
         }
 
@@ -1227,26 +1346,28 @@ public class Hero extends Char {
             GLog.w(Messages.get(this, "pain_resist"));
         }
 
-        StrongForcefield.Shield shield = buff(StrongForcefield.Shield.class);
-        if (shield != null) {
-            dmg = shield.proc(dmg, (src instanceof Char ? (Char) src : null), this);
-        }
+        if (!hullStrike) {
+            StrongForcefield.Shield shield = buff(StrongForcefield.Shield.class);
+            if (shield != null) {
+                dmg = shield.proc(dmg, (src instanceof Char ? (Char) src : null), this);
+            }
 
-        int tenacity = SteelModule.getBonus(this, SteelModule.Tenacity.class);
-        if (tenacity != 0) //(HT - HP)/HT = heroes current % missing health.
-            dmg = (int) Math.ceil((float) dmg * Math.pow(0.85, tenacity * ((float) (HT - HP) / HT)));
+            int tenacity = SteelModule.getBonus(this, SteelModule.Tenacity.class);
+            if (tenacity != 0) //(HT - HP)/HT = heroes current % missing health.
+                dmg = (int) Math.ceil((float) dmg * Math.pow(0.85, tenacity * ((float) (HT - HP) / HT)));
 
-        //TODO improve this when I have proper damage source logic
-        if (belongings.armor != null && belongings.armor.hasEnhancement(EMP.class)
-                && ElementsModule.FULL.contains(src.getClass())) {
-            dmg -= Random.NormalIntRange(belongings.armor.DRMin(), belongings.armor.DRMax()) / 2;
+            //TODO improve this when I have proper damage source logic
+            if (belongings.armor != null && belongings.armor.hasEnhancement(EMP.class)
+                    && ElementsModule.FULL.contains(src.getClass())) {
+                dmg -= Random.NormalIntRange(belongings.armor.DRMin(), belongings.armor.DRMax()) / 2;
+            }
         }
 
         if (subClass == HeroSubClass.BERSERKER && berserk == null) {
             berserk = Buff.affect(this, Berserk.class);
         }
 
-        super.damage(dmg, src);
+        super.damage(dmg, src, hullStrike);
 
         if (!emergencyEating && heroClass != HeroClass.DM3000 && isAlive() && HP > 0 && HP * 4 <= HT) {
             emergencyEat();
@@ -1330,6 +1451,12 @@ public class Hero extends Char {
         return visibleEnemies.get(index % visibleEnemies.size());
     }
 
+    public boolean canFlyOver(int cell) {
+        // Deck 26 seals its pits to prevent walking or jumping off the bridge.
+        Level level = SpacebaseRun.level;
+        return flying && level.insideMap(cell) && level.map[cell] == Terrain.CHASM;
+    }
+
     private boolean getCloser(final int target) {
 
         com.wafitz.pixelspacebase.levels.DarkMazeLevel maze =
@@ -1341,8 +1468,10 @@ public class Hero extends Char {
             return false;
         }
 
-        if (target == pos)
+        if (target == pos) {
+            path = null;
             return false;
+        }
 
         if (rooted) {
             Camera.main.shake(1, 1f);
@@ -1365,16 +1494,14 @@ public class Hero extends Char {
                     }
                     return false;
                 }
-                if (Level.passable[target] || Level.avoid[target]) {
+                if (Level.passable[target] || Level.avoid[target] || canFlyOver(target)) {
                     step = target;
                 }
             }
 
         } else {
 
-            // Maze visibility is transient: recalculate each step instead of retaining
-            // a route that may leave the torchlight after movement or light expiry.
-            boolean newPath = maze != null;
+            boolean newPath = false;
             if (path == null || path.isEmpty() || !SpacebaseRun.level.adjacent(pos, path.getFirst()))
                 newPath = true;
             else if (path.getLast() != target)
@@ -1385,7 +1512,9 @@ public class Hero extends Char {
                 int lookAhead = (int) GameMath.gate(0, path.size() - 1, 2);
                 for (int i = 0; i < lookAhead; i++) {
                     int cell = path.get(i);
-                    if (!Level.passable[cell] || (SpacebaseRun.visible[cell] && Actor.findChar(cell) != null)) {
+                    if ((!Level.passable[cell] && !canFlyOver(cell))
+                            || (!flying && SpacebaseRun.level.isPlasmaCell(cell))
+                            || (SpacebaseRun.visible[cell] && Actor.findChar(cell) != null)) {
                         newPath = true;
                         break;
                     }
@@ -1400,7 +1529,7 @@ public class Hero extends Char {
                 boolean[] m = SpacebaseRun.level.mapped;
                 boolean[] passable = new boolean[len];
                 for (int i = 0; i < len; i++) {
-                    passable[i] = p[i] && (v[i] || m[i]);
+                    passable[i] = (p[i] && (v[i] || m[i])) || canFlyOver(i);
                 }
 
                 path = SpacebaseRun.findPath(this, pos, target, passable, Level.fieldOfView);
@@ -1434,8 +1563,10 @@ public class Hero extends Char {
                             || SpacebaseRun.level.map[step] == Terrain.OPEN_DOOR)) {
                 moveTime *= 2;
             }
+            boolean running = !SpacebaseRun.level.adjacent(pos, target);
             sprite.move(pos, step);
             move(step);
+            if (running && !flying) HullListener.hearHero(this);
 
             // Unarmored movement is faster, but attacks and other timed actions are unchanged.
             spend(moveTime / (speed() * (belongings.armor == null ? 1.5f : 1f)));
@@ -1450,8 +1581,8 @@ public class Hero extends Char {
 
     }
 
-    private boolean canPressFromAbove() {
-        return flying || HoverPod.equipped(this) != null;
+    public boolean canPressFromAbove() {
+        return flying || (belongings != null && HoverPod.equipped(this) != null);
     }
 
     public boolean handle(int cell) {
@@ -1482,10 +1613,11 @@ public class Hero extends Char {
         Heap heap;
 
         heap = SpacebaseRun.level.heaps.get(cell);
+        int bayTarget;
 
         if (mapTap && cell == pos && canPressFromAbove() && SpacebaseRun.level.canPress(cell)) {
 
-            curAction = new HeroAction.Move(cell);
+            curAction = new HeroAction.Move(cell, true);
             lastAction = null;
 
         } else if (SpacebaseRun.level.map[cell] == Terrain.CRAFTING
@@ -1500,6 +1632,11 @@ public class Hero extends Char {
             } else if (ch instanceof NPC) {
                 curAction = new HeroAction.Interact((NPC) ch);
             } else {
+                BlasterWeapon blaster = BlasterWeapon.selectedBlaster(this);
+                if (blaster != null && blaster.isHeld() && ((Mob) ch).hostile && !isCharmedBy(ch)) {
+                    blaster.shootAt(this, cell);
+                    return false; // The blaster handles turn advancement.
+                }
                 curAction = new HeroAction.Attack(ch);
             }
 
@@ -1519,6 +1656,11 @@ public class Hero extends Char {
                     curAction = new HeroAction.OpenChest(cell);
             }
 
+        } else if (SpacebaseRun.level instanceof LastLevel
+                && (bayTarget = ((LastLevel) SpacebaseRun.level).operationTarget(cell)) >= 0) {
+
+            curAction = new HeroAction.Operate(bayTarget);
+
         } else if (SpacebaseRun.level.map[cell] == Terrain.BREAKER) {
 
             curAction = new HeroAction.Operate(cell);
@@ -1527,17 +1669,18 @@ public class Hero extends Char {
 
             curAction = new HeroAction.Unlock(cell);
 
-        } else if (!SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.exit && SpacebaseRun.depth < 26) {
+        } else if (SpacebaseRun.depth > 0 && !SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.exit && SpacebaseRun.depth < 26) {
 
             curAction = new HeroAction.Descend(cell);
 
-        } else if (!SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.entrance) {
+        } else if (isBreachShortcutDoor(cell)
+                || (SpacebaseRun.depth > 0 && !SpacebaseRun.isRescueSideLevel() && cell == SpacebaseRun.level.entrance)) {
 
             curAction = new HeroAction.Ascend(cell);
 
         } else {
 
-            curAction = new HeroAction.Move(cell);
+            curAction = new HeroAction.Move(cell, false);
             lastAction = null;
 
         }
@@ -1686,8 +1829,7 @@ public class Hero extends Char {
     public void die(Object cause) {
 
         curAction = null;
-        com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = buff(
-                com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
+        YRescueJourney journey = buff(YRescueJourney.class);
         if (journey != null && journey.rescueLethalDefeat()) return;
 
         Clone clone = null;
@@ -1733,6 +1875,18 @@ public class Hero extends Char {
             GameScene.show(new WndResurrect(clone, cause));
 
         }
+    }
+
+    // No body remains for a clone or a rescue.
+    public void permanentDeath(Class<?> cause, String message) {
+        curAction = null;
+        berserk = null;
+        Actor.fixTime();
+        super.die(cause);
+        reallyDie((Doom) () -> {
+            GLog.n(message);
+            if (!BuildConfig.DEBUG) Rankings.INSTANCE.submit(false, cause);
+        });
     }
 
     public static void reallyDie(Object cause) {
@@ -1809,9 +1963,9 @@ public class Hero extends Char {
     }
 
     @Override
-    public void move(int step) {
+    public void move(int step, boolean teleporting) {
         int previousPos = pos;
-        super.move(step);
+        super.move(step, teleporting);
 
         if (!flying) {
 
@@ -1822,6 +1976,8 @@ public class Hero extends Char {
             }
             SpacebaseRun.level.press(pos, this);
         }
+        if (SpacebaseRun.level instanceof SecurityBossLevel)
+            ((SecurityBossLevel) SpacebaseRun.level).step(pos);
         checkVacuumExposure(previousPos);
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel) {
             com.wafitz.pixelspacebase.levels.DarkMazeLevel maze =
@@ -1904,7 +2060,7 @@ public class Hero extends Char {
 
         if (subClass == HeroSubClass.GLADIATOR) {
             if (hit) {
-                Buff.affect(this, Combo.class).hit();
+                Buff.affect(this, Combo.class).hit(enemy);
             } else {
                 Combo combo = buff(Combo.class);
                 if (combo != null) combo.miss();
@@ -1925,18 +2081,20 @@ public class Hero extends Char {
             int door = SpacebaseRun.level.map[doorCell];
 
             if (door == Terrain.LOCKED_DOOR) {
-                if (!(SpacebaseRun.level instanceof SecurityBlockLevel)) {
+                if (!(SpacebaseRun.level instanceof SecurityBlockLevel)
+                        && !(SpacebaseRun.level instanceof SecurityBossLevel
+                        && ((SecurityBossLevel) SpacebaseRun.level).reusableKey())) {
                     belongings.ironKeys[SpacebaseRun.depth]--;
                 }
-                Level.set(doorCell, Terrain.DOOR);
             } else {
                 belongings.specialKeys[SpacebaseRun.depth]--;
-                Level.set(doorCell, Terrain.UNLOCKED_EXIT);
             }
             StatusPane.needsKeyUpdate = true;
 
             Level.set(doorCell, door == Terrain.LOCKED_DOOR ? Terrain.DOOR : Terrain.UNLOCKED_EXIT);
             GameScene.updateMap(doorCell);
+            if (SpacebaseRun.level instanceof SecurityBossLevel)
+                ((SecurityBossLevel) SpacebaseRun.level).doorOpened(doorCell);
 
         } else if (curAction instanceof HeroAction.OpenChest) {
 
@@ -2002,6 +2160,8 @@ public class Hero extends Char {
 
         SurveyorModule.Survey survey = buff(SurveyorModule.Survey.class);
 
+        boolean hovering = !intentional && canPressFromAbove();
+
         //malfunctioning talisman of survey makes unintentionally finding things impossible.
         if (survey != null && survey.isMalfunctioning()) {
             level = -1;
@@ -2016,6 +2176,7 @@ public class Hero extends Char {
                         sprite.parent.addToBack(new CheckedCell(p));
                     }
 
+                    if (hovering && SpacebaseRun.level.map[p] == Terrain.HIDDEN_VENT) continue;
                     if (Level.secret[p] && (intentional || Random.Float() < level)) {
 
                         int oldValue = SpacebaseRun.level.map[p];

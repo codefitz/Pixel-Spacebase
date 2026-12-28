@@ -91,9 +91,6 @@ public class PixelScene extends Scene {
         maxScreenZoom = (int) Math.min(Game.dispWidth / minWidth, Game.dispHeight / minHeight);
         defaultZoom = PixelSpacebase.scale();
 
-        // wafitz.v2: 3 shall be the number. 4 shalt thou not count. 5 is right out.
-        PixelSpacebase.quickSlots(3);
-
         if (defaultZoom < Math.ceil(Game.density * 2) || defaultZoom > maxDefaultZoom) {
             defaultZoom = (int) Math.ceil(Game.density * 2.5);
             while ((

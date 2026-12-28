@@ -50,6 +50,7 @@ import com.wafitz.pixelspacebase.ui.CustomTileVisual;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.PixelParticle;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
@@ -60,7 +61,6 @@ public class HabitationRingLevel extends RegularLevel {
 
     public static final int TRANSPORTER_FLOOR_VISUAL = 64;
     public static final int CHANGING_ROOM_FLOOR_VISUAL = 66;
-    public static final int TRANSPORTER_WALL_VISUAL = 65;
 
     /** Keep the bathroom floor independent of the deck floor and its random variants. */
     public int changingRoomFloorVisual(int pos, int terrain) {
@@ -71,34 +71,6 @@ public class HabitationRingLevel extends RegularLevel {
         int y = pos / width();
         return room != null && x > room.left && x < room.right
                 && y > room.top && y < room.bottom ? CHANGING_ROOM_FLOOR_VISUAL : -1;
-    }
-
-    /** Visual-only room treatment, derived from room bounds restored with existing saves. */
-    public static int transporterRoomVisual(Level level, int pos, int terrain) {
-        if (!(level instanceof RegularLevel)
-                || !Assets.TILES_HABITATION_RING.equals(level.tilesTex())) return -1;
-        RegularLevel regular = (RegularLevel) level;
-        int x = pos % level.width();
-        int y = pos / level.width();
-        if (!containsRoomCell(regular.roomEntrance, x, y)
-                && !containsRoomCell(regular.roomExit, x, y)) return -1;
-
-        switch (terrain) {
-            case Terrain.EMPTY:
-            case Terrain.EMPTY_DECO:
-                return TRANSPORTER_FLOOR_VISUAL;
-            case Terrain.WALL:
-            case Terrain.WALL_DECO:
-                return TRANSPORTER_WALL_VISUAL;
-            default:
-                // Keep pads, doors, water, hazards and usable fixtures recognisable.
-                return -1;
-        }
-    }
-
-    private static boolean containsRoomCell(Room room, int x, int y) {
-        return room != null && x >= room.left && x <= room.right
-                && y >= room.top && y <= room.bottom;
     }
 
     {
@@ -113,7 +85,7 @@ public class HabitationRingLevel extends RegularLevel {
 
     @Override
     public String waterTex() {
-        return Assets.WATER_HABITATION_RING;
+        return Assets.SHOWER_WATER;
     }
 
     @Override
@@ -121,6 +93,82 @@ public class HabitationRingLevel extends RegularLevel {
         // Habitat decks are no longer flooded, including the flooded-deck announcement.
         if (feeling == Feeling.WATER) feeling = Feeling.NONE;
         return super.build();
+    }
+
+    // Grow the platform inward from the pad so it also fits around older saved pad positions.
+    private int platformOrigin(Room room, int pad) {
+        int x = pad % width();
+        int y = pad / width();
+        if (x > (room.left + room.right) / 2) x--;
+        if (y > (room.top + room.bottom) / 2) y--;
+        return x + y * width();
+    }
+
+    private int platformQuadrant(int cell, int origin) {
+        int dx = cell % width() - origin % width();
+        int dy = cell / width() - origin / width();
+        return dx >= 0 && dx < 2 && dy >= 0 && dy < 2 ? dx + 2 * dy : -1;
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        if (prepareTransporterRooms()) buildFlagMaps();
+    }
+
+    boolean prepareTransporterRooms() {
+        // Run both repairs even if the arrival room was already prepared.
+        return prepareTransporterRoom(roomEntrance, entrance) | prepareTransporterRoom(roomExit, exit);
+    }
+
+    private boolean prepareTransporterRoom(Room room, int pad) {
+        if (room == null) return false;
+        int origin = platformOrigin(room, pad);
+        int panels = 0;
+        boolean changed = false;
+        for (int y = room.top + 1; y < room.bottom; y++) {
+            for (int x = room.left + 1; x < room.right; x++) {
+                int cell = x + y * width();
+                switch (map[cell]) {
+                    case Terrain.LIGHTEDVENT:
+                    case Terrain.OFFVENT:
+                    case Terrain.TRAMPLED_OFFVENT:
+                    case Terrain.HIDDEN_VENT:
+                    case Terrain.VENT:
+                    case Terrain.INACTIVE_VENT:
+                        if (platformQuadrant(cell, origin) >= 0 || ++panels > 2) {
+                            map[cell] = Terrain.EMPTY;
+                            vents.remove(cell);
+                            changed = true;
+                        }
+                        break;
+                }
+            }
+        }
+        for (int offset : new int[]{0, 1, width(), width() + 1}) {
+            int cell = origin + offset;
+            if (map[cell] == Terrain.SIGN || map[cell] == Terrain.BREAKER) {
+                changed |= moveBayFixture(room, origin, cell);
+            }
+        }
+        return changed;
+    }
+
+    private boolean moveBayFixture(Room room, int origin, int fixture) {
+        for (int y = room.top + 1; y < room.bottom; y++) {
+            for (int x = room.left + 1; x < room.right; x++) {
+                int cell = x + y * width();
+                int terrain = map[cell];
+                if (platformQuadrant(cell, origin) < 0
+                        && (terrain == Terrain.EMPTY || terrain == Terrain.EMPTY_SP || terrain == Terrain.EMPTY_DECO)
+                        && heaps.get(cell) == null && mines.get(cell) == null && findMob(cell) == null) {
+                    map[cell] = map[fixture];
+                    map[fixture] = Terrain.EMPTY;
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     protected boolean[] water() {
@@ -202,6 +250,7 @@ public class HabitationRingLevel extends RegularLevel {
         }
 
         placeSign();
+        prepareTransporterRooms();
     }
 
     @Override
@@ -267,7 +316,7 @@ public class HabitationRingLevel extends RegularLevel {
         }
         for (int i = 0; i < level.length(); i++) {
             if (level.map[i] == Terrain.WALL_DECO
-                    && transporterRoomVisual(level, i, level.map[i]) < 0) {
+                    && !(level instanceof RegularLevel && ((RegularLevel) level).inTransporterRoom(i))) {
                 group.add(new Smoke(i));
             }
         }
