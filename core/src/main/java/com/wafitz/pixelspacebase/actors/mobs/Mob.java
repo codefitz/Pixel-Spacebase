@@ -43,6 +43,9 @@ import com.wafitz.pixelspacebase.effects.Surprise;
 import com.wafitz.pixelspacebase.effects.Wound;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.Uniform;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
@@ -91,7 +94,7 @@ public abstract class Mob extends Char {
     protected Char enemy;
     boolean enemySeen;
     private boolean alerted = false;
-    private boolean uniformProvoked = false;
+    private boolean disguiseProvoked = false;
 
     private static final float TIME_TO_WAKE_UP = 1f;
 
@@ -121,7 +124,7 @@ public abstract class Mob extends Char {
         }
         bundle.put(SEEN, enemySeen);
         bundle.put(TARGET, target);
-        bundle.put(UNIFORM_PROVOKED, uniformProvoked);
+        bundle.put(UNIFORM_PROVOKED, disguiseProvoked);
     }
 
     @Override
@@ -151,7 +154,7 @@ public abstract class Mob extends Char {
         enemySeen = bundle.getBoolean(SEEN);
 
         target = bundle.getInt(TARGET);
-        uniformProvoked = bundle.getBoolean(UNIFORM_PROVOKED);
+        disguiseProvoked = bundle.getBoolean(UNIFORM_PROVOKED);
     }
 
     public CharSprite sprite() {
@@ -184,7 +187,7 @@ public abstract class Mob extends Char {
             return true;
         }
 
-        if (ignoresUniformedHero() && enemy == SpacebaseRun.hero) {
+        if (ignoresDisguisedHero() && enemy == SpacebaseRun.hero) {
             enemy = null;
             target = -1;
             if (state == HUNTING) state = WANDERING;
@@ -198,13 +201,24 @@ public abstract class Mob extends Char {
     }
 
     protected boolean seesEnemy(Char enemy) {
-        return enemy != null && !(enemy == SpacebaseRun.hero && ignoresUniformedHero())
+        return enemy != null && !(enemy == SpacebaseRun.hero && ignoresDisguisedHero())
                 && (!(enemy instanceof StationCat) || ((StationCat) enemy).isActiveFollower())
                 && enemy.isAlive() && Level.fieldOfView[enemy.pos] && enemy.invisible <= 0;
     }
 
-    private boolean ignoresUniformedHero() {
-        return shouldIgnoreUniformedHero(hostile, properties.contains(Property.MACHINE), uniformProvoked,
+    private Class<? extends Armor> disguiseSuit() {
+        if (this instanceof RupturedCrewSuit) return SpaceSuit.class;
+        if (this instanceof OuterColonyPsion) return HunterSpaceSuit.class;
+        return null;
+    }
+
+    private boolean ignoresDisguisedHero() {
+        Class<? extends Armor> suit = disguiseSuit();
+        if (suit != null) {
+            return hostile && !disguiseProvoked && SpacebaseRun.hero != null
+                    && suit.isInstance(SpacebaseRun.hero.belongings.armor);
+        }
+        return shouldIgnoreUniformedHero(hostile, properties.contains(Property.MACHINE), disguiseProvoked,
                 SpacebaseRun.hero != null && SpacebaseRun.hero.belongings.armor instanceof Uniform);
     }
 
@@ -215,8 +229,9 @@ public abstract class Mob extends Char {
 
     public void provokeByHero() {
         if (hostile && SpacebaseRun.hero != null
-                && properties.contains(Property.MACHINE) && !uniformProvoked) {
-            uniformProvoked = true;
+                && (properties.contains(Property.MACHINE) || disguiseSuit() != null)
+                && !disguiseProvoked) {
+            disguiseProvoked = true;
             aggro(SpacebaseRun.hero);
             target = SpacebaseRun.hero.pos;
         }
@@ -242,7 +257,7 @@ public abstract class Mob extends Char {
         //we have no enemy, or the current one is dead
         if (enemy == null || !enemy.isAlive() || state == WANDERING
                 || (enemy instanceof StationCat && !((StationCat) enemy).isActiveFollower())
-                || (enemy == SpacebaseRun.hero && ignoresUniformedHero()))
+                || (enemy == SpacebaseRun.hero && ignoresDisguisedHero()))
             newEnemy = true;
             //We are corrupted, and current enemy is either the hero or another corrupted character.
         else if (buff(Domination.class) != null && (enemy == SpacebaseRun.hero || enemy.buff(Domination.class) != null))
@@ -283,7 +298,7 @@ public abstract class Mob extends Char {
                 if (enemies.size() > 0) return Random.element(enemies);
 
                     //if there is nothing, go for the hero
-                else return ignoresUniformedHero() ? null : SpacebaseRun.hero;
+                else return ignoresDisguisedHero() ? null : SpacebaseRun.hero;
 
             } else {
 
@@ -293,7 +308,7 @@ public abstract class Mob extends Char {
                         enemies.add(mob);
 
                 //and add the hero to the list of targets.
-                if (!ignoresUniformedHero()) enemies.add(SpacebaseRun.hero);
+                if (!ignoresDisguisedHero()) enemies.add(SpacebaseRun.hero);
 
                 //target one at random.
                 return enemies.isEmpty() ? null : Random.element(enemies);

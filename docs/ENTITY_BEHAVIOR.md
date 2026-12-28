@@ -54,7 +54,7 @@ boss detours still enter the encounter through their dedicated arena landing.
 | Tough Xeno | Tougher xenomorph variant with stench/ooze flavor. |
 | Outer Colony Scout | Fast light raider from the outer colonies. |
 | Dark Lord of Yendor | Miniboss/quest enemy. Uses toxin and incendiary flechettes. |
-| Outer Colony Psion | Ranged enemy with psionic/telemetry attacks. |
+| Psionese Bounty Hunter | Fires lightning at range. Ignores heroes in Hunter armour until provoked. |
 | Outer Colony Shock Trooper | Large heavy raider with a combat rig that becomes more dangerous when wounded. |
 | Shielded Shock Trooper | Shock trooper variant with added defensive behavior. |
 | Maintenance Crawler | Early station maintenance crawler enemy. Drops parts instead of meat. |
