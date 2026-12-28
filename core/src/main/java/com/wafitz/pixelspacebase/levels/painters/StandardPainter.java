@@ -124,7 +124,7 @@ public class StandardPainter extends Painter {
     }
 
     private static void paintGraveyard(Level level, Room room) {
-        fill(level, room.left + 1, room.top + 1, room.width() - 1, room.height() - 1, Terrain.LIGHTEDVENT);
+        fill(level, room, 1, Terrain.EMPTY);
 
         int w = room.width() - 1;
         int h = room.height() - 1;
@@ -137,6 +137,7 @@ public class StandardPainter extends Painter {
             int pos = w > h ?
                     room.left + 1 + shift + i * 2 + (room.top + 2 + Random.Int(h - 2)) * level.width() :
                     (room.left + 2 + Random.Int(w - 2)) + (room.top + 1 + shift + i * 2) * level.width();
+            set(level, pos + (w > h ? level.width() : 1), Terrain.LIGHTEDVENT);
             level.drop(i == index ? Generator.random() : new Parts().random(), pos).type = Heap.Type.CMD_TERMINAL;
         }
     }
