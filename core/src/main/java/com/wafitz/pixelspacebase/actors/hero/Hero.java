@@ -1829,14 +1829,6 @@ public class Hero extends Char {
     public void die(Object cause) {
 
         curAction = null;
-        if (BuildConfig.DEBUG) {
-            HP = HT;
-            Buff.detach(this, Paralysis.class);
-            spend(-cooldown());
-            GLog.w("Playtest death. Revived at full health.");
-            return;
-        }
-
         YRescueJourney journey = buff(YRescueJourney.class);
         if (journey != null && journey.rescueLethalDefeat()) return;
 
