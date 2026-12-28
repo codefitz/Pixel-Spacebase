@@ -24,7 +24,9 @@ import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.blobs.Fire;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.Burning;
 import com.wafitz.pixelspacebase.actors.buffs.Chill;
 import com.wafitz.pixelspacebase.actors.buffs.FlavourBuff;
 import com.wafitz.pixelspacebase.actors.buffs.Frost;
@@ -66,6 +68,12 @@ public class FreezeThrower extends DamageBlaster {
 
         Char ch = Actor.findChar(bolt.collisionPos);
         if (ch != null) {
+
+            if (bolt.dist == 0) {
+                Buff.detach(ch, Burning.class);
+                Fire fire = (Fire) SpacebaseRun.level.blobs.get(Fire.class);
+                if (fire != null) fire.clear(ch.pos);
+            }
 
             int damage = damageRoll();
 

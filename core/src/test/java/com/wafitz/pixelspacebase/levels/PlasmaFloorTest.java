@@ -8,7 +8,9 @@ import static org.junit.Assert.assertNull;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.blobs.Plasma;
 import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
+import com.wafitz.pixelspacebase.actors.blobs.Fire;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.Burning;
 import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.items.blasters.FreezeThrower;
 import com.wafitz.pixelspacebase.mechanics.Ballistica;
@@ -178,6 +180,37 @@ public class PlasmaFloorTest {
                 }
             }
         } finally {
+            SpacebaseRun.level = previousLevel;
+        }
+    }
+
+    @Test
+    public void selfShotExtinguishesBurningAndFireUnderfoot() {
+        Level previousLevel = SpacebaseRun.level;
+        Hero hero = new Hero() {
+            @Override public void add(Buff buff) { buffs().add(buff); }
+        };
+        hero.pos = 14;
+        Actor.chars().add(hero);
+        try {
+            Level level = SpacebaseRun.level = new TestPlasmaLevel(6, 5);
+            level.heaps = new TestCells<>();
+            level.blobs = new java.util.HashMap<>();
+            Fire fire = new Fire();
+            level.blobs.put(Fire.class, fire);
+            fire.cur = new int[level.length()];
+            fire.cur[hero.pos] = fire.volume = 3;
+            hero.add(new Frost());
+            assertTrue(new Burning() {
+                @Override public void fx(boolean on) {}
+            }.attachTo(hero));
+
+            new TestFreezeThrower().onZap(new Ballistica(hero.pos, hero.pos, Ballistica.MAGIC_BOLT));
+
+            assertNull(hero.buff(Burning.class));
+            assertEquals(0, fire.cur[hero.pos]);
+        } finally {
+            Actor.chars().remove(hero);
             SpacebaseRun.level = previousLevel;
         }
     }
