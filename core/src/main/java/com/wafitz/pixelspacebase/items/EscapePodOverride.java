@@ -108,7 +108,7 @@ public class EscapePodOverride extends Item {
     }
 
     public static Class victoryCause() {
-        return StationCat.isCarried() ? CatRescue.class : EscapePodOverride.class;
+        return StationCat.escapesWithHero() ? CatRescue.class : EscapePodOverride.class;
     }
 
     public static class CatRescue {

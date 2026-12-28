@@ -24,12 +24,13 @@ import android.graphics.RectF;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.buffs.Burning;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
-import com.wafitz.pixelspacebase.items.armor.ClassArmor;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
+import com.wafitz.pixelspacebase.items.armor.PrisonJumpsuit;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -100,12 +101,14 @@ public class HeroSprite extends CharSprite {
     public void updateArmor() {
         itemForm = false;
         resetSuitScale();
+        resetColor();
         Hero hero = (Hero) ch;
-        hunterSuitForm = !PixelDungeonSkins.active()
+        boolean classArmor = hero.belongings.armor != null && hero.belongings.armor.isClassArmor();
+        hunterSuitForm = !classArmor && !PixelDungeonSkins.active()
                 && hero.belongings.armor instanceof HunterSpaceSuit;
-        loaderSuitForm = !PixelDungeonSkins.active()
+        loaderSuitForm = !classArmor && !PixelDungeonSkins.active()
                 && hero.belongings.armor instanceof Loader;
-        if (!PixelDungeonSkins.active() && hero.belongings.armor instanceof ClassArmor) {
+        if (!PixelDungeonSkins.active() && classArmor) {
             updateClassArmor(hero.heroClass);
             applySavedItemForm(hero);
             return;
@@ -121,7 +124,7 @@ public class HeroSprite extends CharSprite {
             return;
         }
         boolean rescueArtwork = PixelDungeonSkins.active();
-        boolean mirrored = !rescueArtwork && hero.belongings.weapon != null
+        boolean mirrored = !rescueArtwork && hero.meleeWeapon() != null
                 && hero.belongings.weapon.isMirrored();
         if (mirrored) {
             texture(mirrorSheet(hero.belongings.weapon.image()));
@@ -327,9 +330,16 @@ public class HeroSprite extends CharSprite {
 
     @Override
     public void update() {
+        boolean plasma = ch.isAlive() && !ch.flying && SpacebaseRun.level != null
+                && SpacebaseRun.level.isPlasmaCell(ch.pos);
+        if (plasma && burning == null) add(State.BURNING);
+        else if (!plasma && burning != null && ch.buff(Burning.class) == null) remove(State.BURNING);
+
         sleeping = ch.isAlive() && ((Hero) ch).resting;
 
         super.update();
+        if (((Hero) ch).belongings.armor instanceof PrisonJumpsuit && ra < 1f)
+            tint(PrisonJumpsuit.YELLOW, 0.48f);
     }
 
     public boolean sprint(boolean on) {

@@ -28,6 +28,7 @@ import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.blobs.Craft;
+import com.wafitz.pixelspacebase.actors.blobs.HealingTank;
 import com.wafitz.pixelspacebase.actors.blobs.Plasma;
 import com.wafitz.pixelspacebase.actors.blobs.WellWater;
 import com.wafitz.pixelspacebase.actors.buffs.Awareness;
@@ -55,7 +56,7 @@ import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
-import com.wafitz.pixelspacebase.items.Torch;
+import com.wafitz.pixelspacebase.items.Parts;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.equippablemodules.HoloPad;
 import com.wafitz.pixelspacebase.items.equippablemodules.TechToolkit;
@@ -64,6 +65,8 @@ import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.containers.UtilityKit;
 import com.wafitz.pixelspacebase.items.food.AlienPod;
 import com.wafitz.pixelspacebase.items.food.Food;
+import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
+import com.wafitz.pixelspacebase.items.QuantumChest;
 import com.wafitz.pixelspacebase.items.keys.Key;
 import com.wafitz.pixelspacebase.items.modules.TechModule;
 import com.wafitz.pixelspacebase.items.upgrades.EnhancementUpgrade;
@@ -73,6 +76,7 @@ import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.levels.features.Door;
 import com.wafitz.pixelspacebase.levels.features.OffVent;
 import com.wafitz.pixelspacebase.levels.painters.Painter;
+import com.wafitz.pixelspacebase.levels.vents.ExplosiveVent;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.mechanics.ShadowCaster;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -140,7 +144,7 @@ public abstract class Level implements Bundlable {
 
     public static boolean[] discoverable;
     private static boolean[] hullFootprint;
-    private static boolean[] exteriorSpace;
+    static boolean[] exteriorSpace;
 
     public Feeling feeling = Feeling.NONE;
     public boolean floorBreakerOn = true;
@@ -188,9 +192,13 @@ public abstract class Level implements Bundlable {
     private static final String LIT_VIEW_DISTANCE = "litViewDistance";
     private static final String DOORLESS_ROOM_CENTER = "doorlessRoomCenter";
     private static final String DOORLESS_ROOM_RADIUS = "doorlessRoomRadius";
+    private static final String DOORLESS_ROOM_HALF_HEIGHT = "doorlessRoomHalfHeight";
 
     private int doorlessRoomCenter = -1;
     private int doorlessRoomRadius = 1;
+    private int doorlessRoomHalfHeight = -1;
+
+    private enum FallRoomFeature { PLAIN, FLOOR_HOLE, AIRLOCK, HEALING_POD, EXPLOSIVE_VENTS }
 
     public void create() {
 
@@ -220,7 +228,7 @@ public abstract class Level implements Bundlable {
         Arrays.fill(pressurized, false);
         litViewDistance = viewDistance;
 
-        if (!(SpacebaseRun.bossLevel() || SpacebaseRun.depth == 21) /*final shop floor*/) {
+        if (SpacebaseRun.depth != 0 && !(SpacebaseRun.bossLevel() || SpacebaseRun.depth == 21) /*final shop floor*/) {
             addItemToSpawn(Generator.random(Generator.Category.FOOD));
             if (SpacebaseRun.hero.heroClass == HeroClass.DM3000) {
                 addItemToSpawn(new TorchBattery());
@@ -282,9 +290,6 @@ public abstract class Level implements Bundlable {
                         break;
                     case 3:
                         feeling = Feeling.DARK;
-                        if (SpacebaseRun.hero.belongings.getItem(Torch.class) == null) {
-                            addItemToSpawn(new Torch());
-                        }
                         addItemToSpawn(new TorchBattery());
                         viewDistance = darkViewDistance(litViewDistance);
                         break;
@@ -313,6 +318,7 @@ public abstract class Level implements Bundlable {
         buildFlagMaps();
         Plasma.seed(this);
         cleanWalls();
+        if (this instanceof RegularLevel) ((RegularLevel) this).addVoidDoors();
 
         createMobs();
         createItems();
@@ -410,7 +416,7 @@ public abstract class Level implements Bundlable {
         Collection<Bundlable> collection = bundle.getCollection(HEAPS);
         for (Bundlable h : collection) {
             Heap heap = (Heap) h;
-            if (!heap.isEmpty() || heap.type == Heap.Type.WORKSHOP_STORAGE || heap.type == Heap.Type.WORKSHOP_UPGRADE || heap.type == Heap.Type.MAKER_BENCH)
+            if (!heap.isEmpty() || heap.isStation() || heap.type == Heap.Type.WORKSHOP_STORAGE || heap.type == Heap.Type.WORKSHOP_UPGRADE || heap.type == Heap.Type.MAKER_BENCH)
                 heaps.put(heap.pos, heap);
         }
 
@@ -467,9 +473,12 @@ public abstract class Level implements Bundlable {
             doorlessRoomCenter = bundle.getInt(DOORLESS_ROOM_CENTER);
             doorlessRoomRadius = bundle.contains(DOORLESS_ROOM_RADIUS)
                     ? bundle.getInt(DOORLESS_ROOM_RADIUS) : 1;
+            doorlessRoomHalfHeight = bundle.contains(DOORLESS_ROOM_HALF_HEIGHT)
+                    ? bundle.getInt(DOORLESS_ROOM_HALF_HEIGHT) : doorlessRoomRadius;
         } else {
             // Existing saves predate this room; add it to their current level too.
             createDoorlessRoom();
+            createDoorlessRoomReward();
         }
 
         buildFlagMaps();
@@ -507,38 +516,65 @@ public abstract class Level implements Bundlable {
         bundle.put(LIT_VIEW_DISTANCE, litViewDistance);
         bundle.put(DOORLESS_ROOM_CENTER, doorlessRoomCenter);
         bundle.put(DOORLESS_ROOM_RADIUS, doorlessRoomRadius);
+        bundle.put(DOORLESS_ROOM_HALF_HEIGHT, doorlessRoomHalfHeight());
     }
 
     protected boolean needsDoorlessRoom() {
         return true;
     }
 
+    static boolean shouldAssignExteriorPlatform(int depth) {
+        // One bit per platform deck keeps both ends of a jump in sync across saves and layout retries.
+        return depth > 1 && depth <= 24 && depth != 21 && !SpacebaseRun.bossLevel(depth)
+                && (SpacebaseRun.seed & (1L << depth)) != 0;
+    }
+
     private void createDoorlessRoom() {
-        // Also applies when loading older saves that do not contain a chamber.
-        if (!needsDoorlessRoom()) return;
+        if (!needsDoorlessRoom() || (SpacebaseRun.isRescueSideLevel() && !SpacebaseRun.bossLevel())) return;
+        if (!shouldAssignExteriorPlatform(SpacebaseRun.nextDepth(SpacebaseRun.depth))) return;
         paintDoorlessRoom();
     }
 
     private void paintDoorlessRoom() {
-        ArrayList<Integer> candidates = doorlessRoomCandidates(1);
-        doorlessRoomRadius = 1;
+        boolean[] station = this instanceof RegularLevel && ((RegularLevel) this).rooms != null
+                ? ((RegularLevel) this).stationRoomFootprint(true) : null;
+        int shape = Random.Int(3);
+        int roomWidth = shape == 1 ? 7 : 5;
+        int roomHeight = shape == 2 ? 7 : 5;
+        ArrayList<Integer> candidates = doorlessRoomCandidates(roomWidth, roomHeight, station);
+        if (candidates.isEmpty() && shape != 0) {
+            roomWidth = roomHeight = 5;
+            candidates = doorlessRoomCandidates(roomWidth, roomHeight, station);
+        }
         if (candidates.isEmpty()) {
             // Rare compact/fixed maps still get a one-cell chamber with a sealed wall border.
-            candidates = doorlessRoomCandidates(0);
-            doorlessRoomRadius = 0;
+            roomWidth = roomHeight = 3;
+            candidates = doorlessRoomCandidates(roomWidth, roomHeight, null);
         }
         if (candidates.isEmpty()) {
             throw new IllegalStateException("Unable to place a sealed fall chamber on level " + SpacebaseRun.depth);
         }
 
-        int topLeft = Random.element(candidates);
-        int size = doorlessRoomRadius * 2 + 3;
+        FallRoomFeature feature = roomWidth == 3 ? FallRoomFeature.PLAIN : randomFallRoomFeature();
+        int candidateIndex = Random.Int(candidates.size());
+        int topLeft = candidates.get(candidateIndex);
+        int[] airlock = null;
+        if (feature == FallRoomFeature.AIRLOCK && station != null && !SpacebaseRun.bossLevel()) {
+            boolean[] exterior = findExteriorSpace(width(), height(), station);
+            for (int i = 0; i < candidates.size() && airlock == null; i++) {
+                int candidate = candidates.get((candidateIndex + i) % candidates.size());
+                airlock = findFallRoomAirlock(candidate, roomWidth, roomHeight, station, exterior);
+                if (airlock != null) topLeft = candidate;
+            }
+        }
+        doorlessRoomRadius = roomWidth / 2 - 1;
+        doorlessRoomHalfHeight = roomHeight / 2 - 1;
         int left = topLeft % width();
         int top = topLeft / width();
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
+        for (int y = 0; y < roomHeight; y++) {
+            for (int x = 0; x < roomWidth; x++) {
                 int cell = (top + y) * width() + left + x;
-                boolean interior = x > 0 && y > 0 && x < size - 1 && y < size - 1;
+                boolean interior = x > 0 && y > 0 && x < roomWidth - 1 && y < roomHeight - 1;
                 map[cell] = interior ? Terrain.EMPTY : Terrain.WALL;
                 if (visited != null) visited[cell] = false;
                 if (mapped != null) mapped[cell] = false;
@@ -546,22 +582,24 @@ public abstract class Level implements Bundlable {
                 if (pressurized != null) pressurized[cell] = false;
             }
         }
-        doorlessRoomCenter = (top + size / 2) * width() + left + size / 2;
+        doorlessRoomCenter = (top + roomHeight / 2) * width() + left + roomWidth / 2;
+        decorateFallRoom(feature, airlock);
     }
 
-    private ArrayList<Integer> doorlessRoomCandidates(int radius) {
+    private ArrayList<Integer> doorlessRoomCandidates(int roomWidth, int roomHeight, boolean[] station) {
         ArrayList<Integer> candidates = new ArrayList<>();
-        int size = radius * 2 + 3;
-        for (int y = 1; y + size < height(); y++) {
-            for (int x = 1; x + size < width(); x++) {
+        for (int y = 1; y + roomHeight < height(); y++) {
+            for (int x = 1; x + roomWidth < width(); x++) {
                 boolean clear = true;
-                for (int dy = 0; dy < size && clear; dy++) {
-                    for (int dx = 0; dx < size; dx++) {
+                for (int dy = 0; dy < roomHeight && clear; dy++) {
+                    for (int dx = 0; dx < roomWidth; dx++) {
                         int cell = (y + dy) * width() + x + dx;
                         int terrain = map[cell];
+                        boolean interior = dx > 0 && dx < roomWidth - 1 && dy > 0 && dy < roomHeight - 1;
                         if ((terrain != Terrain.WALL && terrain != Terrain.CHASM)
+                                || (station != null && station[cell] && interior)
                                 || (this instanceof RegularLevel
-                                && ((RegularLevel) this).inChasmAnnexFootprint(cell))
+                                && ((RegularLevel) this).reservedForVoidCrossing(cell))
                                 || findMob(cell) != null
                                 || heaps.get(cell) != null || mines.get(cell) != null
                                 || vents.get(cell) != null) {
@@ -576,31 +614,130 @@ public abstract class Level implements Bundlable {
         return candidates;
     }
 
-    private void createDoorlessRoomReward() {
-        if (doorlessRoomCenter < 0 || Random.Int(5) != 0) return;
-
-        Item reward;
-        if (SpacebaseRun.isChallenged(Challenges.NO_ARMOR) || Random.Int(2) == 0) {
-            reward = Generator.randomWeapon(SpacebaseRun.depth / 5 + 1);
-        } else {
-            reward = Generator.randomArmor(SpacebaseRun.depth / 5 + 1);
+    private static FallRoomFeature randomFallRoomFeature() {
+        switch (Random.Int(10)) {
+            case 0: return FallRoomFeature.EXPLOSIVE_VENTS;
+            case 1: return FallRoomFeature.HEALING_POD;
+            case 2:
+            case 3: return FallRoomFeature.FLOOR_HOLE;
+            case 4:
+            case 5: return FallRoomFeature.AIRLOCK;
+            default: return FallRoomFeature.PLAIN;
         }
-        if (reward != null) drop(reward, doorlessRoomCenter);
+    }
+
+    private int[] findFallRoomAirlock(int topLeft, int roomWidth, int roomHeight,
+                                     boolean[] station, boolean[] exterior) {
+        // Leave a one-tile vacuum gap between the chamber and an ordinary room on the deck.
+        int center = topLeft + roomHeight / 2 * width() + roomWidth / 2;
+        for (int step : new int[]{1, -1, width(), -width()}) {
+            int door = center + step * (Math.abs(step) == 1 ? roomWidth / 2 : roomHeight / 2);
+            int gap = door + step;
+            int dock = gap + step;
+            int landing = dock + step;
+            if (!insideMap(gap) || !insideMap(dock) || !insideMap(landing)
+                    || !exterior[door] || !exterior[gap] || !station[dock]
+                    || (map[gap] != Terrain.WALL && map[gap] != Terrain.CHASM)
+                    || (map[dock] != Terrain.WALL && map[dock] != Terrain.WALL_DECO)
+                    || (map[landing] != Terrain.EMPTY && map[landing] != Terrain.EMPTY_DECO)
+                    || heaps.get(gap) != null || vents.get(gap) != null || mines.get(gap) != null
+                    || heaps.get(dock) != null || vents.get(dock) != null || mines.get(dock) != null
+                    || findMob(gap) != null || findMob(dock) != null) continue;
+            Room room = ((RegularLevel) this).room(landing);
+            if (room != null && room.type == Room.Type.STANDARD) return new int[]{door, gap, dock};
+        }
+        return null;
+    }
+
+    private void decorateFallRoom(FallRoomFeature feature, int[] airlock) {
+        if (airlock != null) {
+            map[airlock[0]] = Terrain.DOOR;
+            map[airlock[1]] = Terrain.CHASM;
+            setVacuum(airlock[1]);
+            map[airlock[2]] = Terrain.DOOR;
+        } else if (feature == FallRoomFeature.FLOOR_HOLE || feature == FallRoomFeature.HEALING_POD) {
+            int[] offsets = {-1, 1, -width(), width()};
+            int cell = doorlessRoomCenter + offsets[Random.Int(offsets.length)];
+            if (feature == FallRoomFeature.FLOOR_HOLE) {
+                map[cell] = Terrain.CHASM;
+            } else {
+                map[cell] = Terrain.HEALING_TANK;
+                Blob tank = blobs.get(HealingTank.class);
+                if (tank == null) {
+                    tank = new HealingTank();
+                    blobs.put(HealingTank.class, tank);
+                }
+                tank.device(this, cell, 1);
+            }
+        } else if (feature == FallRoomFeature.EXPLOSIVE_VENTS) {
+            for (int y = -doorlessRoomHalfHeight(); y <= doorlessRoomHalfHeight(); y++) {
+                for (int x = -doorlessRoomRadius; x <= doorlessRoomRadius; x++) {
+                    if (x == 0 && y == 0) continue;
+                    int cell = doorlessRoomCenter + y * width() + x;
+                    map[cell] = Terrain.VENT;
+                    ExplosiveVent vent = new ExplosiveVent();
+                    vent.visible = true;
+                    vents.put(cell, vent.set(cell));
+                }
+            }
+        }
+    }
+
+    private void createDoorlessRoomReward() {
+        if (doorlessRoomCenter < 0) return;
+
+        Item[] supplies = SpacebaseRun.isChallenged(Challenges.NO_FOOD)
+                ? new Item[]{new Parts(Random.IntRange(5, 12)), new TorchBattery()}
+                : new Item[]{new Parts(Random.IntRange(5, 12)), new TorchBattery(), new SynthesizedFood()};
+        Random.shuffle(supplies);
+        placeRoomLoot(supplies[0], doorlessRoomCenter);
+        if (Random.Int(2) == 0) {
+            int cell = doorlessRoomCenter + 1;
+            placeRoomLoot(supplies[1], doorlessRoomRadius > 0 && map[cell] == Terrain.EMPTY
+                    ? cell : doorlessRoomCenter);
+        }
+        if (Random.Int(5) != 0) return;
+
+        Item reward = bonusEquipment();
+        if (reward != null) placeRoomLoot(reward, doorlessRoomCenter);
+    }
+
+    static Item bonusEquipment() {
+        int sector = SpacebaseRun.depth / 5 + 1;
+        return SpacebaseRun.isChallenged(Challenges.NO_ARMOR) || Random.Int(2) == 0
+                ? Generator.randomWeapon(sector) : Generator.randomArmor(sector);
+    }
+
+    Heap placeRoomLoot(Item item, int cell) {
+        // The destination level may be loading off-screen. This is placed loot, not a drop action.
+        Heap heap = heaps.get(cell);
+        if (heap == null) {
+            heap = new Heap();
+            heap.pos = cell;
+            heaps.put(cell, heap);
+        }
+        heap.drop(item);
+        return heap;
+    }
+
+    private int doorlessRoomHalfHeight() {
+        return doorlessRoomHalfHeight < 0 ? doorlessRoomRadius : doorlessRoomHalfHeight;
     }
 
     public boolean isDoorlessRoomCell(int cell) {
         if (doorlessRoomCenter < 0 || !insideMap(cell)) return false;
         int dx = Math.abs(cell % width() - doorlessRoomCenter % width());
         int dy = Math.abs(cell / width() - doorlessRoomCenter / width());
-        return dx <= doorlessRoomRadius && dy <= doorlessRoomRadius;
+        return (dx <= doorlessRoomRadius && dy <= doorlessRoomHalfHeight())
+                || (isDoorlessRoomBoundaryCell(cell) && (map[cell] == Terrain.DOOR || map[cell] == Terrain.OPEN_DOOR));
     }
 
     protected boolean isDoorlessRoomBoundaryCell(int cell) {
         if (doorlessRoomCenter < 0 || !insideMap(cell)) return false;
         int dx = Math.abs(cell % width() - doorlessRoomCenter % width());
         int dy = Math.abs(cell / width() - doorlessRoomCenter / width());
-        return dx <= doorlessRoomRadius + 1 && dy <= doorlessRoomRadius + 1
-                && !isDoorlessRoomCell(cell);
+        return dx <= doorlessRoomRadius + 1 && dy <= doorlessRoomHalfHeight() + 1
+                && (dx == doorlessRoomRadius + 1 || dy == doorlessRoomHalfHeight() + 1);
     }
 
     public int doorlessRoomLandingCell() {
@@ -613,6 +750,7 @@ public abstract class Level implements Bundlable {
             // Phase-swapping boss maps can retain a saved centre after erasing its room.
             if (!hasIntactDoorlessRoom()) {
                 paintDoorlessRoom();
+                createDoorlessRoomReward();
                 buildFlagMaps();
                 cleanWalls();
             }
@@ -624,19 +762,21 @@ public abstract class Level implements Bundlable {
     }
 
     private boolean hasIntactDoorlessRoom() {
-        if (!insideMap(doorlessRoomCenter) || doorlessRoomRadius < 0
-                || doorlessRoomRadius > 1 || findMob(doorlessRoomCenter) != null) return false;
+        if (!insideMap(doorlessRoomCenter) || doorlessRoomRadius < 0 || doorlessRoomRadius > 2
+                || doorlessRoomHalfHeight() > 2 || map[doorlessRoomCenter] != Terrain.EMPTY
+                || findMob(doorlessRoomCenter) != null) return false;
         int cx = doorlessRoomCenter % width();
         int cy = doorlessRoomCenter / width();
-        int border = doorlessRoomRadius + 1;
-        if (cx - border < 1 || cy - border < 1
-                || cx + border >= width() - 1 || cy + border >= height() - 1) return false;
-        for (int y = cy - border; y <= cy + border; y++) {
-            for (int x = cx - border; x <= cx + border; x++) {
+        int horizontalBorder = doorlessRoomRadius + 1;
+        int verticalBorder = doorlessRoomHalfHeight() + 1;
+        if (cx - horizontalBorder < 1 || cy - verticalBorder < 1
+                || cx + horizontalBorder >= width() - 1 || cy + verticalBorder >= height() - 1) return false;
+        for (int y = cy - verticalBorder; y <= cy + verticalBorder; y++) {
+            for (int x = cx - horizontalBorder; x <= cx + horizontalBorder; x++) {
                 int terrain = map[y * width() + x];
                 boolean interior = Math.abs(x - cx) <= doorlessRoomRadius
-                        && Math.abs(y - cy) <= doorlessRoomRadius;
-                if (interior ? terrain != Terrain.EMPTY
+                        && Math.abs(y - cy) <= doorlessRoomHalfHeight();
+                if (interior ? (Terrain.flags[terrain] & Terrain.SOLID) != 0
                         : terrain != Terrain.WALL && terrain != Terrain.WALL_DECO) return false;
             }
         }
@@ -886,6 +1026,10 @@ public abstract class Level implements Bundlable {
         return 0;
     }
 
+    public boolean isUnoccupied(int cell) {
+        return heaps.get(cell) == null && findMob(cell) == null;
+    }
+
     public Mob findMob(int pos) {
         for (Mob mob : mobs) {
             if (mob.pos == pos) {
@@ -1027,7 +1171,7 @@ public abstract class Level implements Bundlable {
 
     public void destroy(int pos) {
 
-        // The chamber's sealed wall ring must remain intact; teleportation is its only exit.
+        // Explosions must not cut a walkable opening through the fall chamber's wall ring.
         if (isDoorlessRoomBoundaryCell(pos)) return;
 
         if (!SpacebaseTilemap.waterStitcheable.contains(map[pos])) {
@@ -1060,12 +1204,12 @@ public abstract class Level implements Bundlable {
             }
             discoverable[i] = touchesOpenCell && touchesGround && map[i] != Terrain.CHASM;
         }
-        hullFootprint = discoverable;
-        exteriorSpace = findExteriorSpace(width(), height(), discoverable);
         revealHull();
     }
 
     protected void revealHull() {
+        hullFootprint = discoverable;
+        exteriorSpace = findExteriorSpace(width(), height(), discoverable);
         if (mapped == null) return;
         for (int cell = 0; cell < length(); cell++) {
             if ((map[cell] == Terrain.WALL || map[cell] == Terrain.WALL_DECO)
@@ -1158,7 +1302,7 @@ public abstract class Level implements Bundlable {
         }
 
         // Quest keys cannot be allowed to soft-lock the run if a boss dies in plasma.
-        if (isPlasmaCell(cell) && item instanceof Key) {
+        if (isPlasmaCell(cell) && (item instanceof Key || item instanceof QuantumChest)) {
             int safeCell = nearestSafeDropCell(cell);
             if (safeCell >= 0) cell = safeCell;
         }
@@ -1201,7 +1345,7 @@ public abstract class Level implements Bundlable {
                 GameScene.add(heap);
             }
 
-        } else if (heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST) {
+        } else if (heap.isStation() || heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST) {
 
             int n;
             do {
@@ -1311,6 +1455,7 @@ public abstract class Level implements Bundlable {
             case Terrain.OFFVENT:
             case Terrain.WELL:
             case Terrain.HEALING_TANK:
+            case Terrain.REPAIR_BAY:
             case Terrain.DOOR:
                 return true;
             default:
@@ -1333,6 +1478,9 @@ public abstract class Level implements Bundlable {
             return;
         }
 
+        if (!deliberate && ch instanceof Hero && map[cell] != Terrain.DOOR
+                && ((Hero) ch).canPressFromAbove()) return;
+
         Vent vent = null;
 
         switch (map[cell]) {
@@ -1349,6 +1497,7 @@ public abstract class Level implements Bundlable {
 
             case Terrain.WELL:
             case Terrain.HEALING_TANK:
+            case Terrain.REPAIR_BAY:
                 WellWater.affectCell(cell);
                 break;
 
@@ -1588,6 +1737,8 @@ public abstract class Level implements Bundlable {
                 return Messages.get(Level.class, "well_name");
             case Terrain.HEALING_TANK:
                 return Messages.get(Level.class, "healing_tank_name");
+            case Terrain.REPAIR_BAY:
+                return Messages.get(Level.class, "repair_bay_name");
             case Terrain.EMPTY_WELL:
                 return Messages.get(Level.class, "empty_well_name");
             case Terrain.STATUE:
@@ -1645,6 +1796,8 @@ public abstract class Level implements Bundlable {
                         : Messages.get(Level.class, "breaker_desc_off");
             case Terrain.HEALING_TANK:
                 return Messages.get(Level.class, "healing_tank_desc");
+            case Terrain.REPAIR_BAY:
+                return Messages.get(Level.class, "repair_bay_desc");
             case Terrain.EMPTY_WELL:
                 return Messages.get(Level.class, "empty_well_desc");
             default:

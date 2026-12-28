@@ -2,6 +2,9 @@ package com.wafitz.pixelspacebase.ui;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
+import com.wafitz.pixelspacebase.levels.HolodeckBossLevel;
+import com.wafitz.pixelspacebase.levels.TransporterRooms;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
 import com.wafitz.pixelspacebase.levels.MaintenanceBossLevel;
@@ -19,12 +22,16 @@ import java.util.Map;
 public class TeleporterPads extends Group {
     public static final int ORANGE = 0xFF9D36;
     public static final int BLUE = 0x38BEFF;
+    private final TransporterRooms rooms;
 
     private final Level level;
     private final HashMap<Integer, Pad> pads = new HashMap<>();
 
-    public TeleporterPads(Level level) {
+    public TeleporterPads(Level level, Group terrain) {
         this.level = level;
+        rooms = enabled(level) ? new TransporterRooms(level) : null;
+        // The Holodeck draws its physical entrance over the simulation in levelVisuals.
+        if (rooms != null) (level instanceof HolodeckBossLevel ? this : terrain).add(rooms);
         refresh();
     }
 
@@ -38,16 +45,29 @@ public class TeleporterPads extends Group {
                 || terrain == Terrain.LOCKED_EXIT || terrain == Terrain.UNLOCKED_EXIT);
     }
 
+    public static boolean showsPad(Level level, int cell, int terrain) {
+        return isPad(level, terrain) && !(level instanceof DeepContainmentCoreLevel
+                && ((DeepContainmentCoreLevel) level).isEscapePodHatch(cell, terrain));
+    }
+
     public static int color(int terrain) {
         return terrain == Terrain.ENTRANCE ? ORANGE : BLUE;
     }
 
     public static Image icon(int terrain) {
-        Image image = new Image(Assets.TELEPORT_PADS);
+        return icon(null, terrain);
+    }
+
+    public static Image icon(Level level, int terrain) {
+        Image image = new Image(Assets.TRANSPORTER_ROOMS);
         TextureFilm film = new TextureFilm(image.texture, SpacebaseTilemap.SIZE, SpacebaseTilemap.SIZE);
-        image.frame(film.get(terrain == Terrain.ENTRANCE ? 0 : 1));
+        image.frame(film.get(padFrame(level, terrain)));
         if (terrain == Terrain.LOCKED_EXIT) image.alpha(.35f);
         return image;
+    }
+
+    private static int padFrame(Level level, int terrain) {
+        return TransporterRooms.sector(level) + (terrain == Terrain.ENTRANCE ? 14 : 15);
     }
 
     /** Also catches boss pads that appear or are restored during an encounter. */
@@ -55,19 +75,20 @@ public class TeleporterPads extends Group {
         Iterator<Map.Entry<Integer, Pad>> iterator = pads.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Integer, Pad> entry = iterator.next();
-            if (!isPad(level, level.map[entry.getKey()])) {
+            if (!showsPad(level, entry.getKey(), level.map[entry.getKey()])) {
                 entry.getValue().killAndErase();
                 iterator.remove();
             }
         }
         if (!enabled(level)) return;
         for (int cell = 0; cell < level.length(); cell++) {
-            if (isPad(level, level.map[cell]) && !pads.containsKey(cell)) {
+            if (showsPad(level, cell, level.map[cell]) && !pads.containsKey(cell)) {
                 Pad pad = new Pad(cell);
                 pads.put(cell, pad);
                 add(pad);
             }
         }
+        rooms.refresh(level, pads.keySet());
     }
 
     private class Pad extends Image {
@@ -77,7 +98,7 @@ public class TeleporterPads extends Group {
         private float time;
 
         Pad(int cell) {
-            super(Assets.TELEPORT_PADS);
+            super(Assets.TRANSPORTER_ROOMS);
             this.cell = cell;
             film = new TextureFilm(texture, SpacebaseTilemap.SIZE, SpacebaseTilemap.SIZE);
             x = cell % level.width() * SpacebaseTilemap.SIZE;
@@ -95,9 +116,9 @@ public class TeleporterPads extends Group {
         private void updatePad() {
             if (terrain != level.map[cell]) {
                 terrain = level.map[cell];
-                frame(film.get(terrain == Terrain.ENTRANCE ? 0 : 1));
+                frame(film.get(padFrame(level, terrain)));
             }
-            visible = isPad(level, terrain) && Level.discoverable[cell];
+            visible = showsPad(level, cell, terrain) && Level.discoverable[cell];
             alpha(terrain == Terrain.LOCKED_EXIT ? .35f : .88f + .12f * (float) Math.sin(time * 2.5f));
         }
     }

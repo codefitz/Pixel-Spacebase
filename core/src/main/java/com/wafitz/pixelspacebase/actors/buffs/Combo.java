@@ -48,6 +48,7 @@ import com.watabou.utils.Random;
 
 public class Combo extends Buff implements ActionIndicator.Action {
 
+    private Char lastEnemy;
     private int count = 0;
     private float comboTime = 0f;
     private int misses = 0;
@@ -62,8 +63,9 @@ public class Combo extends Buff implements ActionIndicator.Action {
         return Messages.get(this, "name");
     }
 
-    public void hit() {
+    public void hit(Char enemy) {
 
+        lastEnemy = enemy;
         count++;
         comboTime = 4f;
         misses = 0;
@@ -161,7 +163,13 @@ public class Combo extends Buff implements ActionIndicator.Action {
 
     @Override
     public void doAction() {
-        GameScene.selectCell(finisher);
+        if (lastEnemy != null && lastEnemy.isAlive() && Actor.findChar(lastEnemy.pos) == lastEnemy
+                && SpacebaseRun.visible[lastEnemy.pos] && ((Hero) target).canAttack(lastEnemy)
+                && !target.isCharmedBy(lastEnemy)) {
+            finisher.onSelect(lastEnemy.pos);
+        } else {
+            GameScene.selectCell(finisher);
+        }
     }
 
     private enum finisherType {
@@ -288,7 +296,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
                 case CLEAVE:
                     if (!enemy.isAlive()) {
                         //combo isn't reset, but rather increments with a cleave kill, and grants more time.
-                        hit();
+                        hit(enemy);
                         comboTime = 10f;
                     } else {
                         detach();

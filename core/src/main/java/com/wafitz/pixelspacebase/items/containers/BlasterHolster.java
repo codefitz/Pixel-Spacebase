@@ -21,7 +21,9 @@
 package com.wafitz.pixelspacebase.items.containers;
 
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 
 public class BlasterHolster extends Container {
@@ -36,15 +38,21 @@ public class BlasterHolster extends Container {
 
     @Override
     public boolean grab(Item item) {
-        return item instanceof Blaster;
+        return item instanceof BlasterWeapon;
     }
 
     @Override
     public boolean collect(Container container) {
+        // Moving a carried rifle into a new holster must preserve its selection and quickslot.
+        for (Item item : container.items.toArray(new Item[0])) {
+            if (item instanceof PhaseRifle && items.size() < size && item.collect(this)) {
+                container.items.remove(item);
+            }
+        }
         if (super.collect(container)) {
             if (owner != null) {
                 for (Item item : items) {
-                    ((Blaster) item).charge(owner, HOLSTER_SCALE_FACTOR);
+                    if (item instanceof Blaster) ((Blaster) item).charge(owner, HOLSTER_SCALE_FACTOR);
                 }
             }
             return true;
@@ -57,7 +65,7 @@ public class BlasterHolster extends Container {
     public void onDetach() {
         super.onDetach();
         for (Item item : items) {
-            ((Blaster) item).stopCharging();
+            ((BlasterWeapon) item).onDetach();
         }
     }
 

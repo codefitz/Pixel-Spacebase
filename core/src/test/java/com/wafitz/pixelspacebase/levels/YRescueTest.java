@@ -1,14 +1,19 @@
 package com.wafitz.pixelspacebase.levels;
 
+import com.watabou.utils.PathFinder;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.YInterlude;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Bundlable;
+import com.wafitz.pixelspacebase.items.Heap;
 import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +37,35 @@ public class YRescueTest {
         } finally { Statistics.deepestFloor = before; }
     }
 
+    @Test public void stationSearchCountsOnlyDestinationTurnsAndSurvivesReload() {
+        int depth = SpacebaseRun.depth;
+        try {
+            YRescueJourney journey = new YRescueJourney();
+            journey.recordFall(3);
+            journey.rescueDepth = 24;
+            journey.phase = YRescueJourney.Phase.VISITING;
+            SpacebaseRun.depth = 23;
+            journey.recordHeroTurn();
+            SpacebaseRun.depth = 24;
+            for (int i = 0; i < 49; i++) journey.recordHeroTurn();
+            IntBundle saved = new IntBundle();
+            journey.storeInBundle(saved);
+            journey = new YRescueJourney();
+            journey.restoreFromBundle(saved);
+            assertFalse(journey.searchExpired());
+            journey.recordHeroTurn();
+            assertTrue(journey.searchExpired());
+            journey.destination = YRescueJourney.Destination.BOSS;
+            assertFalse(journey.searchExpired());
+            journey.destination = YRescueJourney.Destination.STATION;
+            journey.markYFound();
+            journey.storeInBundle(saved);
+            journey = new YRescueJourney();
+            journey.restoreFromBundle(saved);
+            assertFalse(journey.searchExpired());
+        } finally { SpacebaseRun.depth = depth; }
+    }
+
     @Test public void ticketPersistsAndAnotherFallPreservesAnActiveOrigin() {
         YRescueJourney original = new YRescueJourney();
         original.recordFall(12);
@@ -48,19 +82,112 @@ public class YRescueTest {
         assertEquals(24, restored.rescueDepth);
     }
 
-    @Test public void punishmentFlagSurvivesReloadAndDefaultsToUnusedInOlderSaves() {
+    @Test public void mazeVisitSurvivesReloadAndRecognisesOldPunishments() {
         IntBundle original = new IntBundle();
         Statistics.storeInBundle(original);
         try {
-            Statistics.yPunishedZap = true;
+            Statistics.yVisitedMaze = true;
             IntBundle saved = new IntBundle();
             Statistics.storeInBundle(saved);
             Statistics.restoreFromBundle(new IntBundle());
-            assertFalse(Statistics.yPunishedZap);
+            assertFalse(Statistics.yVisitedMaze);
             Statistics.restoreFromBundle(saved);
-            assertTrue(Statistics.yPunishedZap);
+            assertTrue(Statistics.yVisitedMaze);
+            IntBundle legacy = new IntBundle();
+            legacy.put("yPunishedZap", true);
+            Statistics.restoreFromBundle(legacy);
+            assertTrue(Statistics.yVisitedMaze);
         } finally {
             Statistics.restoreFromBundle(original);
+        }
+    }
+
+    @Test public void onlyTheFifthZapEndsYAppearancesAcrossSaves() {
+        IntBundle original = new IntBundle();
+        Statistics.storeInBundle(original);
+        try {
+            Statistics.reset();
+            Statistics.yVisitedMaze = true;
+            Statistics.yRescueDepartures = 8;
+            for (Mob y : new Mob[]{new Y(), new YRescuer(), new YInterlude(), new YTrader()}) {
+                assertTrue(Y.isY(y));
+                Statistics.recordYZap();
+                assertFalse(Statistics.yGone());
+            }
+            assertFalse(Y.isY(new TestMob()));
+            IntBundle saved = new IntBundle();
+            Statistics.storeInBundle(saved);
+            Statistics.reset();
+            Statistics.restoreFromBundle(saved);
+            assertFalse(Statistics.yGone());
+            Statistics.recordYZap();
+            assertTrue(Statistics.yGone());
+            Statistics.storeInBundle(saved);
+            Statistics.reset();
+            assertFalse(Statistics.yGone());
+            Statistics.restoreFromBundle(saved);
+            assertTrue(Statistics.yGone());
+            IntBundle legacy = new IntBundle();
+            legacy.put("yPunishedZap", true);
+            Statistics.restoreFromBundle(legacy);
+            for (int i = 0; i < 3; i++) Statistics.recordYZap();
+            assertFalse(Statistics.yGone());
+            Statistics.recordYZap();
+            assertTrue(Statistics.yGone());
+        } finally {
+            Statistics.restoreFromBundle(original);
+        }
+    }
+
+    @Test public void mazeRepeatsStartOneChaseAndSettleOnlyTheFirstOutcome() {
+        boolean visited = Statistics.yVisitedMaze;
+        Level previous = SpacebaseRun.level;
+        com.wafitz.pixelspacebase.actors.hero.Hero hero = SpacebaseRun.hero;
+        boolean[] passable = Level.passable;
+        try {
+            Statistics.yVisitedMaze = false;
+            DarkMazeLevel maze = new DarkMazeLevel();
+            SpacebaseRun.level = maze;
+            maze.setupSize();
+            maze.mobs = new java.util.HashSet<>();
+            maze.map = new int[maze.length()];
+            PathFinder.setMapSize(maze.width(), maze.height());
+            maze.build();
+            Level.passable = new boolean[maze.length()];
+            for (int i = 0; i < maze.length(); i++) Level.passable[i] = maze.map[i] != Terrain.WALL;
+            assertEquals(maze.entrance, maze.startVisit());
+            assertTrue(maze.mobs.isEmpty());
+            maze.checkExit(maze.exit);
+            assertEquals(37, maze.resultingParts(37));
+
+            int landing = maze.startVisit();
+            assertFalse(maze.exitReached);
+            DarkMazeLevel.Pursuer alien = (DarkMazeLevel.Pursuer) maze.mobs.iterator().next();
+            PathFinder.buildDistanceMap(maze.exit, Level.passable, maze.length());
+            int[] distance = PathFinder.distance;
+            for (int i = 0; i < maze.length(); i++) {
+                if (Level.passable[i]) assertTrue(distance[i] <= distance[alien.pos]);
+            }
+            assertEquals(distance[alien.pos] - 8, distance[landing]);
+            maze.checkExit(maze.exit);
+            alien.interact();
+            assertEquals(74, maze.resultingParts(37));
+
+            maze.startVisit();
+            assertEquals(1, maze.mobs.size());
+            alien = (DarkMazeLevel.Pursuer) maze.mobs.iterator().next();
+            SpacebaseRun.hero = new com.wafitz.pixelspacebase.actors.hero.Hero();
+            SpacebaseRun.hero.pos = PathFinder.getStep(alien.pos, maze.exit, Level.passable);
+            assertFalse(alien.act());
+            maze.checkExit(maze.exit);
+            assertTrue(maze.exitReached);
+            assertEquals(0, maze.resultingParts(37));
+        } finally {
+            SpacebaseRun.hero = hero;
+            Statistics.yVisitedMaze = visited;
+            SpacebaseRun.level = previous;
+            Level.passable = passable;
+            if (previous != null) PathFinder.setMapSize(previous.width(), previous.height());
         }
     }
 
@@ -79,6 +206,25 @@ public class YRescueTest {
             rescue.storeInBundle(restored);
             assertTrue(restored.contains("refused"));
             assertEquals(refused, restored.getBoolean("refused"));
+        }
+    }
+
+    @Test public void sealedRoomFallsPersistIndependentlyOfRescueDepartures() {
+        IntBundle original = new IntBundle();
+        Statistics.storeInBundle(original);
+        try {
+            Statistics.sealedRoomFalls = 3;
+            Statistics.yRescueDepartures = 1;
+            IntBundle saved = new IntBundle();
+            Statistics.storeInBundle(saved);
+
+            Statistics.reset();
+            assertEquals(0, Statistics.sealedRoomFalls);
+            Statistics.restoreFromBundle(saved);
+            assertEquals(3, Statistics.sealedRoomFalls);
+            assertEquals(1, Statistics.yRescueDepartures);
+        } finally {
+            Statistics.restoreFromBundle(original);
         }
     }
 
@@ -146,10 +292,15 @@ public class YRescueTest {
                     .invoke(field.get(null), TestMob.class);
             enemy.pos = 11;
             level.mobs.add(enemy);
+            Heap chest = new Heap();
+            chest.type = Heap.Type.CHEST;
+            level.heaps.put(21, chest);
+            assertFalse(level.isUnoccupied(11));
+            assertFalse(level.isUnoccupied(21));
             boolean nearEnemy = false;
             for (int attempt = 0; attempt < 200; attempt++) {
                 int cell = YRescuer.randomReachableCell(level, 10);
-                assertTrue(cell == 12 || cell == 19 || cell == 20 || cell == 21);
+                assertTrue(cell == 12 || cell == 19 || cell == 20);
                 if (cell == 12 || cell == 20) nearEnemy = true;
             }
             assertTrue(nearEnemy);
@@ -196,6 +347,7 @@ public class YRescueTest {
             length = width * height;
             map = new int[length];
             mobs = new java.util.HashSet<>();
+            heaps = new TestCells<>();
             entrance = 10;
         }
         @Override protected boolean build() { return true; }

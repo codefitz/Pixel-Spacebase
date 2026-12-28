@@ -122,7 +122,8 @@ public class TextureCache {
 					&& !((String) src).endsWith("pixel_font.png")
 					&& !((String) src).endsWith("font1x.png")
 					&& !((String) src).endsWith("font2x.png")
-					// Rescue artwork uses native pixels, unlike the enlarged station sheets.
+					// These assets use native pixels, unlike the enlarged station sheets.
+					&& !src.equals("decontamination_station.png")
 					&& !((String) src).startsWith("pixel_dungeon/")
 					&& !src.equals("alien_planet_tiles.png")
 					&& !src.equals("alien_colonist.png")) {

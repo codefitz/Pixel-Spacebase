@@ -93,6 +93,7 @@ public class Assets {
     public static final String UNDEAD = "undead.png";
     public static final String HOLODECK_MONARCH = "holodeck_monarch.png";
     public static final String HOLODECK_LEGIONARY = "holodeck_legionary.png";
+    public static final String HOLODECK_ARRIVAL = "holodeck_arrival.png";
     public static final String HOLODECK_TILES_ACTIVE = "holodeck_tiles_active.png";
     public static final String HOLODECK_TILES_POWERED_DOWN = "holodeck_tiles_powered_down.png";
     public static final String OLDWARBOT = "old_war_bot.png";
@@ -104,6 +105,8 @@ public class Assets {
     public static final String ROTTING = "rotting_fist.png";
     public static final String BURNING = "burning_fist.png";
     public static final String CONTAINMENT_MASS = "containment_mass.png";
+    public static final String HULL_LISTENER = "hull_listener.png";
+    public static final String BREACH_MOTE = "breach_mote.png";
     public static final String LARVA = "larva.png";
     public static final String HOLOGRAM = "hologram.png";
     public static final String NPC = "npc.png";
@@ -124,9 +127,17 @@ public class Assets {
     public static final String BITH_ACOLYTE = "bith_acolyte.png";
 
     public static final String ITEMS = "items.png";
-    public static final String TELEPORT_PADS = "teleport_pads.png";
+    public static final String TRANSPORTER_ROOMS = "transporter_rooms.png";
     public static final String TERRAIN_FEATURES = "terrain_features.png";
 
+    public static final String ESCAPE_BAY = "escape_bay.png";
+    public static final String ESCAPE_STATION = "escape_station.png";
+    public static final String ESCAPE_COCKPIT = "escape_cockpit.png";
+    public static final String ESCAPE_DESCENT = "escape_descent.png";
+    public static final String ESCAPE_BEACH = "escape_beach.png";
+    public static final String SHORE = "soundtrack/shore.mp4";
+    public static final String EVA_LOCKER = "eva_locker.png";
+    public static final String DECONTAMINATION_STATION = "decontamination_station.png";
     public static final String TILES_MAINTENANCE = "tiles0.png";
     public static final String TILES_SECURITY_BLOCK = "tiles1.png";
     public static final String TILES_ENGINEERING = "tiles2.png";
@@ -136,8 +147,10 @@ public class Assets {
     public static final String WATER_MAINTENANCE = "water0.png";
     public static final String WATER_SECURITY_BLOCK = "water1.png";
     public static final String WATER_ENGINEERING = "water2.png";
+    public static final String SHOWER_WATER = "shower_water.png";
     public static final String WATER_HABITATION_RING = "water3.png";
-    public static final String WATER_CONTAINMENT_DECK = "water4.png";
+    public static final String WATER_CONTAINMENT_DECK = "command_plasma.png";
+    public static final String WATER_DEAD_END = "water4.png";
 
     public static final String WEAK_FLOOR = "custom_tiles/weak_floor.png";
     public static final String SECURITY_QUEST = "custom_tiles/security_quests.png";

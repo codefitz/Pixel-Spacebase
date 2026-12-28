@@ -21,6 +21,8 @@
 package com.wafitz.pixelspacebase.levels.painters;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.blobs.RepairBay;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YTrader;
@@ -31,6 +33,9 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Torch;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.plasmids.TitanPlasmid;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhaseCutter;
 import com.wafitz.pixelspacebase.levels.LastWorkshopLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Room;
@@ -44,6 +49,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedList;
 
 public class Workshop extends Painter {
@@ -52,17 +58,49 @@ public class Workshop extends Painter {
     private static final int TEMPLATE_HEIGHT = 7;
     private static final String STORED_ITEMS = "quantumChestItems";
 
+    private static final String INSTALLED = "quantumChestInstalled";
+    private static boolean installed;
     private static ArrayList<Item> storedItems;
 
+    public static int guardianDeck() {
+        return installed ? -1 : 1 + (int) (SpacebaseRun.seed & 3);
+    }
+
+    public static boolean installStorage(Level level, int pos) {
+        if (installed || !workshopCells(level)[pos]) return false;
+        int cell = freeStorageCell(level);
+        if (cell < 0) return false;
+        installed = true;
+        placeFixture(level, cell, Heap.Type.WORKSHOP_STORAGE);
+        return true;
+    }
+
+    private static int freeStorageCell(Level level) {
+        for (Heap heap : level.heaps.values()) {
+            if (heap.type == Heap.Type.WORKSHOP_UPGRADE && level.heaps.get(heap.pos - 1) == null) {
+                return heap.pos - 1;
+            }
+        }
+        boolean[] cells = workshopCells(level);
+        for (int cell = cells.length - 1; cell >= 0; cell--) {
+            if (cells[cell] && level.heaps.get(cell) == null) return cell;
+        }
+        return -1;
+    }
+
     public static void resetStorage() {
+        installed = false;
         storedItems = new ArrayList<>();
     }
 
     public static void storeInBundle(Bundle bundle) {
+        bundle.put(INSTALLED, installed);
         bundle.put(STORED_ITEMS, storedItems == null ? new ArrayList<Item>() : storedItems);
     }
 
     public static void restoreFromBundle(Bundle bundle) {
+        // Runs predating the guardian already have storage on visited decks.
+        installed = !bundle.contains(INSTALLED) || bundle.getBoolean(INSTALLED);
         storedItems = new ArrayList<>();
         if (bundle.contains(STORED_ITEMS)) {
             for (Bundlable item : bundle.getCollection(STORED_ITEMS)) {
@@ -87,18 +125,28 @@ public class Workshop extends Painter {
         int[] storageCells = storageCells(level, workshop);
         int upgradePos = upgradeBenchPosition(level, workshop);
         ArrayList<Integer> itemCells = itemCells(level, workshop, makerPos, upgradePos, storageCells);
+        for (Room.Door door : room.connected.values()) {
+            Point entry = nearestInteriorPoint(workshop, door);
+            itemCells.remove(Integer.valueOf(entry.x + entry.y * level.width()));
+        }
+        placeStations(level, workshop, itemCells);
         int pos = itemStartIndex(level, itemCells, room.entrance());
-        Item[] supplies = {
-                new SynthesizedFood(),
-                new TorchBattery().quantity(SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? 2 : 1),
-                Random.Int(12) == 0 ? new EnhancementChip() : new Torch()
-        };
-        for (Item item : supplies) {
-            level.drop(item, itemCells.get(pos++ % itemCells.size()));
+        boolean hasChip = Random.Int(12) == 0;
+        level.drop(new SynthesizedFood(), itemCells.get(pos++ % itemCells.size()));
+        level.drop(new TorchBattery().quantity(SpacebaseRun.hero.heroClass == HeroClass.DM3000 ? 2 : 1),
+                itemCells.get(pos++ % itemCells.size()));
+        if (hasChip) {
+            level.drop(new EnhancementChip(), itemCells.get(pos++ % itemCells.size()));
+        }
+        if (SpacebaseRun.depth == 1 || SpacebaseRun.depth == 22) {
+            level.drop(new Torch(), itemCells.get(pos % itemCells.size()));
+        }
+        if (SpacebaseRun.depth % 5 == 3) {
+            RepairBay.place(level, itemCells.get(pos % itemCells.size()));
         }
 
-        placeStorageChests(level, storageCells);
-        placeUpgradeBench(level, upgradePos);
+        if (installed) placeStorageChests(level, storageCells);
+        placeFixture(level, upgradePos, Heap.Type.WORKSHOP_UPGRADE);
         placeMakerBot(level, makerPos);
 
         for (Room.Door door : room.connected.values()) {
@@ -114,11 +162,8 @@ public class Workshop extends Painter {
 
         if (storedItems == null) {
             storedItems = new ArrayList<>();
-        } else {
-            storedItems.clear();
         }
-
-        boolean[] workshopCells = workshopCells(level);
+        // Items stay in transit until delivery succeeds, including on the escape pod deck.
 
         for (int key : level.heaps.keyArray()) {
             Heap heap = level.heaps.get(key);
@@ -132,15 +177,12 @@ public class Workshop extends Painter {
                 if (heap.sprite != null) {
                     heap.sprite.view(heap.image(), heap.glowing());
                 }
-            } else if (heap.type == Heap.Type.HEAP && workshopCells[key]) {
-                storedItems.addAll(heap.items);
-                heap.destroy();
             }
         }
     }
 
     public static void deliverStorageTo(Level level) {
-        if (level == null || level.heaps == null || storedItems == null || storedItems.isEmpty()) {
+        if (level == null || level.heaps == null || storedItems == null || (!installed && storedItems.isEmpty())) {
             return;
         }
 
@@ -153,22 +195,10 @@ public class Workshop extends Painter {
         }
 
         if (cells.isEmpty()) {
-            boolean[] storageCells = storageCells(level);
-            for (int cell = 0; cell < storageCells.length; cell++) {
-                if (storageCells[cell]) {
-                    Heap heap = new Heap();
-                    heap.seen = SpacebaseRun.visible[cell];
-                    heap.pos = cell;
-                    heap.type = Heap.Type.WORKSHOP_STORAGE;
-                    level.heaps.put(cell, heap);
-                    GameScene.add(heap);
-                    cells.add(cell);
-                }
-            }
-        }
-
-        if (cells.isEmpty()) {
-            return;
+            int cell = freeStorageCell(level);
+            if (cell < 0) return;
+            placeFixture(level, cell, Heap.Type.WORKSHOP_STORAGE);
+            cells.add(cell);
         }
 
         int index = 0;
@@ -230,6 +260,27 @@ public class Workshop extends Painter {
             if (primary.sprite != null) {
                 primary.sprite.view(primary.image(), primary.glowing());
             }
+        }
+    }
+
+    public static Item[] gifts() {
+        return new Item[]{new SpaceSuit().upgrade(2).identify(), new TitanPlasmid().identify(),
+                new PhaseCutter().upgrade(2).identify()};
+    }
+
+    public static void placeGifts(Level level, int traderCell) {
+        boolean[] cells = workshopCells(level);
+        int cell = traderCell + 1;
+        for (Item gift : gifts()) {
+            if (Level.blocksItem(gift)) continue;
+            while (cell < cells.length && (!cells[cell] || level.heaps.get(cell) != null
+                    || level.findMob(cell) != null)) cell++;
+            if (cell == cells.length) return;
+            // During save migration the active scene and visibility can still belong to another deck.
+            Heap heap = new Heap();
+            heap.pos = cell;
+            heap.drop(gift);
+            level.heaps.put(cell++, heap);
         }
     }
 
@@ -386,35 +437,22 @@ public class Workshop extends Painter {
 
     private static void placeStorageChests(Level level, int[] storageCells) {
         for (int cell : storageCells) {
-            Heap heap = level.heaps.get(cell);
-            if (heap == null) {
-                heap = new Heap();
-                heap.seen = SpacebaseRun.visible[cell];
-                heap.pos = cell;
-                heap.type = Heap.Type.WORKSHOP_STORAGE;
-                level.heaps.put(cell, heap);
-                GameScene.add(heap);
-            } else {
-                heap.type = Heap.Type.WORKSHOP_STORAGE;
-            }
+            placeFixture(level, cell, Heap.Type.WORKSHOP_STORAGE);
         }
-
-        // A generated workshop must consume the transfer buffer just like a loaded one.
-        // Otherwise the same contents remain in both the level save and the run save.
         deliverStorageTo(level);
     }
 
-    private static void placeUpgradeBench(Level level, int cell) {
+    public static void placeFixture(Level level, int cell, Heap.Type type) {
         Heap heap = level.heaps.get(cell);
         if (heap == null) {
             heap = new Heap();
             heap.seen = SpacebaseRun.visible[cell];
             heap.pos = cell;
-            heap.type = Heap.Type.WORKSHOP_UPGRADE;
+            heap.type = type;
             level.heaps.put(cell, heap);
             GameScene.add(heap);
         } else {
-            heap.type = Heap.Type.WORKSHOP_UPGRADE;
+            heap.type = type;
         }
     }
 
@@ -425,6 +463,44 @@ public class Workshop extends Painter {
             }
         }
         return false;
+    }
+
+    public static void restoreStations(Level level, Room room) {
+        if (!canHostFixedLayout(room)) return;
+        Rect area = fixedWorkshop(room);
+        ArrayList<Integer> cells = itemCells(level, area, makerBotPosition(level, area),
+                upgradeBenchPosition(level, area), storageCells(level, area));
+        cells.removeIf(cell -> !isWorkshopFloor(level.map[cell]) || level.heaps.get(cell) != null
+                || level.findMob(cell) != null);
+        placeStations(level, area, cells);
+    }
+
+    private static void placeStations(Level level, Rect area, ArrayList<Integer> cells) {
+        int left = area.left + 1 + (area.top + 2) * level.width();
+        int right = left + area.width() - 3;
+        int lower = (area.height() - 4) * level.width();
+        int[] preferred = {left, right, left + lower, right + lower};
+        Heap.Type[] stations = {Heap.Type.PLASMID_VENDOR, Heap.Type.MODS_STATION,
+                Heap.Type.KITCHENETTE, Heap.Type.RECYCLE_BIN};
+        EnumSet<Heap.Type> existing = EnumSet.noneOf(Heap.Type.class);
+        for (Heap heap : level.heaps.values()) existing.add(heap.type);
+
+        for (int i = 0; i < stations.length && !cells.isEmpty(); i++) {
+            if (existing.contains(stations[i])) continue;
+            int cell = preferred[i];
+            int outside = cell + (i % 2 == 0 ? -1 : 1);
+
+            // Move along the wall if a door or supplies occupy the usual spot.
+            if (level.map[outside] != Terrain.WALL || !cells.contains(cell)) cell += i < 2 ? level.width() : -level.width();
+            if (!cells.contains(cell)) cell = cells.get(0);
+            cells.remove(Integer.valueOf(cell));
+
+            // During generation and restore the active scene can belong to another deck.
+            Heap heap = new Heap();
+            heap.type = stations[i];
+            heap.pos = cell;
+            level.heaps.put(cell, heap);
+        }
     }
 
     private static int itemStartIndex(Level level, ArrayList<Integer> itemCells, Point entrance) {
@@ -445,6 +521,7 @@ public class Workshop extends Painter {
 
     private static void placeMakerBot(Level level, int pos) {
         if (level instanceof LastWorkshopLevel) {
+            if (Statistics.yGone()) return;
             Mob makerbot = new YTrader();
             makerbot.pos = pos;
             level.mobs.add(makerbot);

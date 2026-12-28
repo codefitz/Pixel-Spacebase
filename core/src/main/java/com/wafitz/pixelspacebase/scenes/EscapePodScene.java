@@ -21,6 +21,7 @@
 package com.wafitz.pixelspacebase.scenes;
 
 import com.wafitz.pixelspacebase.Assets;
+import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.effects.Flare;
@@ -46,13 +47,21 @@ public class EscapePodScene extends PixelScene {
 
     private Image amulet;
 
+    public static void launch(Class<?> cause) {
+        Badges.validateHappyEnd();
+        SpacebaseRun.win(cause);
+        Badges.saveGlobal();
+        SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
+        Game.switchScene(LaunchScene.class);
+    }
+
     @Override
     public void create() {
         super.create();
 
         RenderedTextMultiline text = null;
         if (!noText) {
-            text = renderMultiline(Messages.get(this, StationCat.isCarried() ? "text_cat" : "text",
+            text = renderMultiline(Messages.get(this, StationCat.escapesWithHero() ? "text_cat" : "text",
                     RescueCradle.totalCradles()), 8);
             text.maxWidth(WIDTH);
             add(text);
@@ -64,9 +73,7 @@ public class EscapePodScene extends PixelScene {
         RedButton btnExit = new RedButton(Messages.get(this, "exit")) {
             @Override
             protected void onClick() {
-                SpacebaseRun.win(EscapePodOverride.victoryCause());
-                SpacebaseRun.deleteGame(SpacebaseRun.hero.heroClass, true);
-                Game.switchScene(SurfaceScene.class);
+                launch(EscapePodOverride.victoryCause());
             }
         };
         btnExit.setSize(WIDTH, BTN_HEIGHT);

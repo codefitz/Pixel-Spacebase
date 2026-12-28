@@ -20,30 +20,26 @@
  */
 package com.wafitz.pixelspacebase.items.blasters;
 
+import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
-import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
-import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
 import com.wafitz.pixelspacebase.actors.buffs.Recharging;
-import com.wafitz.pixelspacebase.actors.buffs.Shapeshifted;
 import com.wafitz.pixelspacebase.actors.buffs.SoulMark;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.actors.hero.HeroSubClass;
-import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.EnergyBeam;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
-import com.wafitz.pixelspacebase.levels.RegularLevel;
-import com.wafitz.pixelspacebase.levels.Room;
 import com.wafitz.pixelspacebase.mechanics.Ballistica;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.CellSelector;
@@ -58,11 +54,11 @@ import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
-public abstract class Blaster extends Item {
+public abstract class Blaster extends BlasterWeapon {
 
     private static final int USAGES_TO_KNOW = 20;
 
-    private static final String AC_SHOOT = "SHOOT";
+    protected static final String AC_SHOOT = "SHOOT";
 
     private static final float TIME_TO_ZAP = 1f;
 
@@ -86,7 +82,7 @@ public abstract class Blaster extends Item {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (hero.heroClass != HeroClass.SHAPESHIFTER && (curCharges > 0 || !curChargeKnown)) {
+        if (canShoot(hero) && (curCharges > 0 || !curChargeKnown)) {
             actions.add(AC_SHOOT);
         }
 
@@ -97,9 +93,8 @@ public abstract class Blaster extends Item {
     public void execute(Hero hero, String action) {
 
         super.execute(hero, action);
-
         if (action.equals(AC_SHOOT)) {
-            if (hero.heroClass == HeroClass.SHAPESHIFTER) {
+            if (!canShoot(hero)) {
                 GLog.w(Messages.get(this, "shapeshifter_no_blaster"));
                 return;
             }
@@ -111,57 +106,30 @@ public abstract class Blaster extends Item {
         }
     }
 
-    public int targetPos(Hero user, int dst) {
-        return new Ballistica(user.pos, dst, collisionProperties).collisionPos;
+    @Override
+    public void shootAt(Hero hero, int cell) {
+        super.execute(hero, AC_SHOOT);
+        zapper.onSelect(cell);
     }
 
     @Override
-    protected void onThrow(int cell) {
-        if (curUser.heroClass != HeroClass.SHAPESHIFTER) {
-            super.onThrow(cell);
-            return;
-        }
+    public void execute(Hero hero) {
+        // An empty held blaster must never fall back to a throw.
+        if (hero.heroClass == HeroClass.SHAPESHIFTER) execute(hero, isHeld() ? AC_SHOOT : AC_THROW);
+        else super.execute(hero);
+    }
 
-        Room impactRoom = SpacebaseRun.level instanceof RegularLevel
-                ? ((RegularLevel) SpacebaseRun.level).room(cell) : null;
-        ArrayList<Mob> targets = new ArrayList<>();
-        for (Mob mob : new ArrayList<>(SpacebaseRun.level.mobs)) {
-            if (!mob.isAlive() || !mob.hostile || mob.ally) {
-                continue;
-            }
-            if (impactRoom != null) {
-                if (((RegularLevel) SpacebaseRun.level).room(mob.pos) == impactRoom) {
-                    targets.add(mob);
-                }
-            } else if (SpacebaseRun.level instanceof RegularLevel) {
-                // A corridor or wall impact is not a room-sized blast.
-                if (mob.pos == cell) targets.add(mob);
-            } else if (new Ballistica(cell, mob.pos,
-                    Ballistica.STOP_TARGET | Ballistica.STOP_TERRAIN).collisionPos == mob.pos) {
-                // Hand-built boss arenas have no Room objects; reach every target in sight.
-                targets.add(mob);
-            }
-        }
+    @Override
+    public void executeQuickslot(Hero hero) {
+        execute(hero);
+    }
 
-        if (targets.isEmpty()) {
-            super.onThrow(cell);
-            return;
-        }
+    protected boolean onSelfTarget(Hero hero) {
+        return false;
+    }
 
-        Sample.INSTANCE.play(Assets.SND_ZAP);
-        for (Mob mob : targets) {
-            int beamStart = cell == mob.pos ? curUser.pos : cell;
-            EnergyBeam.whiteLight(curUser.sprite.parent, beamStart, mob.pos, null);
-        }
-        Buff.detach(curUser, Shapeshifted.class);
-        // The thrown blaster is consumed by the discharge. Set HP directly so
-        // shields, resistance and evasion cannot leave a target standing.
-        for (Mob mob : targets) {
-            if (mob.isAlive()) {
-                mob.HP = 0;
-                mob.die(this);
-            }
-        }
+    public int targetPos(Hero user, int dst) {
+        return new Ballistica(user.pos, dst, collisionProperties).collisionPos;
     }
 
     protected abstract void onZap(Ballistica attack);
@@ -213,6 +181,7 @@ public abstract class Blaster extends Item {
     @Override
     public void onDetach() {
         stopCharging();
+        super.onDetach();
     }
 
     public void stopCharging() {
@@ -310,7 +279,7 @@ public abstract class Blaster extends Item {
     }
 
     protected void fx(Ballistica bolt, Callback callback) {
-        EnergyBeam.whiteLight(curUser.sprite.parent, bolt.sourcePos, bolt.collisionPos, callback);
+        EnergyBeam.whiteLight(curUser.sprite.parent, bolt.sourcePos, bolt.path.get(zapDistance(bolt)), callback);
         Sample.INSTANCE.play(Assets.SND_ZAP);
     }
 
@@ -415,10 +384,13 @@ public abstract class Blaster extends Item {
 
                 final Blaster curBlaster = (Blaster) Blaster.curItem;
 
-                final Ballistica shot = new Ballistica(curUser.pos, target, curBlaster.collisionProperties);
-                int cell = shot.collisionPos;
+                if (!curBlaster.canShoot(curUser)) return;
 
-                if (target == curUser.pos || cell == curUser.pos) {
+                if (target == curUser.pos && curBlaster.onSelfTarget(curUser)) return;
+
+                final Ballistica shot = new Ballistica(curUser.pos, target, curBlaster.collisionProperties);
+                if (target == curUser.pos ? !(curBlaster instanceof FreezeThrower)
+                        : curBlaster.zapDistance(shot) == 0) {
                     GLog.i(Messages.get(Blaster.class, "self_target"));
                     return;
                 }
@@ -446,6 +418,7 @@ public abstract class Blaster extends Item {
     };
 
     private static void zapSelectedTarget(Blaster curBlaster, Hero user, int target, Ballistica shot) {
+        if (!curBlaster.canShoot(user)) return;
         curUser = user;
         curItem = curBlaster;
         int cell = shot.collisionPos;
@@ -458,21 +431,20 @@ public abstract class Blaster extends Item {
         if (curBlaster.curCharges >= (curBlaster.malfunctioning ? 1 : curBlaster.chargesPerCast())) {
 
             curUser.busy();
+            HullListener.hearHero(curUser);
 
             Ballistica bolt = curBlaster.malfunctioning
                     ? new Ballistica(user.pos, target, Ballistica.MAGIC_BOLT) : shot;
             int distance = curBlaster.malfunctioning ? bolt.dist : curBlaster.zapDistance(bolt);
             Char hit = Actor.findChar(bolt.path.get(distance));
             int aimedDistance = bolt.path.indexOf(target);
-            if (aimedDistance > 0 && aimedDistance <= distance && (aimed instanceof Y || aimed instanceof YRescuer)) {
+            if (aimedDistance > 0 && aimedDistance <= distance && Y.isY(aimed)) {
                 hit = aimed;
             }
-            YRescueJourney punishment = hit instanceof Y || hit instanceof YRescuer
-                    ? YRescueJourney.beginPunishment(user) : null;
-            if (punishment != null) {
+            if (Y.isY(hit)) {
                 Camoflage.dispel();
                 curBlaster.blasterUsed(false);
-                punishment.travel();
+                Y.onZap((NPC) hit, user);
                 return;
             }
 

@@ -33,6 +33,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Targeted;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.effects.Speck;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
 import com.wafitz.pixelspacebase.items.weapon.missiles.HunterDisc;
@@ -113,12 +114,19 @@ public class Item implements Bundlable {
     public int rescueLootJourney;
     public int rescueLootId;
 
+    public boolean canQuickslot(Hero hero) {
+        return defaultAction != null || hero.heroClass == HeroClass.SHAPESHIFTER && canBeThrown(hero);
+    }
+
     public boolean doPickUp(Hero hero) {
         if (collect(hero.belongings.backpack)) {
             com.wafitz.pixelspacebase.actors.buffs.YRescueJourney journey = hero.buff(
                     com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
             if (journey != null) journey.recordArenaLoot(this);
 
+            if (canQuickslot(hero)) {
+                SpacebaseRun.quickslot.assignPickup(this, hero.belongings.backpack, PixelSpacebase.quickSlots());
+            }
             GameScene.pickUp(this);
             Sample.INSTANCE.play(Assets.SND_ITEM);
             hero.spendAndNext(TIME_TO_PICK_UP);
@@ -190,8 +198,7 @@ public class Item implements Bundlable {
         }
         // Refresh dynamic cache/ability actions before deciding what the slot does.
         ArrayList<String> available = actions(hero);
-        boolean specialAction = defaultAction != null && !AC_THROW.equals(defaultAction)
-                && !(this instanceof com.wafitz.pixelspacebase.items.blasters.Blaster);
+        boolean specialAction = defaultAction != null && !AC_THROW.equals(defaultAction);
         if (specialAction) {
             if (available.contains(defaultAction)) execute(hero, defaultAction);
             else if (this instanceof EquipableItem && available.contains("EQUIP")) execute(hero, "EQUIP");
@@ -208,7 +215,8 @@ public class Item implements Bundlable {
 
     protected void onThrow(int cell) {
         Char enemy = Actor.findChar(cell);
-        if (curUser.heroClass == HeroClass.SHAPESHIFTER && enemy != null && enemy != curUser) {
+        if (curUser.heroClass == HeroClass.SHAPESHIFTER && !(this instanceof Blaster)
+                && enemy != null && enemy != curUser) {
             if (Char.hit(curUser, enemy, false)) {
                 int damage = shapeshifterThrowDamage();
                 damage = Math.max(damage - enemy.drRoll(), 0);

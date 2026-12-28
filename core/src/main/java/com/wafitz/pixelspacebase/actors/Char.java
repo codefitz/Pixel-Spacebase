@@ -39,6 +39,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Vertigo;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroSubClass;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.actors.mobs.MaskedPrisoner;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -139,7 +140,7 @@ public abstract class Char extends Actor {
                 HoverPod pod = HoverPod.equipped((Hero) enemy);
                 if (pod != null && enemy.buff(TimeFolder.timeStasis.class) == null) {
                     if (visibleFight) Sample.INSTANCE.play(Assets.SND_HIT);
-                    pod.absorbHit((Hero) enemy);
+                    pod.absorbHit((Hero) enemy, this);
                     enemy.sprite.flash();
                     return true;
                 }
@@ -177,6 +178,7 @@ public abstract class Char extends Actor {
                 Camera.main.shake(GameMath.gate(1, shake, 5), 0.3f);
 
             enemy.damage(effectiveDamage, this);
+            if (this instanceof Hero) ((Hero) this).afterWeaponHit(enemy, effectiveDamage);
 
             if (buff(FlameOn.class) != null)
                 buff(FlameOn.class).proc(enemy);
@@ -186,7 +188,8 @@ public abstract class Char extends Actor {
             enemy.sprite.bloodBurstA(sprite.center(), effectiveDamage);
             enemy.sprite.flash();
 
-            if (!enemy.isAlive() && visibleFight) {
+            // A fleeing Security boss leaves the map with half its health.
+            if (!enemy.isAlive() && visibleFight && !(enemy instanceof MaskedPrisoner && enemy.HP > 0)) {
                 if (enemy == SpacebaseRun.hero) {
 
                     SpacebaseRun.fail(getClass());
@@ -261,6 +264,10 @@ public abstract class Char extends Actor {
     }
 
     public void damage(int dmg, Object src) {
+        damage(dmg, src, false);
+    }
+
+    protected void damage(int dmg, Object src, boolean bypassShield) {
 
         if (!isAlive() || dmg < 0) {
             return;
@@ -288,8 +295,7 @@ public abstract class Char extends Actor {
             }
         }
 
-        //FIXME: when I add proper damage properties, should add an IGNORES_SHIELDS property to use here.
-        if (src instanceof Hunger || SHLD == 0) {
+        if (bypassShield || src instanceof Hunger || SHLD == 0) {
             HP -= dmg;
         } else if (SHLD >= dmg) {
             SHLD -= dmg;
@@ -432,8 +438,12 @@ public abstract class Char extends Actor {
     }
 
     public void move(int step) {
+        move(step, false);
+    }
 
-        if (SpacebaseRun.level.adjacent(step, pos) && buff(Vertigo.class) != null) {
+    public void move(int step, boolean teleporting) {
+
+        if (!teleporting && SpacebaseRun.level.adjacent(step, pos) && buff(Vertigo.class) != null) {
             sprite.interruptMotion();
             int newPos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
             if (!(Level.passable[newPos] || Level.avoid[newPos]) || Actor.findChar(newPos) != null)

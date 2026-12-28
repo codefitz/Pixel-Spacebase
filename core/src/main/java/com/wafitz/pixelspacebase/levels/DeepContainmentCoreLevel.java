@@ -26,6 +26,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.ContainmentMass;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.particles.FlameParticle;
 import com.wafitz.pixelspacebase.items.Heap;
@@ -66,6 +67,36 @@ public class DeepContainmentCoreLevel extends Level {
     private int stairs = -1;
     private boolean enteredArena = false;
     private boolean keyDropped = false;
+
+    // The east tile of the starting room stays intact when the arena seals.
+    private int shortcutDoorCell() {
+        return (stairs >= 0 ? stairs : entrance) + 1;
+    }
+
+    public int openShortcutDoor() {
+        int cell = shortcutDoorCell();
+        map[cell] = Terrain.ENTRANCE;
+        buildFlagMaps();
+        return cell;
+    }
+
+    public boolean isShortcutDoor(int cell) {
+        return cell == shortcutDoorCell() && map[cell] == Terrain.ENTRANCE;
+    }
+
+    public int campaignEntrance() {
+        int door = shortcutDoorCell();
+        return entrance < 0 && isShortcutDoor(door) ? door : entrance;
+    }
+
+    public boolean shortcutMeltsOnRetreat() {
+        if (!enteredArena) return true;
+        for (Mob mob : mobs) {
+            if (mob.isAlive() && (mob instanceof ContainmentMass.BurningFist
+                    || mob instanceof ContainmentMass.RottingFist)) return true;
+        }
+        return false;
+    }
 
     @Override
     public String tilesTex() {
@@ -257,7 +288,7 @@ public class DeepContainmentCoreLevel extends Level {
                             isPlasmaCell(boss.pos) ||
                             SpacebaseRun.visible[boss.pos]);
             GameScene.add(boss);
-            boss.spawnFists();
+            boss.spawnAngels();
 
             stairs = entrance;
             entrance = -1;
@@ -284,9 +315,18 @@ public class DeepContainmentCoreLevel extends Level {
         return super.drop(item, cell);
     }
 
+    public boolean isEscapePodHatch(int cell, int tile) {
+        return cell == exit && (tile == Terrain.LOCKED_EXIT || tile == Terrain.UNLOCKED_EXIT
+                || tile == Terrain.EXIT);
+    }
+
     @Override
     public String tileName(int tile) {
         switch (tile) {
+            case Terrain.LOCKED_EXIT:
+            case Terrain.UNLOCKED_EXIT:
+            case Terrain.EXIT:
+                return Messages.get(this, "escape_hatch_name");
             case Terrain.WATER:
                 return Messages.get(DeepContainmentDeckLevel.class, "plasma_name");
             case Terrain.LIGHTEDVENT:
@@ -304,6 +344,11 @@ public class DeepContainmentCoreLevel extends Level {
     @Override
     public String tileDesc(int tile) {
         switch (tile) {
+            case Terrain.LOCKED_EXIT:
+                return Messages.get(this, "escape_hatch_locked");
+            case Terrain.UNLOCKED_EXIT:
+            case Terrain.EXIT:
+                return Messages.get(this, "escape_hatch_open");
             case Terrain.WATER:
                 return Messages.get(DeepContainmentDeckLevel.class, "plasma_desc");
             case Terrain.STATUE:

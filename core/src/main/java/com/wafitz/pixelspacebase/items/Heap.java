@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.items;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.levels.AlienPlanetLevel;
 import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
@@ -31,6 +32,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.ConfusedShapeshifter;
 import com.wafitz.pixelspacebase.actors.mobs.Turret;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.MakerBot;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.Splash;
@@ -58,6 +60,7 @@ import com.wafitz.pixelspacebase.mines.Mine.Device;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
+import com.wafitz.pixelspacebase.windows.WndLeonard;
 import com.wafitz.pixelspacebase.windows.WndQuantumStorage;
 import com.wafitz.pixelspacebase.windows.WndWorkshop;
 import com.watabou.noosa.audio.Sample;
@@ -86,7 +89,21 @@ public class Heap implements Bundlable {
         CMD_TERMINAL,
         EMPTY_SPACESUIT,
         REMAINS,
-        CONFUSEDSHAPESHIFTER
+        CONFUSEDSHAPESHIFTER,
+        PLASMID_VENDOR(ItemSpriteSheet.PLASMID_VENDOR),
+        MODS_STATION(ItemSpriteSheet.MODS_STATION),
+        KITCHENETTE(ItemSpriteSheet.KITCHENETTE),
+        RECYCLE_BIN(ItemSpriteSheet.RECYCLE_BIN);
+
+        final int stationImage;
+
+        Type() {
+            this(0);
+        }
+
+        Type(int stationImage) {
+            this.stationImage = stationImage;
+        }
     }
 
     public Type type = Type.HEAP;
@@ -98,7 +115,12 @@ public class Heap implements Bundlable {
 
     public LinkedList<Item> items = new LinkedList<>();
 
+    public boolean isStation() {
+        return type.stationImage != 0;
+    }
+
     public int image() {
+        if (isStation()) return type.stationImage;
         switch (type) {
             case HEAP:
             case TO_MAKE:
@@ -137,7 +159,7 @@ public class Heap implements Bundlable {
             case CONFUSEDSHAPESHIFTER:
                 if (ConfusedShapeshifter.spawnAt(pos, items) != null) {
                     destroy();
-                } else {
+                } else if (!ConfusedShapeshifter.guardsQuantumChest(items)) {
                     type = Type.CHEST;
                 }
                 break;
@@ -145,8 +167,20 @@ public class Heap implements Bundlable {
                 showWorkshopStorage(hero);
                 return;
             case WORKSHOP_UPGRADE:
-            case MAKER_BENCH:
+                GameScene.show(new WndLeonard(new ItemSprite(image(), null),
+                        Messages.get(WndLeonard.class, "merge_equipment"), hero, false));
+                return;
+            case RECYCLE_BIN:
+                MakerBot.render();
+                return;
+            case PLASMID_VENDOR:
+            case MODS_STATION:
+            case KITCHENETTE:
                 WndWorkshop.open(this);
+                return;
+            case MAKER_BENCH:
+                if (SpacebaseRun.level instanceof AlienPlanetLevel) ((AlienPlanetLevel) SpacebaseRun.level).openBench();
+                else WndWorkshop.open(this);
                 return;
             case CMD_TERMINAL:
                 Turret.spawnAround(hero.pos);
@@ -330,6 +364,11 @@ public class Heap implements Bundlable {
 
     //Note: should not be called to initiate an explosion, but rather by an explosion that is happening.
     public void explode() {
+
+        if (type == Type.CONFUSEDSHAPESHIFTER && ConfusedShapeshifter.guardsQuantumChest(items)) {
+            open(SpacebaseRun.hero);
+            return;
+        }
 
         //breaks open most standard containers, mimics die.
         if (type == Type.CONFUSEDSHAPESHIFTER || type == Type.CHEST || type == Type.WORKSHOP_STORAGE || type == Type.WORKSHOP_UPGRADE || type == Type.MAKER_BENCH || type == Type.EMPTY_SPACESUIT) {
@@ -528,6 +567,7 @@ public class Heap implements Bundlable {
 
     @Override
     public String toString() {
+        if (isStation()) return Messages.get(this, type.name());
         switch (type) {
             case CHEST:
             case CONFUSEDSHAPESHIFTER:
@@ -537,7 +577,7 @@ public class Heap implements Bundlable {
             case WORKSHOP_UPGRADE:
                 return Messages.get(this, "workshop_upgrade");
             case MAKER_BENCH:
-                return Messages.get(this, "maker_bench");
+                return Messages.get(this, SpacebaseRun.level instanceof AlienPlanetLevel ? "colony_bench" : "maker_bench");
             case LOCKED_CHEST:
                 return Messages.get(this, "locked_chest");
             case JAMMED_CHEST:
@@ -556,6 +596,7 @@ public class Heap implements Bundlable {
     }
 
     public String info() {
+        if (isStation()) return Messages.get(this, type.name() + "_desc");
         switch (type) {
             case CHEST:
             case CONFUSEDSHAPESHIFTER:
@@ -565,7 +606,7 @@ public class Heap implements Bundlable {
             case WORKSHOP_UPGRADE:
                 return Messages.get(this, "workshop_upgrade_desc");
             case MAKER_BENCH:
-                return Messages.get(this, "maker_bench_desc");
+                return Messages.get(this, SpacebaseRun.level instanceof AlienPlanetLevel ? "colony_bench_desc" : "maker_bench_desc");
             case LOCKED_CHEST:
                 return Messages.get(this, "locked_chest_desc");
             case JAMMED_CHEST:

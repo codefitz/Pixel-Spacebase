@@ -43,6 +43,7 @@ import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
 import com.wafitz.pixelspacebase.messages.Languages;
+import com.wafitz.pixelspacebase.levels.LastLevel.Rescue;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.ui.QuickSlotButton;
 import com.watabou.noosa.Game;
@@ -78,6 +79,11 @@ public enum Rankings {
         Record rec = new Record();
 
         rec.cause = cause;
+        Rescue.Launch launch = Rescue.launch();
+        if (win && launch != null) {
+            rec.rescued = launch.rescued;
+            rec.cat = launch.cat;
+        }
         rec.win = win;
         rec.heroClass = SpacebaseRun.hero.heroClass;
         rec.armorTier = SpacebaseRun.hero.tier();
@@ -269,6 +275,8 @@ public enum Rankings {
         private static final String ID = "gameID";
 
         public Class cause;
+        private int rescued = -1; // Older victories have no crew manifest.
+        private boolean cat;
         public boolean win;
 
         public HeroClass heroClass;
@@ -282,6 +290,10 @@ public enum Rankings {
         int score;
 
         public String desc() {
+            if (rescued >= 0) {
+                String key = rescued == 7 ? "crew" : "escape";
+                return Messages.get(this, cat ? key + "_cat" : key, rescued);
+            }
             if (cause == null) {
                 if (info != null) {
                     //support for pre-0.3.4 saves
@@ -330,6 +342,8 @@ public enum Rankings {
                 cause = bundle.getClass(CAUSE);
             }
 
+            rescued = bundle.contains("rescued") ? bundle.getInt("rescued") : -1;
+            cat = bundle.getBoolean("cat");
             win = bundle.getBoolean(WIN);
             score = bundle.getInt(SCORE);
 
@@ -351,6 +365,10 @@ public enum Rankings {
             if (info != null) bundle.put(REASON, info);
             else bundle.put(CAUSE, cause);
 
+            if (rescued >= 0) {
+                bundle.put("rescued", rescued);
+                bundle.put("cat", cat);
+            }
             bundle.put(WIN, win);
             bundle.put(SCORE, score);
 

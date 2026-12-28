@@ -22,7 +22,12 @@ package com.wafitz.pixelspacebase.actors.hero;
 
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.Badges;
+import com.wafitz.pixelspacebase.BuildConfig;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.items.Powercell;
+import com.wafitz.pixelspacebase.items.TorchBattery;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.equippablemodules.PortableMaker;
 import com.wafitz.pixelspacebase.items.plasmids.HealingPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.SecurityPlasmid;
 import com.wafitz.pixelspacebase.items.equippablemodules.StealthModule;
@@ -73,6 +78,18 @@ public enum HeroClass {
             case CAPTAIN:
                 initCaptain(hero);
                 break;
+        }
+
+        if (BuildConfig.DEBUG) {
+            PortableMaker tunneler = PortableMaker.fullyCharged();
+            if (tunneler.identify().collect()) {
+                SpacebaseRun.quickslot.setSlot(2, tunneler);
+            }
+            new HoverPod().identify().collect();
+            if (this == DM3000) {
+                new TorchBattery().quantity(2).identify().collect();
+                new Powercell().collect();
+            }
         }
 
         hero.updateAwareness();

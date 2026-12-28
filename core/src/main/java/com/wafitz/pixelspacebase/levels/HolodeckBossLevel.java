@@ -151,7 +151,7 @@ public class HolodeckBossLevel extends Level {
         Painter.fill(this, LEFT, TOP + HALL_HEIGHT + 1, 1, CHAMBER_HEIGHT, Terrain.BOOKSHELF);
         Painter.fill(this, LEFT + HALL_WIDTH - 1, TOP + HALL_HEIGHT + 1, 1, CHAMBER_HEIGHT, Terrain.BOOKSHELF);
 
-        entrance = (TOP + HALL_HEIGHT + 2 + Random.Int(CHAMBER_HEIGHT - 1)) * width() + LEFT + (/*1 +*/ Random.Int(HALL_WIDTH - 2));
+        entrance = arenaDoor + (1 + CHAMBER_HEIGHT / 2) * width();
         map[entrance] = Terrain.ENTRANCE;
 
         return true;
@@ -161,6 +161,10 @@ public class HolodeckBossLevel extends Level {
     protected void decorate() {
 
         for (int i = 0; i < length(); i++) {
+            // Keep random smoke and debris off the bay and its perimeter.
+            int row = i / width() - TOP - HALL_HEIGHT;
+            if (row >= 0 && row <= CHAMBER_HEIGHT + 1
+                    && Math.abs(i % width() - CENTER) <= HALL_WIDTH / 2 + 1) continue;
             if (map[i] == Terrain.EMPTY && Random.Int(10) == 0) {
                 map[i] = Terrain.EMPTY_DECO;
             } else if (map[i] == Terrain.WALL && Random.Int(8) == 0) {
@@ -168,7 +172,7 @@ public class HolodeckBossLevel extends Level {
             }
         }
 
-        int sign = arenaDoor + width() + 1;
+        int sign = arenaDoor + width() + 2;
         map[sign] = Terrain.SIGN;
     }
 
@@ -341,7 +345,7 @@ public class HolodeckBossLevel extends Level {
     public Group addVisuals() {
         super.addVisuals();
         TextureFilm spacebaseTiles = new TextureFilm(
-                Assets.TILES_HABITATION_RING, SpacebaseTilemap.SIZE, SpacebaseTilemap.SIZE);
+                Assets.HOLODECK_ARRIVAL, SpacebaseTilemap.SIZE, SpacebaseTilemap.SIZE);
         // The arrival chamber, its surrounding wall ring and the arena threshold
         // are physical Habitat hardware in both holodeck power states.
         for (int y = TOP + HALL_HEIGHT; y <= TOP + HALL_HEIGHT + CHAMBER_HEIGHT + 1; y++) {
@@ -354,18 +358,18 @@ public class HolodeckBossLevel extends Level {
         return visuals;
     }
 
-    private static class SpacebaseEntranceTile extends Image {
+    private class SpacebaseEntranceTile extends Image {
         private final int cell;
         private final TextureFilm tileset;
         private int terrain = Integer.MIN_VALUE;
         private boolean hasVisual;
 
         SpacebaseEntranceTile(int cell, TextureFilm tileset) {
-            super(Assets.TILES_HABITATION_RING);
+            super(Assets.HOLODECK_ARRIVAL);
             this.cell = cell;
             this.tileset = tileset;
-            x = cell % SpacebaseRun.level.width() * SpacebaseTilemap.SIZE;
-            y = cell / SpacebaseRun.level.width() * SpacebaseTilemap.SIZE;
+            x = cell % HolodeckBossLevel.this.width() * SpacebaseTilemap.SIZE;
+            y = cell / HolodeckBossLevel.this.width() * SpacebaseTilemap.SIZE;
             updateTerrain();
             visible = hasVisual && Level.discoverable[cell];
         }
@@ -373,36 +377,44 @@ public class HolodeckBossLevel extends Level {
         @Override
         public void update() {
             super.update();
-            if (SpacebaseRun.level.map[cell] != terrain) updateTerrain();
+            if (map[cell] != terrain) updateTerrain();
             visible = hasVisual && Level.discoverable[cell];
         }
 
         private void updateTerrain() {
-            terrain = SpacebaseRun.level.map[cell];
-            int visual;
-            switch (terrain) {
-                case Terrain.ENTRANCE:
-                case Terrain.EXIT:
-                case Terrain.LOCKED_EXIT:
-                case Terrain.UNLOCKED_EXIT:
-                case Terrain.EMPTY:
-                case Terrain.EMPTY_DECO:
-                case Terrain.EMPTY_SP:
-                    visual = HabitationRingLevel.TRANSPORTER_FLOOR_VISUAL;
-                    break;
-                case Terrain.CHASM:
-                case Terrain.WATER:
-                    // Leave open space and the water layer unobscured.
-                    visual = -1;
-                    break;
-                default:
-                    // Use normal Habitat walls and door states, not simulation masonry.
-                    visual = SpacebaseTilemap.defaultVisuals.get(terrain, -1);
-            }
-            if (visual >= 0) {
-                frame(tileset.get(visual));
-            }
+            terrain = map[cell];
+            int visual = arrivalVisual(cell);
+            if (visual >= 0) frame(tileset.get(visual));
             hasVisual = visual >= 0;
+        }
+    }
+
+    int arrivalVisual(int cell) {
+        int dx = cell % width() - CENTER;
+        int row = cell / width() - TOP - HALL_HEIGHT;
+        switch (map[cell]) {
+            case Terrain.WALL:
+            case Terrain.WALL_DECO:
+                if (row == 0) return 20 + dx;
+                if (row == CHAMBER_HEIGHT + 1) return Math.abs(dx) <= HALL_WIDTH / 2
+                        ? 28 : dx < 0 ? 27 : 29;
+                return dx < 0 ? 25 : 26;
+            case Terrain.BOOKSHELF: return 10;
+            case Terrain.SIGN: return 11;
+            case Terrain.DOOR: return 12;
+            case Terrain.OPEN_DOOR: return 13;
+            case Terrain.LOCKED_DOOR: return 14;
+            case Terrain.ENTRANCE:
+            case Terrain.EMPTY:
+            case Terrain.EMPTY_DECO:
+            case Terrain.EMPTY_SP:
+                // Older saves have an offset pad or terminal. Keep the platform compact there.
+                if (entrance != arenaDoor + 2 * width() || map[entrance - width() + 1] == Terrain.SIGN) {
+                    return cell == entrance ? 15 : 0;
+                }
+                return Math.abs(dx) <= 1 ? 2 + (row - 1) * 3 + dx : 0;
+            default:
+                return -1;
         }
     }
 }

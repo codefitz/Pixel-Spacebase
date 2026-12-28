@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase.actors.blobs;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -34,13 +35,18 @@ public class HealingTank extends MedicalTerminal {
 
     @Override
     protected boolean affectHero(Hero hero) {
-        if (hero.HP >= hero.HT) {
+        if (!needsRecovery(hero, SpacebaseRun.level.map[pos])) {
             return false;
         }
 
         Buff.affect(hero, TankHealing.class).reset(pos);
         SpacebaseRun.hero.interrupt();
         return true;
+    }
+
+    private static boolean needsRecovery(Hero hero, int terrain) {
+        return terrain == Terrain.REPAIR_BAY ? RepairBay.needsRepair(hero)
+                : terrain == Terrain.HEALING_TANK && hero.heroClass != HeroClass.DM3000 && hero.HP < hero.HT;
     }
 
     @Override
@@ -72,15 +78,14 @@ public class HealingTank extends MedicalTerminal {
 
         @Override
         public boolean act() {
-            if (!(target instanceof Hero)
-                    || target.pos != pos
-                    || SpacebaseRun.level.map[pos] != Terrain.HEALING_TANK) {
+            if (!(target instanceof Hero) || target.pos != pos) {
                 detach();
                 return true;
             }
 
             Hero hero = (Hero) target;
-            if (hero.HP >= hero.HT) {
+            int terrain = SpacebaseRun.level.map[pos];
+            if (!needsRecovery(hero, terrain)) {
                 detach();
                 return true;
             }
@@ -88,8 +93,10 @@ public class HealingTank extends MedicalTerminal {
             partial += STEP;
             if (partial >= HEAL_DELAY) {
                 partial -= HEAL_DELAY;
-                if (hero.medicalHealing(1) > 0 && hero.sprite != null) {
-                    hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
+                boolean repairs = terrain == Terrain.REPAIR_BAY;
+                int restored = repairs ? RepairBay.repair(hero) : hero.medicalHealing(1);
+                if (restored > 0 && hero.sprite != null) {
+                    hero.sprite.emitter().burst(Speck.factory(repairs ? Speck.STEAM : Speck.HEALING), 1);
                 }
             }
 
@@ -109,12 +116,17 @@ public class HealingTank extends MedicalTerminal {
 
         @Override
         public String toString() {
-            return Messages.get(this, "name");
+            return Messages.get(this, atRepairBay() ? "repair_name" : "name");
         }
 
         @Override
         public String desc() {
-            return Messages.get(this, "desc");
+            return Messages.get(this, atRepairBay() ? "repair_desc" : "desc");
+        }
+
+        private boolean atRepairBay() {
+            return SpacebaseRun.level != null && pos >= 0 && pos < SpacebaseRun.level.length()
+                    && SpacebaseRun.level.map[pos] == Terrain.REPAIR_BAY;
         }
 
         private static final String POS = "pos";

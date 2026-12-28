@@ -9,6 +9,7 @@
 package com.wafitz.pixelspacebase.actors.mobs;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.items.quest.HardLightEmitter;
@@ -45,7 +46,7 @@ public class HolodeckLegionary extends Mob {
 
     @Override
     public void die(Object cause) {
-        if (SpacebaseRun.level instanceof HabitationRingLevel
+        if (!Statistics.yGone() && SpacebaseRun.level instanceof HabitationRingLevel
                 && !Y.Quest.isHolodeckPoweredDown()) {
             SpacebaseRun.level.drop(new HardLightEmitter(), pos).sprite.drop();
         }

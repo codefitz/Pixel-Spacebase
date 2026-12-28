@@ -27,10 +27,12 @@ import com.wafitz.pixelspacebase.actors.buffs.IntruderAlert;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.buffs.Paranoid;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
+import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
 import com.wafitz.pixelspacebase.actors.buffs.StrandedRoomRescue;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Quartermaster;
@@ -41,9 +43,9 @@ import com.wafitz.pixelspacebase.items.Clone;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Heap;
-import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
 import com.wafitz.pixelspacebase.levels.EngineeringBossLevel;
@@ -53,6 +55,7 @@ import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
 import com.wafitz.pixelspacebase.levels.DeadEndLevel;
 import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.DeepContainmentDeckLevel;
+import com.wafitz.pixelspacebase.items.EscapePodOverride;
 import com.wafitz.pixelspacebase.levels.LastLevel;
 import com.wafitz.pixelspacebase.levels.LastWorkshopLevel;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -61,6 +64,7 @@ import com.wafitz.pixelspacebase.levels.MaintenanceLevel;
 import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.SecurityBlockLevel;
 import com.wafitz.pixelspacebase.levels.Room;
+import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -159,6 +163,8 @@ public class SpacebaseRun {
 
     public static long seed;
     private static boolean allowLegacyDecks;
+    private static final String HULL_LISTENER_DECKS = "hullListenerDecks";
+    private static int hullListenerDecks;
 
     public static void init() {
 
@@ -169,6 +175,7 @@ public class SpacebaseRun {
 
         seed = SpacebaseSeed.randomSeed();
         allowLegacyDecks = false;
+        hullListenerDecks = 0;
 
         Actor.clear();
         Actor.resetNextID();
@@ -209,6 +216,7 @@ public class SpacebaseRun {
         Leonard.Quest.reset();
         Y.Quest.reset();
         StationCat.Quest.reset();
+        LastLevel.Rescue.reset();
 
         Generator.initArtifacts();
         hero = new Hero();
@@ -243,6 +251,9 @@ public class SpacebaseRun {
 
         Level level;
         switch (depth) {
+            case 0:
+                level = new com.wafitz.pixelspacebase.levels.CompactorLevel();
+                break;
             case 1:
             case 2:
             case 3:
@@ -300,11 +311,25 @@ public class SpacebaseRun {
 
         resetVisibilityForLevel(level);
         level.create();
+        if (depth == 0) return level;
 
-        if (!isRescueSideLevel()) recordHunterSuitPlacement(level);
+        if (!isRescueSideLevel()) {
+            recordHunterSuitPlacement(level);
+            hullListenerDecks = placeHullListener(level, hullListenerDecks);
+        }
         Statistics.qualifiedForNoKilling = !bossLevel();
 
         return level;
+    }
+
+    static int placeHullListener(Level generated, int occupiedDecks) {
+        int deck = 1 << depth;
+        if (!(generated instanceof DeadEndLevel) && Integer.bitCount(occupiedDecks) < 2
+                && (occupiedDecks & deck) == 0
+                && HullListener.place(generated, hero, depth, seed) != null) {
+            return occupiedDecks | deck;
+        }
+        return occupiedDecks;
     }
 
     static void recordHunterSuitPlacement(Level generated) {
@@ -313,15 +338,11 @@ public class SpacebaseRun {
         for (Heap heap : generated.heaps.values()) {
             if (generated.isDoorlessRoomCell(heap.pos)) continue;
             switch (heap.type) {
-                case WORKSHOP_UPGRADE:
-                    if (depth >= WorkshopCatalog.HUNTER_SUIT_DECK
-                            && !isChallenged(Challenges.NO_ARMOR)) {
-                        Statistics.firstHunterSuitDeck = depth;
-                        return;
-                    }
-                    break;
                 case HEAP:
                 case CHEST:
+                case LOCKED_CHEST:
+                case JAMMED_CHEST:
+                case CRYSTAL_CHEST:
                 case TO_MAKE:
                 case REMAINS:
                     for (Item item : heap.items) {
@@ -333,6 +354,26 @@ public class SpacebaseRun {
                     break;
             }
         }
+    }
+
+    static void placeBiologicalDetector(Level deck) {
+        if (isRescueSideLevel() || depth != Statistics.firstHunterSuitDeck
+                || Statistics.biologicalDetectorFound) return;
+
+        for (Heap heap : deck.heaps.values()) {
+            for (Item item : heap.items) {
+                if (item instanceof BiologicalDetector) return;
+            }
+        }
+
+        for (int offset : PathFinder.NEIGHBOURS4) {
+            int cell = deck.entrance + offset;
+            if (deck.insideMap(cell) && deck.map[cell] == Terrain.EMPTY && deck.heaps.get(cell) == null) {
+                deck.drop(new BiologicalDetector(), cell);
+                return;
+            }
+        }
+        deck.drop(new BiologicalDetector(), deck.entrance);
     }
 
     /** Empty for station decks; future side journeys use a separate save namespace. */
@@ -469,7 +510,7 @@ public class SpacebaseRun {
 
     // wafitz.v1 - You get a shop, you get a shop, every level get's a shop!
     public static boolean workshopOnLevel() {
-        return !isRescueSideLevel() && !bossLevel();
+        return depth > 0 && !isRescueSideLevel() && !bossLevel();
     }
 
     public static boolean bossLevel() {
@@ -496,6 +537,9 @@ public class SpacebaseRun {
     public static void switchLevel(final Level level, int pos) {
 
         SpacebaseRun.level = level;
+        PathFinder.setMapSize(level.width(), level.height());
+        if (Statistics.yGone()) level.mobs.removeIf(Y::isY);
+        LastLevel.Rescue.reconcile(level, pos);
         Workshop.reconcileStorageChest(level);
         Actor.init();
 
@@ -503,8 +547,8 @@ public class SpacebaseRun {
             Y.Quest.discardProjections(level);
         }
 
-        PathFinder.setMapSize(level.width(), level.height());
         resetVisibilityForLevel(level);
+        placeBiologicalDetector(level);
 
         Actor respawner = level.respawner();
         if (respawner != null) {
@@ -512,13 +556,17 @@ public class SpacebaseRun {
         }
 
         hero.pos = pos != -1 ? pos : level.exit;
+        if (level instanceof SecurityBossLevel) ((SecurityBossLevel) level).arrive();
+        if (level instanceof DeepContainmentCoreLevel && level.locked) {
+            Buff.affect(hero, LockedFloor.class);
+        }
         YRescueJourney journey = hero.buff(YRescueJourney.class);
         if (journey != null) {
             journey.arrived(depth);
             journey = journey.resumeSuspendedRescue(hero);
         }
-        YRescuer.placeOn(level);
-        if (level.isDoorlessRoomCell(hero.pos)) {
+        if (depth != 0 && !Statistics.yGone()) YRescuer.placeOn(level);
+        if (!Statistics.yGone() && level.isDoorlessRoomCell(hero.pos)) {
             Buff.affect(hero, StrandedRoomRescue.class);
         } else {
             Buff.detach(hero, StrandedRoomRescue.class);
@@ -553,7 +601,7 @@ public class SpacebaseRun {
     }
 
     static int fallTargetDepth(int currentDepth) {
-        return currentDepth > 1 ? previousDepth(currentDepth) : currentDepth + 1;
+        return currentDepth == 0 ? 1 : previousDepth(currentDepth);
     }
 
     public static void dropHeapToDepth(Heap heap, int depth) {
@@ -655,7 +703,7 @@ public class SpacebaseRun {
         }
     }
 
-    private static void writeBundleAtomically(String fileName, Bundle bundle) throws IOException {
+    static void writeBundleAtomically(String fileName, Bundle bundle) throws IOException {
         String tempFileName = fileName + TEMP_SAVE_SUFFIX;
         String backupFileName = fileName + BACKUP_SAVE_SUFFIX;
 
@@ -710,6 +758,7 @@ public class SpacebaseRun {
             version = Game.versionCode;
             bundle.put(VERSION, version);
             bundle.put(SEED, seed);
+            bundle.put(HULL_LISTENER_DECKS, hullListenerDecks);
             bundle.put("allowLegacyDecks", allowLegacyDecks);
             bundle.put(CHALLENGES, challenges);
             bundle.put(HERO, hero);
@@ -751,6 +800,7 @@ public class SpacebaseRun {
             Leonard.Quest.storeInBundle(quests);
             Y.Quest.storeInBundle(quests);
             StationCat.Quest.storeInBundle(quests);
+            LastLevel.Rescue.storeInBundle(quests);
             bundle.put(QUESTS, quests);
 
             Room.storeRoomsInBundle(bundle);
@@ -788,6 +838,8 @@ public class SpacebaseRun {
     }
 
     public static void saveAll() throws IOException {
+        // A pause during the switch to the ending must not recreate the deleted save.
+        if (LastLevel.Rescue.launch() != null) return;
         if (hero.isAlive()) {
 
             Actor.fixTime();
@@ -817,6 +869,7 @@ public class SpacebaseRun {
         Bundle bundle = gameBundle(fileName);
 
         version = bundle.getInt(VERSION);
+        hullListenerDecks = bundle.getInt(HULL_LISTENER_DECKS);
 
         seed = bundle.contains(SEED) ? bundle.getLong(SEED) : SpacebaseSeed.randomSeed();
         // Only games predating run ownership may load unmarked deck files.
@@ -868,12 +921,14 @@ public class SpacebaseRun {
                 Leonard.Quest.restoreFromBundle(quests);
                 Y.Quest.restoreFromBundle(quests);
                 StationCat.Quest.restoreFromBundle(quests);
+                LastLevel.Rescue.restoreFromBundle(quests);
             } else {
                 Hologram.Quest.reset();
                 Quartermaster.Quest.reset();
                 Leonard.Quest.reset();
                 Y.Quest.reset();
                 StationCat.Quest.reset();
+                LastLevel.Rescue.reset();
             }
 
             Room.restoreRoomsFromBundle(bundle);
@@ -893,9 +948,17 @@ public class SpacebaseRun {
         parts = bundle.getInt(PARTS);
 
         Statistics.restoreFromBundle(bundle);
+        // Some legacy saves have override progress without the original pickup flag.
+        if (Statistics.rescueCradleDepths != 0 || hero.belongings.getItem(EscapePodOverride.class) != null) {
+            Statistics.amuletObtained = true;
+        }
         YRescueJourney journey = hero.buff(YRescueJourney.class);
         if (journey != null && !journey.isPunishment() && journey.rescueDepth > 0) {
             Statistics.yRescueDepartures = Math.max(1, Math.max(Statistics.yRescueDepartures, journey.journeyId));
+        }
+        if (!bundle.contains(Statistics.SEALED_ROOM_FALLS)) {
+            Statistics.sealedRoomFalls = Statistics.yRescueDepartures;
+            if (hero.buff(StrandedRoomRescue.class) != null) Statistics.sealedRoomFalls++;
         }
         if (fullLoad && !isRescueSideLevel()) {
             Y.Quest.reconcileHolodeckState(hero, depth, Statistics.deepestFloor);
@@ -906,7 +969,7 @@ public class SpacebaseRun {
 
         droppedItems = new SparseArray<>();
         droppedHeaps = new SparseArray<>();
-        for (int i = 1; i <= Statistics.deepestFloor + 1; i++) {
+        for (int i = 0; i <= Statistics.deepestFloor + 1; i++) {
             ArrayList<Item> dropped = new ArrayList<>();
             if (bundle.contains(Messages.format(DROPPED, i)))
                 for (Bundlable b : bundle.getCollection(Messages.format(DROPPED, i))) {
@@ -1016,7 +1079,7 @@ public class SpacebaseRun {
             if (saves != null) for (File save : saves) {
                 if (save.getName().startsWith(gameFile(cl) + ".rescue.")) Game.instance.deleteFile(save.getName());
             }
-            for (int depth = 1; depth <= 26; depth++) {
+            for (int depth = 0; depth <= 26; depth++) {
                 Game.instance.deleteFile(Messages.format(depthFile(cl), depth));
             }
         }
@@ -1043,6 +1106,7 @@ public class SpacebaseRun {
     }
 
     public static void fail(Class cause) {
+        if (BuildConfig.DEBUG) return;
         if (hero.belongings.getItem(Clone.class) == null) {
             Rankings.INSTANCE.submit(false, cause);
         }
@@ -1129,6 +1193,12 @@ public class SpacebaseRun {
         }
 
         if (!restrictMazeRoute(ch, to)) return null;
+        if (ch == hero && !ch.flying) {
+            // PathFinder still allows the selected destination, even when excluded from transit.
+            for (int i = 0; i < passable.length; i++) {
+                if (passable[i] && level.isPlasmaCell(i)) passable[i] = false;
+            }
+        }
 
         for (Char c : Actor.chars()) {
             if (visible[c.pos]) {
@@ -1169,7 +1239,7 @@ public class SpacebaseRun {
 
     }
 
-    /** Maze routes may use torch sight, never stored exploration or Hunter scans. */
+    /** Maze routes may use explored or mapped terrain, including old torchlight. */
     private static boolean restrictMazeRoute(Char ch, int target) {
         if (ch != hero || !(level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel)) return true;
         com.wafitz.pixelspacebase.levels.DarkMazeLevel maze =

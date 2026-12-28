@@ -76,6 +76,8 @@ abstract public class MissileWeapon extends Weapon {
         } else {
             if (!curUser.shoot(enemy, this)) {
                 miss(cell);
+            } else if (this instanceof Nanobots) {
+                Nanobots.infest(enemy);
             } else if (!(this instanceof HunterDisc)) {
 
                 int bonus = TargetingModule.getBonus(curUser, TargetingModule.Aim.class);

@@ -21,9 +21,9 @@
 package com.wafitz.pixelspacebase.items.weapon.missiles;
 
 import com.wafitz.pixelspacebase.actors.Char;
-import com.wafitz.pixelspacebase.actors.buffs.Bleeding;
+import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
-import com.wafitz.pixelspacebase.items.Item;
+import com.watabou.utils.Bundle;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.watabou.utils.Random;
 
@@ -49,29 +49,45 @@ public class Nanobots extends MissileWeapon {
         return 17;
     }
 
-    public Nanobots() {
-        this(1);
-    }
-
-    private Nanobots(int number) {
-        super();
-        quantity = number;
-    }
-
-    @Override
-    public int proc(Char attacker, Char defender, int damage) {
-        Buff.affect(defender, Bleeding.class).set(damage);
-        return super.proc(attacker, defender, damage);
-    }
-
-    @Override
-    public Item random() {
-        quantity = Random.Int(5, 12);
-        return this;
-    }
-
     @Override
     public int cost() {
-        return 15 * quantity;
+        return 150 * quantity;
+    }
+
+    static void infest(Char enemy) {
+        if (enemy instanceof Mob && ((Mob) enemy).hostile && !((Mob) enemy).ally && enemy.isAlive()) {
+            Buff.affect(enemy, Swarm.class);
+            if (enemy.sprite != null) enemy.sprite.flashBlue();
+        }
+    }
+
+    public static class Swarm extends Buff {
+        private int turnsLeft = 3;
+
+        public boolean interruptsTurn() {
+            boolean boss = target.properties().contains(Char.Property.BOSS);
+            int effect = Random.Int(3);
+            if (target.sprite != null) target.sprite.flashBlue();
+            if (effect != 0) {
+                int damage = Random.IntRange(2, 5);
+                if (boss) damage = Math.min(damage, target.HP - 1);
+                if (damage > 0) target.damage(damage, this);
+                if (!target.isAlive()) return true;
+            }
+            if (boss && --turnsLeft == 0) detach();
+            return effect != 1;
+        }
+
+        @Override
+        public void storeInBundle(Bundle bundle) {
+            super.storeInBundle(bundle);
+            bundle.put("turnsLeft", turnsLeft);
+        }
+
+        @Override
+        public void restoreFromBundle(Bundle bundle) {
+            super.restoreFromBundle(bundle);
+            turnsLeft = bundle.getInt("turnsLeft");
+        }
     }
 }

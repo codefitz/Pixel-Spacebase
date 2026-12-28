@@ -1,11 +1,17 @@
 package com.wafitz.pixelspacebase.actors.buffs;
 
+import com.wafitz.pixelspacebase.actors.mobs.npcs.NPC;
 import com.wafitz.pixelspacebase.Statistics;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.GameScene;
+import com.wafitz.pixelspacebase.windows.WndQuest;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.scenes.InterlevelScene;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -33,6 +39,25 @@ public class YRescueJourney extends Buff {
     public Bundle bossBaseline;
     public boolean bossCommitted;
     private boolean extractionShown;
+    private int searchTurns;
+    private boolean foundY;
+
+    public void markYFound() {
+        foundY = true;
+    }
+
+    public boolean visitingStation() {
+        return phase == Phase.VISITING && destination == Destination.STATION
+                && sourceDepth > 0 && atDestination(SpacebaseRun.depth) && !Statistics.yGone();
+    }
+
+    public void recordHeroTurn() {
+        if (!foundY && visitingStation()) searchTurns++;
+    }
+
+    public boolean searchExpired() {
+        return !foundY && searchTurns >= 50 && visitingStation();
+    }
     private YRescueJourney suspendedRescue;
     public transient volatile boolean resolutionReady;
     private java.util.HashMap<Integer, Integer> acquiredArenaLoot = new java.util.HashMap<>();
@@ -74,7 +99,6 @@ public class YRescueJourney extends Buff {
     }
 
     public static YRescueJourney beginPunishment(Hero hero) {
-        if (Statistics.yPunishedZap) return null;
         YRescueJourney previous = hero.buff(YRescueJourney.class);
         if (previous != null) previous.detach();
 
@@ -85,7 +109,6 @@ public class YRescueJourney extends Buff {
         punishment.destinationIdentity = PUNISHMENT_MAZE;
         punishment.phase = Phase.DEPARTING;
         punishment.suspendedRescue = previous;
-        Statistics.yPunishedZap = true;
         return punishment;
     }
 
@@ -136,6 +159,21 @@ public class YRescueJourney extends Buff {
         InterlevelScene.rescueScatter = phase == Phase.DEPARTING;
     }
 
+    public void departWith(NPC y) {
+        if (destination != Destination.DARK_MAZE) {
+            travel();
+            return;
+        }
+        String message = Messages.get(Y.class, isPunishment() ? "zap_punishment" : "maze_departure");
+        if (Statistics.yVisitedMaze) message += "\n\n" + Messages.get(Y.class, "maze_chase");
+        GameScene.show(new WndQuest(y, message) {
+            @Override public void hide() {
+                super.hide();
+                travel();
+            }
+        });
+    }
+
     public void travel() {
         configureTravel();
         InterlevelScene.mode = InterlevelScene.Mode.RETURN;
@@ -150,6 +188,8 @@ public class YRescueJourney extends Buff {
     public void arrived(int depth) {
         String origin = isPunishment() ? punishmentOriginIdentity() : "";
         boolean atOrigin = origin.isEmpty() ? !SpacebaseRun.isRescueSideLevel() : SpacebaseRun.matchesRescueLevel(origin);
+        // Older saves may already be inside a maze without a visit flag.
+        if (destination == Destination.DARK_MAZE && atDestination(depth)) Statistics.yVisitedMaze = true;
         if (atOrigin && depth == sourceDepth && (phase == Phase.RETURNING || phase == Phase.VISITING)) {
             phase = Phase.COMPLETE;
         } else if (atDestination(depth) && phase == Phase.DEPARTING) {
@@ -210,6 +250,8 @@ public class YRescueJourney extends Buff {
 
     public boolean rescueLethalDefeat() {
         if (!activeBossFight()) return false;
+        if (SpacebaseRun.level instanceof SecurityBossLevel)
+            ((SecurityBossLevel) SpacebaseRun.level).reclaimProperty();
         for (Buff buff : SpacebaseRun.hero.buffs().toArray(new Buff[0])) {
             if (buff.type == buffType.NEGATIVE) buff.detach();
         }
@@ -228,7 +270,7 @@ public class YRescueJourney extends Buff {
         resolutionReady = false;
     }
 
-    public void showBossExtraction() {
+    public void showExtraction() {
         if (phase != Phase.RESOLVING || extractionShown || com.wafitz.pixelspacebase.actors.Actor.isActing()) return;
         if (!resolutionReady) {
             try { SpacebaseRun.saveAll(); }
@@ -239,6 +281,19 @@ public class YRescueJourney extends Buff {
             resolutionReady = true;
         }
         extractionShown = true;
+        if (Statistics.yGone()) {
+            requestReturn();
+            return;
+        }
+        if (destination == Destination.STATION) {
+            GameScene.show(new WndQuest(new YRescuer(), Messages.get(Y.class, "rescue_timeout", sourceDepth)) {
+                @Override public void hide() {
+                    super.hide();
+                    requestReturn();
+                }
+            });
+            return;
+        }
         final com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer y = new com.wafitz.pixelspacebase.actors.mobs.npcs.YRescuer();
         y.pos = SpacebaseRun.hero.pos;
         for (int cell : new int[]{y.pos - 1, y.pos + 1, y.pos - SpacebaseRun.level.width(), y.pos + SpacebaseRun.level.width()}) {
@@ -260,6 +315,8 @@ public class YRescueJourney extends Buff {
 
     @Override public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
+        bundle.put("foundY", foundY);
+        bundle.put("searchTurns", searchTurns);
         bundle.put("journeyVersion", 1);
         bundle.put("sourceDepth", sourceDepth);
         bundle.put("sourcePos", sourcePos);
@@ -285,6 +342,8 @@ public class YRescueJourney extends Buff {
 
     @Override public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        foundY = bundle.getBoolean("foundY");
+        searchTurns = bundle.getInt("searchTurns");
         sourceDepth = bundle.contains("sourceDepth") ? bundle.getInt("sourceDepth") : -1;
         sourcePos = bundle.contains("sourcePos") ? bundle.getInt("sourcePos") : -1;
         rescueDepth = bundle.contains("rescueDepth") ? bundle.getInt("rescueDepth") : -1;

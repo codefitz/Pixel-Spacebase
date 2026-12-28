@@ -6,6 +6,9 @@ import com.wafitz.pixelspacebase.actors.Char;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Domination;
 import com.wafitz.pixelspacebase.actors.buffs.YRescueJourney;
+import com.wafitz.pixelspacebase.items.PetCarrier;
+import com.wafitz.pixelspacebase.items.MedigelContainer;
+import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
@@ -65,6 +68,22 @@ public class StationCatBehaviourTest {
         for (Field f : questState.keySet()) f.set(null, questState.get(f));
         field(StationCat.class, "carriedCat").set(null, previousCarried);
         actors.clear(); actors.addAll(previousActors);
+    }
+
+    @Test
+    public void recyclingOnlyKillsACatInsideTheCarrier() {
+        PetCarrier carrier = new PetCarrier();
+        assertTrue(carrier.resaleValue() > 0);
+        assertTrue(new MedigelContainer().resaleValue() > 0);
+        carrier.onRecycled();
+        StationCat.Quest.markCarried();
+        assertTrue(StationCat.isCarried());
+        carrier.putCat();
+        carrier.onRecycled();
+        assertFalse(carrier.hasCat());
+        assertFalse(StationCat.isCarried());
+        StationCat.Quest.markCarried();
+        assertFalse(StationCat.isCarried());
     }
 
     @Test public void followingCatPreemptsAnExistingHeroTargetEvenWhenHeroIsCloser() throws Exception {
@@ -185,6 +204,33 @@ public class StationCatBehaviourTest {
         level.mobs.add(mob); return mob;
     }
 
+    @Test
+    public void catEscapesInEquippedOrBackpackedCarrier() throws Exception {
+        StationCat.Quest.markCarried();
+        hero.belongings.backpack = allocate(Container.class);
+        hero.belongings.backpack.items = new java.util.ArrayList<>();
+        PetCarrier carrier = allocate(PetCarrier.class);
+        hero.belongings.misc2 = carrier;
+        assertFalse(StationCat.escapesWithHero());
+        field(PetCarrier.class, "hasCat").setBoolean(carrier, true);
+        assertTrue(StationCat.escapesWithHero());
+        hero.belongings.misc2 = null;
+        hero.belongings.backpack.items.add(carrier);
+        assertTrue(StationCat.escapesWithHero());
+        hero.belongings.backpack.items.clear();
+        assertFalse(StationCat.escapesWithHero());
+    }
+
+    @Test
+    public void freeCatMustBeFollowingOnLaunchDeck() throws Exception {
+        field(StationCat.Quest.class, "following").setBoolean(null, true);
+        assertFalse(StationCat.escapesWithHero());
+        TestCat follower = cat(22, true);
+        assertTrue(StationCat.escapesWithHero());
+        follower.ally = false;
+        assertFalse(StationCat.escapesWithHero());
+    }
+
     private TestCat cat(int pos, boolean following) throws Exception {
         TestCat cat = allocate(TestCat.class); cat.pos = pos; cat.HP = cat.HT = 4; cat.ally = following;
         field(StationCat.class, "following").setBoolean(cat, following);
@@ -227,6 +273,7 @@ public class StationCatBehaviourTest {
     private static class TestLevel extends Level {
         TestLevel() {
             width = 9; height = 7; length = width * height; map = new int[length]; mobs = new HashSet<>();
+            heaps = new com.wafitz.pixelspacebase.levels.TestCells<>();
             Level.passable = new boolean[length]; Level.avoid = new boolean[length]; Level.fieldOfView = new boolean[length];
             for (int cell = 0; cell < length; cell++) {
                 map[cell] = insideMap(cell) ? Terrain.EMPTY : Terrain.WALL;

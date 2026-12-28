@@ -21,76 +21,59 @@
 package com.wafitz.pixelspacebase.items.equippablemodules;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
-import com.watabou.utils.Random;
 
 public class McGyvrModule extends EquippableModule {
 
+    private static final int TURNS_PER_PERCENT = 25;
+    private static final int MAX_TURNS = 40 * TURNS_PER_PERCENT;
+
     {
         image = ItemSpriteSheet.MCGYVR_MODULE;
-
         levelCap = 10;
-
-        charge = 0;
     }
 
-    private int exp = 0;
+    public static int craftingPrice(Hero hero, int basePrice) {
+        EquipableItem equipped = hero.belongings.misc1;
+        if (!(equipped instanceof McGyvrModule)) {
+            equipped = hero.belongings.misc2;
+        }
+        if (equipped instanceof McGyvrModule) {
+            return basePrice - basePrice * ((McGyvrModule) equipped).discountPercent() / 100;
+        }
+        return basePrice;
+    }
 
     @Override
     protected ModuleBuff passiveBuff() {
-        return new Thievery();
+        return new WorkshopDiscount();
     }
 
     @Override
     public String desc() {
         String desc = super.desc();
 
-        if (isEquipped(SpacebaseRun.hero))
-            desc += "\n\n" + Messages.get(this, "desc_worn");
+        if (SpacebaseRun.hero != null && isEquipped(SpacebaseRun.hero)) {
+            desc += "\n\n" + Messages.get(this, "desc_worn", discountPercent());
+        }
 
         return desc;
     }
 
-    public class Thievery extends ModuleBuff {
-        public void collect(int parts) {
-            charge += parts / 2;
-        }
+    private int discountPercent() {
+        // The module already saves exp. The old stealing mechanic used an unsaved field.
+        return 10 + exp / TURNS_PER_PERCENT;
+    }
 
+    private class WorkshopDiscount extends ModuleBuff {
         @Override
-        public void detach() {
-            charge *= 0.95;
-            super.detach();
-        }
-
-        public boolean steal(int value) {
-            if (value <= charge) {
-                charge -= value;
-                exp += value;
-            } else {
-                float chance = stealChance(value);
-                if (Random.Float() > chance)
-                    return false;
-                else {
-                    if (chance <= 1)
-                        charge = 0;
-                    else
-                        //removes the charge it took you to reach 100%
-                        charge -= charge / chance;
-                    exp += value;
-                }
-            }
-            while (exp >= (250 + 50 * level()) && level() < levelCap) {
-                exp -= (250 + 50 * level());
-                upgrade();
-            }
+        public boolean act() {
+            exp = Math.min(MAX_TURNS, exp + 1);
+            spend(TICK);
             return true;
-        }
-
-        public float stealChance(int value) {
-            //get lvl*50 parts or lvl*3.33% item value of free charge, whichever is less.
-            int chargeBonus = Math.min(level() * 50, (value * level()) / 30);
-            return (((float) charge + chargeBonus) / value);
         }
     }
 }

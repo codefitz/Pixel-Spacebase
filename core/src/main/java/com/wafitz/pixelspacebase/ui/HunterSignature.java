@@ -4,7 +4,8 @@ import android.graphics.RectF;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
-import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.watabou.noosa.Image;
 
@@ -31,8 +32,9 @@ public class HunterSignature extends Image {
             return;
         }
 
-        visible = !(SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.DarkMazeLevel)
-                && HunterSpaceSuit.signatureScannerActive() && !SpacebaseRun.visible[mob.pos];
+        visible = !(SpacebaseRun.level instanceof DarkMazeLevel)
+                && BiologicalDetector.active()
+                && !SpacebaseRun.visible[mob.pos];
         if (!visible) return;
 
         RectF sourceFrame = source.frame();

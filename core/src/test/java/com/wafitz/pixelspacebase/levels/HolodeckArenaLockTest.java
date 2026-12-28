@@ -21,6 +21,41 @@ public class HolodeckArenaLockTest {
     private static final int ARENA = 3 * 32 + 15;
     private static final int DOOR = 17 * 32 + 15;
 
+    @Test public void arrivalBayHasOneUnbrokenPlatformAndNoGenericOverlay() throws Exception {
+        HolodeckBossLevel level = new HolodeckBossLevel();
+        fixture(level);
+        assertTrue(level.build());
+        level.decorate();
+        int pad = DOOR + 2 * level.width();
+        assertEquals(pad, level.entrance);
+        assertEquals(Terrain.ENTRANCE, level.map[pad]);
+        assertEquals(Terrain.SIGN, level.map[pad - level.width() + 2]);
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                assertEquals(5 + dy * 3 + dx, level.arrivalVisual(pad + dy * level.width() + dx));
+            }
+            for (int dx : new int[]{-3, 3}) {
+                assertEquals(Terrain.BOOKSHELF, level.map[pad + dy * level.width() + dx]);
+            }
+        }
+        int[] frames = new int[level.length()];
+        Arrays.fill(frames, -1);
+        TransporterRooms.paint(level, pad, frames);
+        for (int frame : frames) assertEquals(-1, frame);
+        assertEquals(12, level.arrivalVisual(DOOR));
+        level.map[DOOR] = Terrain.OPEN_DOOR;
+        assertEquals(13, level.arrivalVisual(DOOR));
+        level.map[DOOR] = Terrain.LOCKED_DOOR;
+        assertEquals(14, level.arrivalVisual(DOOR));
+
+        // Legacy pads could even replace a shelf.
+        level.map[pad] = Terrain.EMPTY;
+        level.entrance = pad - 3;
+        level.map[level.entrance] = Terrain.ENTRANCE;
+        assertEquals(15, level.arrivalVisual(level.entrance));
+        assertEquals(0, level.arrivalVisual(pad));
+    }
+
     @Test public void sealedChamberIsNeverAnArenaEntryOrBossSpawn() throws Exception {
         for (Level level : new Level[]{new HolodeckBossLevel(), new EngineeringBossLevel()}) {
             fixture(level);

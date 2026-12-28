@@ -40,7 +40,7 @@ import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
-class ReplicatorSwarm extends Mob {
+public class ReplicatorSwarm extends Mob {
 
     {
         spriteClass = ReplicatorSwarmSprite.class;

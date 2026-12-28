@@ -20,6 +20,7 @@
  */
 package com.wafitz.pixelspacebase.scenes;
 
+import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.PixelSpacebase;
@@ -33,7 +34,9 @@ import com.wafitz.pixelspacebase.actors.mobs.npcs.StationCat;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.effects.TeleportTransition;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.SecurityBossLevel;
 import com.wafitz.pixelspacebase.levels.painters.Workshop;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.ui.GameLog;
@@ -54,11 +57,17 @@ public class InterlevelScene extends PixelScene {
     private static final float TIME_TO_FADE = 0.3f;
 
     public enum Mode {
-        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, NONE
+        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, BREACH_SHORTCUT, NONE
     }
 
     public static Mode mode;
     // Presentation only: normal save/reload, falling and rescue travel use their existing flow.
+    static boolean leavingThroughPodHatch() {
+        if (mode != Mode.DESCEND || SpacebaseRun.hero == null || !(SpacebaseRun.level instanceof DeepContainmentCoreLevel)) return false;
+        int cell = SpacebaseRun.hero.pos;
+        return ((DeepContainmentCoreLevel) SpacebaseRun.level).isEscapePodHatch(cell, SpacebaseRun.level.map[cell]);
+    }
+
     public static boolean teleportTravel;
     public static int teleportColor = TeleporterPads.BLUE;
 
@@ -98,6 +107,7 @@ public class InterlevelScene extends PixelScene {
         message.x = (Camera.main.width - message.width()) / 2;
         message.y = (Camera.main.height - message.height()) / 2;
         align(message);
+        message.visible = !leavingThroughPodHatch();
         add(message);
 
         phase = Phase.FADE_IN;
@@ -117,6 +127,9 @@ public class InterlevelScene extends PixelScene {
                             break;
                         case ASCEND:
                             ascend();
+                            break;
+                        case BREACH_SHORTCUT:
+                            breachShortcut();
                             break;
                         case CONTINUE:
                             restore();
@@ -243,7 +256,9 @@ public class InterlevelScene extends PixelScene {
             level = SpacebaseRun.loadOrCreateLevel(SpacebaseRun.depth);
             Workshop.deliverStorageTo(level);
         }
-        SpacebaseRun.switchLevel(level, level.entrance);
+        int landing = level instanceof DeepContainmentCoreLevel
+                ? ((DeepContainmentCoreLevel) level).campaignEntrance() : level.entrance;
+        SpacebaseRun.switchLevel(level, landing);
     }
 
     private void fall() throws IOException {
@@ -251,9 +266,13 @@ public class InterlevelScene extends PixelScene {
 
         Actor.fixTime();
         int targetDepth = SpacebaseRun.fallTargetDepth();
-        Buff.affect(SpacebaseRun.hero, YRescueJourney.class).recordFall(SpacebaseRun.depth, SpacebaseRun.hero.pos);
-        Workshop.carryStockFrom(SpacebaseRun.level);
-        StationCat.carryFollowerFrom(SpacebaseRun.level);
+        if (targetDepth != 0 && !Statistics.yGone()) {
+            Buff.affect(SpacebaseRun.hero, YRescueJourney.class).recordFall(SpacebaseRun.depth, SpacebaseRun.hero.pos);
+        }
+        if (targetDepth != 0) {
+            Workshop.carryStockFrom(SpacebaseRun.level);
+            StationCat.carryFollowerFrom(SpacebaseRun.level);
+        }
         SpacebaseRun.saveAll();
 
         Level level;
@@ -262,9 +281,13 @@ public class InterlevelScene extends PixelScene {
         } else {
             SpacebaseRun.depth = targetDepth;
             level = SpacebaseRun.loadOrCreateLevel(targetDepth);
-            Workshop.deliverStorageTo(level);
+            if (targetDepth != 0) Workshop.deliverStorageTo(level);
         }
-        int landingCell = level.fallLandingCell(fallIntoDoorlessRoom);
+        if (targetDepth == 0) Statistics.compactorVisited = true;
+        int landingCell = targetDepth == 0 ? level.entrance : level.fallLandingCell(fallIntoDoorlessRoom);
+        if (level.isDoorlessRoomCell(landingCell)) {
+            Statistics.sealedRoomFalls++;
+        }
         Buff.detach(SpacebaseRun.hero, StrandedRoomRescue.class);
         SpacebaseRun.switchLevel(level, landingCell);
         fallIntoDoorlessRoom = false;
@@ -284,6 +307,23 @@ public class InterlevelScene extends PixelScene {
         // Enter undefeated arenas through their normal approach from either direction.
         int landing = SpacebaseRun.bossLevel() && !level.rescueBossDefeated
                 ? level.entrance > 0 ? level.entrance : level.rescueBossLandingCell() : level.exit;
+        SpacebaseRun.switchLevel(level, landing);
+    }
+
+    private void breachShortcut() throws IOException {
+        Actor.fixTime();
+        boolean entering = SpacebaseRun.depth == 1;
+        boolean melts = !entering
+                && ((DeepContainmentCoreLevel) SpacebaseRun.level).shortcutMeltsOnRetreat();
+
+        Workshop.carryStockFrom(SpacebaseRun.level);
+        StationCat.carryFollowerFrom(SpacebaseRun.level);
+        SpacebaseRun.saveAll();
+
+        Level level = SpacebaseRun.loadOrCreateLevel(entering ? 25 : 1);
+        Workshop.deliverStorageTo(level);
+        Statistics.breachShortcutMelted |= melts;
+        int landing = entering ? ((DeepContainmentCoreLevel) level).openShortcutDoor() : level.entrance;
         SpacebaseRun.switchLevel(level, landing);
     }
 
@@ -336,7 +376,8 @@ public class InterlevelScene extends PixelScene {
             level = !arrivalIdentity.isEmpty() ? SpacebaseRun.loadOrCreateRescueLevel(arrivalIdentity)
                     : SpacebaseRun.loadOrCreateLevel(returnDepth);
             if (toBoss) ticket.captureBossBaseline(level);
-            landing = toBoss ? level.rescueBossLandingCell() : toPlanet || toMaze || toDungeon ? level.entrance : rescueScatter ? YRescuer.randomReachableCell(level, -1)
+            landing = toMaze ? ((DarkMazeLevel) level).startVisit()
+                    : toBoss ? level.rescueBossLandingCell() : toPlanet || toDungeon ? level.entrance : rescueScatter ? YRescuer.randomReachableCell(level, -1)
                     : returnAtEntrance ? YRescuer.safeReturnCell(level, ticket == null ? -1 : ticket.sourcePos) : returnPos;
             if (landing < 0 && journeyTravel) throw new IOException("No usable Y rescue landing cell");
             if (journeyTravel) {
@@ -381,6 +422,8 @@ public class InterlevelScene extends PixelScene {
         Actor.fixTime();
 
         if (SpacebaseRun.level.locked) {
+            if (SpacebaseRun.level instanceof SecurityBossLevel)
+                ((SecurityBossLevel) SpacebaseRun.level).reclaimProperty();
             SpacebaseRun.hero.resurrect(SpacebaseRun.depth);
             SpacebaseRun.depth = SpacebaseRun.previousDepth(SpacebaseRun.depth);
             Level level = SpacebaseRun.newLevel();

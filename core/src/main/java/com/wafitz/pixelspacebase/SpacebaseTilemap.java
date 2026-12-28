@@ -23,6 +23,7 @@ package com.wafitz.pixelspacebase;
 import android.util.SparseIntArray;
 
 import com.wafitz.pixelspacebase.actors.mobs.npcs.Y;
+import com.wafitz.pixelspacebase.levels.DeepContainmentCoreLevel;
 import com.wafitz.pixelspacebase.levels.HolodeckBossLevel;
 import com.wafitz.pixelspacebase.levels.HabitationRingLevel;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -44,6 +45,8 @@ import java.util.List;
 public class SpacebaseTilemap extends Tilemap {
 
     public static final int SIZE = 16;
+    private static final int LOCKED_ESCAPE_HATCH_FRAME = 28;
+    private static final int OPEN_ESCAPE_HATCH_FRAME = 29;
 
     private static SpacebaseTilemap instance;
 
@@ -86,6 +89,7 @@ public class SpacebaseTilemap extends Tilemap {
         defaultVisuals.put(Terrain.CRAFTING, 24);
         defaultVisuals.put(Terrain.BREAKER, 25);
         defaultVisuals.put(Terrain.HEALING_TANK, 27);
+        defaultVisuals.put(Terrain.REPAIR_BAY, 27);
 
         defaultVisuals.put(Terrain.WATER, 63);
         // A dark, worn floor tile used for newly stabilised plasma.
@@ -123,7 +127,7 @@ public class SpacebaseTilemap extends Tilemap {
             Terrain.SPENT_MINE, Terrain.EMPTY_DECO,
             Terrain.STABILIZED_PLASMA,
             Terrain.SIGN, Terrain.WELL, Terrain.STATUE, Terrain.CRAFTING,
-            Terrain.BREAKER, Terrain.HEALING_TANK
+            Terrain.BREAKER, Terrain.HEALING_TANK, Terrain.REPAIR_BAY
     );
 
     //tiles that can stitch with chasms (from above), and which visual represents the stitching
@@ -144,6 +148,7 @@ public class SpacebaseTilemap extends Tilemap {
         chasmStitcheable.put(Terrain.STATUE, 32);
         chasmStitcheable.put(Terrain.BREAKER, 32);
         chasmStitcheable.put(Terrain.HEALING_TANK, 32);
+        chasmStitcheable.put(Terrain.REPAIR_BAY, 32);
 
         //special floor
         chasmStitcheable.put(Terrain.EMPTY_SP, 33);
@@ -221,6 +226,10 @@ public class SpacebaseTilemap extends Tilemap {
     }
 
     private int getTileVisual(int pos, int tile) {
+        if (SpacebaseRun.level instanceof DeepContainmentCoreLevel
+                && ((DeepContainmentCoreLevel) SpacebaseRun.level).isEscapePodHatch(pos, tile)) {
+            return tile == Terrain.LOCKED_EXIT ? LOCKED_ESCAPE_HATCH_FRAME : OPEN_ESCAPE_HATCH_FRAME;
+        }
         // Keep this deck's floor visible around the pads' transparent outer corners.
         if (TeleporterPads.isPad(SpacebaseRun.level, tile)) tile = Terrain.EMPTY;
         if (SpacebaseRun.level instanceof com.wafitz.pixelspacebase.levels.PixelDungeonLevel) {
@@ -233,8 +242,6 @@ public class SpacebaseTilemap extends Tilemap {
             int bathroomVisual = ((HabitationRingLevel) SpacebaseRun.level).changingRoomFloorVisual(pos, tile);
             if (bathroomVisual >= 0) return bathroomVisual;
         }
-        int transporterVisual = HabitationRingLevel.transporterRoomVisual(SpacebaseRun.level, pos, tile);
-        if (transporterVisual >= 0) return transporterVisual;
         if (SpacebaseRun.level instanceof HolodeckBossLevel
                 && Y.Quest.isHolodeckPoweredDown()) {
             HolodeckBossLevel holodeck = (HolodeckBossLevel) SpacebaseRun.level;
@@ -327,7 +334,8 @@ public class SpacebaseTilemap extends Tilemap {
     }
 
     public static Image tile(int pos, int tile) {
-        if (TeleporterPads.isPad(SpacebaseRun.level, tile)) return TeleporterPads.icon(tile);
+        if (TeleporterPads.showsPad(SpacebaseRun.level, pos, tile))
+            return TeleporterPads.icon(SpacebaseRun.level, tile);
         Image img = new Image(instance.texture);
         img.frame(instance.tileset.get(instance.getTileVisual(pos, tile)));
         return img;

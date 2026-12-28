@@ -28,6 +28,7 @@ import com.wafitz.pixelspacebase.Statistics;
 import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
+import com.wafitz.pixelspacebase.items.weapon.missiles.Nanobots;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 
@@ -224,7 +225,14 @@ public abstract class Actor implements Bundlable {
                     }
                 }
 
-                doNext = acting.act();
+                // Check before act() because some mobs use powers before calling super.act().
+                Nanobots.Swarm swarm = acting instanceof Mob ? ((Mob) acting).buff(Nanobots.Swarm.class) : null;
+                if (swarm != null && swarm.interruptsTurn()) {
+                    if (((Mob) acting).isAlive()) acting.spend(TICK);
+                    doNext = true;
+                } else {
+                    doNext = acting.act();
+                }
                 com.wafitz.pixelspacebase.actors.buffs.YRescueJourney rescue = SpacebaseRun.hero.buff(
                         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.class);
                 if (rescue != null && rescue.phase == com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.Phase.RESOLVING) {

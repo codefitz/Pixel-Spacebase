@@ -31,6 +31,8 @@ import com.wafitz.pixelspacebase.actors.buffs.Burning;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.effects.Splash;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
+import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
 import com.wafitz.pixelspacebase.items.ItemStatusHandler;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -226,6 +228,12 @@ public class Plasmid extends Item {
         }
     }
 
+    @Override
+    public void cast(Hero user, int dst) {
+        if (dst == user.pos && this instanceof CryoGrenade) execute(user, AC_USE);
+        else super.cast(user, dst);
+    }
+
     private void use(Hero hero) {
 
         detach(hero.belongings.backpack);
@@ -266,10 +274,6 @@ public class Plasmid extends Item {
         }
     }
 
-    @Override
-    public void cast(final Hero user, int dst) {
-        super.cast(user, dst);
-    }
 
     public boolean isKnown() {
         return handler.isKnown(this);
@@ -283,7 +287,7 @@ public class Plasmid extends Item {
 
             Badges.validateAllPlasmidIdentified();
             if (SpacebaseRun.hero != null) {
-                SpacebaseRun.hero.belongings.backpack.sortOrdnanceItems();
+                SpacebaseRun.hero.belongings.backpack.sortIntoKit(goesInOrdnanceKit() ? OrdnanceKit.class : PlasmidKit.class);
                 updateQuickslot();
             }
         }

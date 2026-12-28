@@ -15,7 +15,8 @@ public class MazeNavigationFeedback extends Group {
     private static final int MARKER_GAP = 4;
     private final DarkMazeLevel maze;
     private final RenderedText feedback;
-    private final float center, top;
+    private final float center;
+    private float top;
     private int lastRevision = -1;
     private final ColorBlock[] movementPulse = new ColorBlock[4];
     private int lastPos = -1;
@@ -51,6 +52,11 @@ public class MazeNavigationFeedback extends Group {
                     ? Messages.get(maze, "move_hint") : maze.navigationMessage);
             layoutFeedback();
         }
+    }
+
+    public void setTop(float top) {
+        this.top = top;
+        layoutFeedback();
     }
 
     private void layoutFeedback() {

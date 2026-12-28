@@ -12,8 +12,8 @@ public class FallTargetDepthTest {
     }
 
     @Test
-    public void fallFromFirstDepthUsesDeeperFallback() {
-        assertEquals(2, SpacebaseRun.fallTargetDepth(1));
+    public void fallFromFirstDepthEntersCompactor() {
+        assertEquals(0, SpacebaseRun.fallTargetDepth(1));
     }
 
 }

@@ -38,6 +38,7 @@ public class YInterlude extends NPC {
 
     private int startHeroPos = -1;
     private int mazeAppearance = 0;
+    private boolean captainFight;
 
     {
         spriteClass = YSprite.class;
@@ -47,12 +48,9 @@ public class YInterlude extends NPC {
     public YInterlude() {
     }
 
-    public YInterlude(int startHeroPos) {
+    public YInterlude(int startHeroPos, int mazeAppearance, boolean captainFight) {
         this.startHeroPos = startHeroPos;
-    }
-
-    public YInterlude(int startHeroPos, int mazeAppearance) {
-        this.startHeroPos = startHeroPos;
+        this.captainFight = captainFight;
         this.mazeAppearance = mazeAppearance;
     }
 
@@ -69,7 +67,7 @@ public class YInterlude extends NPC {
         }
 
         if (SpacebaseRun.hero.pos != startHeroPos) {
-            yell(Messages.get(Y.class, "masked_prisoner_cameo"));
+            yell(Messages.get(Y.class, captainFight ? "captain_cameo" : "masked_prisoner_cameo"));
             destroy();
             sprite.emitter().burst(Speck.factory(Speck.WOOL), 15);
             sprite.killAndErase();
@@ -107,7 +105,7 @@ public class YInterlude extends NPC {
             if (SpacebaseRun.level instanceof SecurityBossLevel) {
                 meeting = ((SecurityBossLevel) SpacebaseRun.level).recordMazeYFound(mazeAppearance);
             }
-            GameScene.show(new WndQuest(this, Messages.get(this, "maze_" + meeting)));
+            GameScene.show(new WndQuest(this, Messages.get(this, (captainFight ? "captain_maze_" : "maze_") + meeting)));
             destroy();
             sprite.emitter().burst(Speck.factory(Speck.WOOL), 15);
             sprite.killAndErase();
@@ -120,6 +118,7 @@ public class YInterlude extends NPC {
         super.storeInBundle(bundle);
         bundle.put(START_HERO_POS, startHeroPos);
         bundle.put(MAZE_APPEARANCE, mazeAppearance);
+        bundle.put("captainFight", captainFight);
     }
 
     @Override
@@ -127,5 +126,6 @@ public class YInterlude extends NPC {
         super.restoreFromBundle(bundle);
         startHeroPos = bundle.getInt(START_HERO_POS);
         mazeAppearance = bundle.getInt(MAZE_APPEARANCE);
+        captainFight = bundle.getBoolean("captainFight");
     }
 }

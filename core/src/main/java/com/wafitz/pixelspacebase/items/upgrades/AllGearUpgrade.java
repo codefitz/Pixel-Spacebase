@@ -7,6 +7,7 @@ import com.wafitz.pixelspacebase.actors.buffs.Camoflage;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.utils.GLog;
@@ -31,6 +32,8 @@ public class AllGearUpgrade extends Upgrade {
         for (Item item : curUser.belongings) {
             collectItems(item, carriedItems);
         }
+        Item podBlaster = HoverPod.equippedBlaster(curUser);
+        if (podBlaster != null) carriedItems.add(podBlaster);
 
         int upgraded = 0;
         for (Item item : carriedItems) {

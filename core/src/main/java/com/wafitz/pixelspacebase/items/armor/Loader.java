@@ -23,9 +23,13 @@ package com.wafitz.pixelspacebase.items.armor;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.KindOfWeapon;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
+import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
+import com.watabou.utils.Bundle;
 import com.wafitz.pixelspacebase.utils.GLog;
 
 public class Loader extends Armor {
@@ -34,8 +38,27 @@ public class Loader extends Armor {
         image = ItemSpriteSheet.LOADER;
     }
 
+    private static final String MIRRORED_ARM = "mirrored_arm";
+    private KindOfWeapon mirroredArm;
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(MIRRORED_ARM, mirroredArm);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        mirroredArm = (KindOfWeapon) bundle.get(MIRRORED_ARM);
+    }
+
     public Loader() {
         super(5);
+    }
+
+    private static boolean isWeaponArm(Hero hero, KindOfWeapon weapon) {
+        return weapon instanceof MeleeWeapon && ((MeleeWeapon) weapon).isWeaponShape(hero);
     }
 
     @Override
@@ -45,16 +68,15 @@ public class Loader extends Armor {
         }
 
         KindOfWeapon weapon = hero.belongings.weapon;
-        if (weapon != null && weapon.isMirrored()) {
-            GLog.w(Messages.get(Loader.class, "mirrored_arm"));
-            return false;
-        }
-        if (weapon != null && !(weapon instanceof LoaderArm)
+        if (weapon != null && !isWeaponArm(hero, weapon) && !(weapon instanceof LoaderArm)
                 && !weapon.doUnequip(hero, true, false)) {
             return false;
         }
 
         if (!super.doEquip(hero)) return false;
+
+        weapon = hero.belongings.weapon;
+        if (isWeaponArm(hero, weapon)) mirroredArm = weapon;
 
         LoaderArm arm = hero.belongings.weapon instanceof LoaderArm
                 ? (LoaderArm) hero.belongings.weapon
@@ -62,6 +84,7 @@ public class Loader extends Armor {
         if (arm == null) arm = new LoaderArm();
         else arm.detachAll(hero.belongings.backpack);
 
+        Blaster.stowSelected(hero);
         hero.belongings.weapon = arm;
         arm.activate(hero);
         arm.updateQuickslot();
@@ -77,6 +100,18 @@ public class Loader extends Armor {
     public boolean doUnequip(Hero hero, boolean collect, boolean single) {
         if (!super.doUnequip(hero, collect, single)) return false;
 
+        removeArm(hero, collect);
+        return true;
+    }
+
+    @Override
+    public void forceUnequip(Hero hero) {
+        super.forceUnequip(hero);
+        // Security stores the arm first and keeps the mirrored weapon inside this suit.
+        if (hero.belongings.weapon instanceof LoaderArm) removeArm(hero, true);
+    }
+
+    private void removeArm(Hero hero, boolean collect) {
         if (hero.belongings.weapon instanceof LoaderArm) {
             LoaderArm arm = (LoaderArm) hero.belongings.weapon;
             arm.unequipForConfiscation(hero);
@@ -84,7 +119,10 @@ public class Loader extends Armor {
                 SpacebaseRun.level.drop(arm, hero.pos);
             }
         }
-        return true;
+        if (mirroredArm != null) {
+            hero.belongings.weapon = mirroredArm;
+            mirroredArm = null;
+            if (hero.sprite instanceof HeroSprite) ((HeroSprite) hero.sprite).updateArmor();
+        }
     }
-
 }

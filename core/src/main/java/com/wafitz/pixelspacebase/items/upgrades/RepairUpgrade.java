@@ -24,11 +24,13 @@ import com.wafitz.pixelspacebase.actors.buffs.Weakness;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.effects.Flare;
 import com.wafitz.pixelspacebase.effects.particles.ShadowParticle;
+import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.containers.Container;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.weapon.Weapon;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.wafitz.pixelspacebase.windows.WndContainer;
@@ -59,26 +61,7 @@ public class RepairUpgrade extends InventoryUpgrade {
 
         boolean procced = false;
         for (Item item : items) {
-            if (item != null && item.malfunctioning) {
-                item.malfunctioning = false;
-                procced = true;
-            }
-            if (item instanceof Weapon) {
-                Weapon w = (Weapon) item;
-                if (w.hasMalfunctionEnhance()) {
-                    w.enhance(null);
-                    w.malfunctioning = false;
-                    procced = true;
-                }
-            }
-            if (item instanceof Armor) {
-                Armor a = (Armor) item;
-                if (a.hasMalfunctionEnhancement()) {
-                    a.enhance(null);
-                    a.malfunctioning = false;
-                    procced = true;
-                }
-            }
+            procced |= fixMalfunction(item);
             if (item instanceof Module && item.level() <= 0) {
                 item.upgrade(1 - item.level());
             }
@@ -97,6 +80,29 @@ public class RepairUpgrade extends InventoryUpgrade {
         }
 
         return procced;
+    }
+
+    public static boolean canFixKnownMalfunction(Item item) {
+        return (item instanceof EquipableItem || item instanceof Blaster) && item.malfunctioningKnown
+                && (item.malfunctioning
+                    || item instanceof Weapon && ((Weapon) item).hasMalfunctionEnhance()
+                    || item instanceof Armor && ((Armor) item).hasMalfunctionEnhancement());
+    }
+
+    public static boolean fixMalfunction(Item item) {
+        if (item == null) return false;
+
+        boolean fixed = item.malfunctioning;
+        item.malfunctioning = false;
+        if (item instanceof Weapon && ((Weapon) item).hasMalfunctionEnhance()) {
+            ((Weapon) item).enhance(null);
+            fixed = true;
+        }
+        if (item instanceof Armor && ((Armor) item).hasMalfunctionEnhancement()) {
+            ((Armor) item).enhance(null);
+            fixed = true;
+        }
+        return fixed;
     }
 
     @Override

@@ -4,7 +4,15 @@ android {
     compileSdk = 34
     namespace = "com.wafitz.pixelspacebase"
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
+        debug {
+            applicationIdSuffix = '.dev'
+            versionNameSuffix = '-dev'
+        }
         release {
             shrinkResources = true
             minifyEnabled = true

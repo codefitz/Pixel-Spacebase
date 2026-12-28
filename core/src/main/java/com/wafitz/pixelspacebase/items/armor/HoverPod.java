@@ -26,16 +26,18 @@ import com.wafitz.pixelspacebase.actors.blobs.Plasma;
 import com.wafitz.pixelspacebase.actors.buffs.Light;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
-import com.wafitz.pixelspacebase.actors.mobs.RupturedCrewSuit;
 import com.wafitz.pixelspacebase.items.Bomb;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.levels.vents.LightningVent;
 import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.mines.Mine;
+import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.utils.GLog;
+import com.wafitz.pixelspacebase.windows.WndOptions;
 import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
@@ -46,6 +48,9 @@ public class HoverPod extends Armor {
     private static final String INTEGRITY = "integrity";
     private static final String REINFORCEMENTS = "reinforcements";
     private static final String TORCH_ON = "torchOn";
+    private static final String BLASTER = "blaster";
+    private static final String AC_REPAIR_PARTS = "REPAIR_PARTS";
+    private static final int PARTS_PER_POINT = 5;
     private static final String AC_TORCH_ON = "TORCH_ON";
     private static final String AC_TORCH_OFF = "TORCH_OFF";
     private static final float TIME_TO_SWITCH = 1f;
@@ -53,6 +58,7 @@ public class HoverPod extends Armor {
     private int integrity = BASE_INTEGRITY;
     private int reinforcements;
     private boolean torchOn;
+    private HoverPodBlaster blaster = new HoverPodBlaster();
 
     {
         image = ItemSpriteSheet.HOVERPOD;
@@ -68,6 +74,7 @@ public class HoverPod extends Armor {
         bundle.put(INTEGRITY, integrity);
         bundle.put(REINFORCEMENTS, reinforcements);
         bundle.put(TORCH_ON, torchOn);
+        bundle.put(BLASTER, blaster);
     }
 
     @Override
@@ -78,6 +85,7 @@ public class HoverPod extends Armor {
                 ? Math.max(0, Math.min(bundle.getInt(INTEGRITY), maxIntegrity()))
                 : maxIntegrity();
         torchOn = bundle.getBoolean(TORCH_ON);
+        if (bundle.contains(BLASTER)) blaster = (HoverPodBlaster) bundle.get(BLASTER);
     }
 
     @Override
@@ -86,12 +94,26 @@ public class HoverPod extends Armor {
         reinforcements = 0;
         integrity = BASE_INTEGRITY;
         torchOn = false;
+        blaster.reset();
+    }
+
+    @Override
+    public String toggleAction(Hero hero) {
+        if (!isEquipped(hero) || integrity <= 0) return null;
+        return torchOn ? AC_TORCH_OFF : AC_TORCH_ON;
+    }
+
+    public String partsRepairAction() {
+        return integrity > 0 && integrity < maxIntegrity() ? AC_REPAIR_PARTS : null;
     }
 
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (isEquipped(hero) && integrity > 0) actions.add(torchOn ? AC_TORCH_OFF : AC_TORCH_ON);
+        String toggle = toggleAction(hero);
+        if (toggle != null) actions.add(toggle);
+        String repair = partsRepairAction();
+        if (repair != null) actions.add(repair);
         return actions;
     }
 
@@ -111,6 +133,7 @@ public class HoverPod extends Armor {
     @Override
     public void execute(Hero hero, String action) {
         super.execute(hero, action);
+        if (AC_REPAIR_PARTS.equals(action)) offerPartsRepair(hero);
         if (isEquipped(hero) && integrity > 0
                 && (AC_TORCH_ON.equals(action) || AC_TORCH_OFF.equals(action))) {
             torchOn = AC_TORCH_ON.equals(action);
@@ -125,21 +148,30 @@ public class HoverPod extends Armor {
     @Override
     public void activate(Char ch) {
         super.activate(ch);
-        if (ch instanceof Hero) refreshSight((Hero) ch);
+        if (ch instanceof Hero) {
+            blaster.charge(ch);
+            refreshSight((Hero) ch);
+        }
     }
 
     @Override
     public boolean doUnequip(Hero hero, boolean collect, boolean single) {
         if (!super.doUnequip(hero, collect, single)) return false;
-        torchOn = false;
-        refreshSight(hero);
+        onRemoved(hero);
         return true;
     }
 
     @Override
     public void forceUnequip(Hero hero) {
         super.forceUnequip(hero);
+        onRemoved(hero);
+    }
+
+    public void onRemoved(Hero hero) {
         torchOn = false;
+        blaster.stopCharging();
+        SpacebaseRun.quickslot.clearItem(blaster);
+        blaster.updateQuickslot();
         refreshSight(hero);
     }
 
@@ -158,10 +190,54 @@ public class HoverPod extends Armor {
     }
 
     public boolean repair() {
-        if (integrity >= maxIntegrity()) return false;
-        integrity = maxIntegrity();
+        return repair(maxIntegrity()) > 0;
+    }
+
+    public int repair(int amount) {
+        int restored = integrity <= 0 ? 0 : Math.min(amount, maxIntegrity() - integrity);
+        if (restored <= 0) return 0;
+        integrity += restored;
         updateQuickslot();
-        return true;
+        return restored;
+    }
+
+    private void offerPartsRepair(Hero hero) {
+        if (!isEquipped(hero) && !hero.belongings.backpack.contains(this)) return;
+        int points = affordableRepair();
+        if (points == 0) {
+            GLog.w(Messages.get(this, "repair_no_parts", PARTS_PER_POINT));
+            return;
+        }
+        GameScene.show(new WndOptions(name(), Messages.get(this, "repair_offer", points, points * PARTS_PER_POINT),
+                Messages.get(this, "ac_repair_parts"), Messages.get(this, "repair_cancel")) {
+            @Override
+            protected void onSelect(int index) {
+                if (index != 0 || !isEquipped(hero) && !hero.belongings.backpack.contains(HoverPod.this)) return;
+                int repaired = repairWithParts(points);
+                if (repaired > 0) {
+                    GLog.p(Messages.get(HoverPod.this, "repair_done", repaired, repaired * PARTS_PER_POINT));
+                    hero.spendAndNext(1f);
+                }
+            }
+        });
+    }
+
+    private int affordableRepair() {
+        return Math.min(maxIntegrity() - integrity, SpacebaseRun.parts / PARTS_PER_POINT);
+    }
+
+    int repairWithParts(int limit) {
+        int restored = repair(Math.min(limit, affordableRepair()));
+        SpacebaseRun.parts -= restored * PARTS_PER_POINT;
+        return restored;
+    }
+
+    @Override
+    public Item upgrade(boolean inscribe) {
+        super.upgrade(inscribe);
+        reinforcements++;
+        repair(1);
+        return this;
     }
 
     public void reinforce() {
@@ -170,17 +246,22 @@ public class HoverPod extends Armor {
         updateQuickslot();
     }
 
-    public void absorbHit(Hero hero) {
+    public void absorbHit(Hero hero, Object source) {
         if (!isEquipped(hero) || integrity <= 0) return;
-        integrity--;
+        int loss = 1;
+        if (source instanceof Char) {
+            Char attacker = (Char) source;
+            if (attacker.properties().contains(Char.Property.BOSS)) loss = 3;
+            else if (attacker.properties().contains(Char.Property.MINIBOSS)) loss = 2;
+        }
+        integrity = Math.max(0, integrity - loss);
         updateQuickslot();
         if (integrity > 0) {
-            hero.sprite.showStatus(CharSprite.WARNING, "%d/%d", integrity, maxIntegrity());
+            if (hero.sprite != null) hero.sprite.showStatus(CharSprite.WARNING, "%d/%d", integrity, maxIntegrity());
         } else {
             GLog.w(Messages.get(this, "destroyed"));
-            // Remove the pod before the blast so its own explosion reaches the hero.
             forceUnequip(hero);
-            new Bomb().explode(hero.pos);
+            new Bomb().explode(hero.pos, hero);
         }
     }
 
@@ -205,8 +286,12 @@ public class HoverPod extends Armor {
         return pod != null && pod.integrity > 0 && pod.torchOn;
     }
 
+    public static HoverPodBlaster equippedBlaster(Hero hero) {
+        HoverPod pod = equipped(hero);
+        return pod != null && pod.integrity > 0 ? pod.blaster : null;
+    }
+
     public static boolean blocksImpact(Object source) {
-        if (source instanceof Bomb || source instanceof RupturedCrewSuit) return false;
         return source instanceof Char || source instanceof Item || source instanceof Vent
                 || source instanceof Plasma
                 || source instanceof Mine || source == LightningVent.LIGHTNING;

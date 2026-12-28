@@ -38,8 +38,6 @@ import java.util.ArrayList;
 
 public class HunterSpaceSuit extends Armor {
 
-    private static final String AC_JETPACK_ON = "JETPACK_ON";
-    private static final String AC_JETPACK_OFF = "JETPACK_OFF";
     private static final String JETPACK_ON = "jetpackOn";
     private static final float TIME_TO_SWITCH = 1f;
 
@@ -100,7 +98,8 @@ public class HunterSpaceSuit extends Armor {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (isEquipped(hero)) actions.add(jetpackOn ? AC_JETPACK_OFF : AC_JETPACK_ON);
+        String toggle = toggleAction(hero);
+        if (toggle != null) actions.add(toggle);
         return actions;
     }
 
@@ -177,15 +176,6 @@ public class HunterSpaceSuit extends Armor {
 
         Armor armor = SpacebaseRun.hero.belongings.armor;
         return armor != null && armor.hasHunterJetpack() && armor.hunterJetpackOn();
-    }
-
-    public static boolean signatureScannerActive() {
-        return SpacebaseRun.hero != null && SpacebaseRun.level != null
-                && signatureScannerActive(SpacebaseRun.hero.belongings.armor, SpacebaseRun.level.floorBreakerOn);
-    }
-
-    static boolean signatureScannerActive(Armor armor, boolean floorBreakerOn) {
-        return armor != null && armor.hasHunterTracking() && !floorBreakerOn;
     }
 
 }

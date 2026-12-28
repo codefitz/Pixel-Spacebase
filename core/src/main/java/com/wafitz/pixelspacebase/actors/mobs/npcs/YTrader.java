@@ -20,13 +20,22 @@
  */
 package com.wafitz.pixelspacebase.actors.mobs.npcs;
 
+import com.wafitz.pixelspacebase.Bones;
 import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.effects.CellEmitter;
 import com.wafitz.pixelspacebase.effects.Speck;
 import com.wafitz.pixelspacebase.effects.particles.ElmoParticle;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.messages.Messages;
+import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.YSprite;
+import com.wafitz.pixelspacebase.windows.WndOptions;
+import com.wafitz.pixelspacebase.windows.WndWorkshop;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Bundlable;
+
+import java.util.ArrayList;
 
 public class YTrader extends MakerBot {
 
@@ -35,6 +44,52 @@ public class YTrader extends MakerBot {
     }
 
     private boolean seenBefore = false;
+    private static final String[] TIPS = {
+            "plasma", "siren", "predator", "grub", "anomaly", "angels", "child"
+    };
+    private int nextTip;
+    private ArrayList<Item> stock;
+
+    public boolean stockWorkshop() {
+        // An empty saved list means the player bought everything.
+        if (stock != null) return false;
+        stock = AlienTrader.benchGear(Bones.colonyStock());
+        return true;
+    }
+
+    @Override
+    public boolean interact() {
+        sprite.turnTo(pos, SpacebaseRun.hero.pos);
+        GameScene.show(new WndOptions(name, Messages.get(this, TIPS[nextTip]),
+                Messages.get(this, "trade"), Messages.get(WndWorkshop.class, "recycle"), Messages.get(this, "thanks")) {
+            @Override
+            protected void onSelect(int index) {
+                if (index == 0) AlienTrader.openBench(YTrader.this, stock, name);
+                if (index == 1) MakerBot.render();
+            }
+        });
+        nextTip = (nextTip + 1) % TIPS.length;
+        return false;
+    }
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put("nextTip", nextTip);
+        if (stock != null) bundle.put("yStock", stock);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        if (bundle.contains("yStock")) {
+            stock = new ArrayList<>();
+            for (Bundlable item : bundle.getCollection("yStock")) {
+                if (item instanceof Item) stock.add((Item) item);
+            }
+        }
+        nextTip = bundle.getInt("nextTip") % TIPS.length;
+    }
 
     @Override
     protected boolean act() {

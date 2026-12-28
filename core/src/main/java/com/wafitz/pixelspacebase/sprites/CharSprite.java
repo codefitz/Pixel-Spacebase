@@ -262,6 +262,12 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
         return 0xFFBB0000;
     }
 
+    public void flashBlue() {
+        flash();
+        ra = ga = 0f;
+        rm = gm = 0.3f;
+    }
+
     public void flash() {
         ra = ba = ga = 1f;
         flashTime = FLASH_INTERVAL;
@@ -270,6 +276,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
     public void add(State state) {
         switch (state) {
             case BURNING:
+                if (burning != null) break;
                 burning = emitter();
                 burning.pour(FlameParticle.FACTORY, 0.06f);
                 if (visible) {

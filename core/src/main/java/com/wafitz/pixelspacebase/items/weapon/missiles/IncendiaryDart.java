@@ -26,6 +26,7 @@ import com.wafitz.pixelspacebase.actors.blobs.Blob;
 import com.wafitz.pixelspacebase.actors.blobs.Fire;
 import com.wafitz.pixelspacebase.actors.buffs.Buff;
 import com.wafitz.pixelspacebase.actors.buffs.Burning;
+import com.wafitz.pixelspacebase.actors.buffs.Frost;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.scenes.GameScene;
@@ -74,7 +75,7 @@ public class IncendiaryDart extends MissileWeapon {
     @Override
     public int proc(Char attacker, Char defender, int damage) {
         Buff.affect(defender, Burning.class).reignite(defender);
-        return super.proc(attacker, defender, damage);
+        return super.proc(attacker, defender, Frost.thermalShock(defender, damage));
     }
 
     @Override

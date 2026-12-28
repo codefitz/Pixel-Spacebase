@@ -79,6 +79,15 @@ public class ScrewDriver extends Weapon {
         return actions;
     }
 
+    public static int salvageTarget(Hero hero) {
+        if (SpacebaseRun.depth < 11 || SpacebaseRun.depth > 15) return -1;
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            int pos = hero.pos + offset;
+            if (SpacebaseRun.level.map[pos] == Terrain.WALL_DECO) return pos;
+        }
+        return -1;
+    }
+
     @Override
     public void execute(final Hero hero, String action) {
 
@@ -86,53 +95,42 @@ public class ScrewDriver extends Weapon {
 
         if (action.equals(AC_MINE)) {
 
-            if (SpacebaseRun.depth < 11 || SpacebaseRun.depth > 15) {
+            final int pos = salvageTarget(hero);
+            if (pos == -1) {
                 GLog.w(Messages.get(this, "no_vein"));
                 return;
             }
 
-            for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
+            hero.spend(TIME_TO_MINE);
+            hero.busy();
 
-                final int pos = hero.pos + PathFinder.NEIGHBOURS8[i];
-                if (SpacebaseRun.level.map[pos] == Terrain.WALL_DECO) {
+            hero.sprite.attack(pos, new Callback() {
 
-                    hero.spend(TIME_TO_MINE);
-                    hero.busy();
+                @Override
+                public void call() {
 
-                    hero.sprite.attack(pos, new Callback() {
+                    CellEmitter.center(pos).burst(SparkParticle.FACTORY, 7);
+                    Sample.INSTANCE.play(Assets.SND_EVOKE);
 
-                        @Override
-                        public void call() {
+                    Level.set(pos, Terrain.WALL);
+                    GameScene.updateMap(pos);
 
-                            CellEmitter.center(pos).burst(SparkParticle.FACTORY, 7);
-                            Sample.INSTANCE.play(Assets.SND_EVOKE);
+                    SpareBaseParts parts = new SpareBaseParts();
+                    if (parts.doPickUp(SpacebaseRun.hero)) {
+                        GLog.i(Messages.get(SpacebaseRun.hero, "you_now_have", parts.name()));
+                    } else {
+                        SpacebaseRun.level.drop(parts, hero.pos).sprite.drop();
+                    }
 
-                            Level.set(pos, Terrain.WALL);
-                            GameScene.updateMap(pos);
+                    Hunger hunger = hero.buff(Hunger.class);
+                    if (hunger != null && !hunger.isStarving()) {
+                        hunger.reduceHunger(-Hunger.STARVING / 10);
+                        BuffIndicator.refreshHero();
+                    }
 
-                            SpareBaseParts parts = new SpareBaseParts();
-                            if (parts.doPickUp(SpacebaseRun.hero)) {
-                                GLog.i(Messages.get(SpacebaseRun.hero, "you_now_have", parts.name()));
-                            } else {
-                                SpacebaseRun.level.drop(parts, hero.pos).sprite.drop();
-                            }
-
-                            Hunger hunger = hero.buff(Hunger.class);
-                            if (hunger != null && !hunger.isStarving()) {
-                                hunger.reduceHunger(-Hunger.STARVING / 10);
-                                BuffIndicator.refreshHero();
-                            }
-
-                            hero.onOperateComplete();
-                        }
-                    });
-
-                    return;
+                    hero.onOperateComplete();
                 }
-            }
-
-            GLog.w(Messages.get(this, "no_vein"));
-
+            });
         }
     }
 

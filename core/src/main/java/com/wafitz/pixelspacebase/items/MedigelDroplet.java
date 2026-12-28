@@ -43,15 +43,20 @@ public class MedigelDroplet extends Item {
     @Override
     public boolean doPickUp(Hero hero) {
 
-        MedigelContainer vial = hero.belongings.getItem(MedigelContainer.class);
-
-        if (hero.heroClass == HeroClass.DM3000) {
-            if (vial == null || vial.isFull()) {
-                GLog.i(Messages.get(this, vial == null ? "dm3000_container_needed" : "dm3000_container_full"));
-                return false;
+        MedigelContainer vial = null;
+        for (Item item : hero.belongings) {
+            if (item instanceof MedigelContainer) {
+                vial = (MedigelContainer) item;
+                if (!vial.isFull()) break;
             }
+        }
+
+        if (vial != null && !vial.isFull()) {
             vial.collectDew(this);
-        } else if (hero.HP < hero.HT || vial == null || vial.isFull()) {
+        } else if (hero.heroClass == HeroClass.DM3000) {
+            GLog.i(Messages.get(this, vial == null ? "dm3000_container_needed" : "dm3000_container_full"));
+            return false;
+        } else {
 
             int value = 1 + (SpacebaseRun.depth - 1) / 5;
             if (hero.subClass == HeroSubClass.WARDEN) {
@@ -63,13 +68,14 @@ public class MedigelDroplet extends Item {
                 hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
                 hero.sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "value", effect));
             } else {
-                GLog.i(Messages.get(this, "already_full"));
+                if (hero.HP < hero.HT) {
+                    GLog.w(Messages.get(this, "no_healing", hero.HP, hero.HT, quantity,
+                            vial == null ? "-" : vial.status()));
+                } else {
+                    GLog.i(Messages.get(this, vial == null ? "container_needed" : "container_full"));
+                }
                 return false;
             }
-
-        } else {
-
-            vial.collectDew(this);
 
         }
 

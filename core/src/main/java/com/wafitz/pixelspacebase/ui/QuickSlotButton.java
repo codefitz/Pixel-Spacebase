@@ -20,11 +20,15 @@
  */
 package com.wafitz.pixelspacebase.ui;
 
+import com.wafitz.pixelspacebase.QuickSlot;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
 import com.wafitz.pixelspacebase.actors.Actor;
 import com.wafitz.pixelspacebase.actors.Char;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
@@ -38,7 +42,7 @@ import java.util.Arrays;
 
 public class QuickSlotButton extends Button implements WndContainer.Listener {
 
-    private static QuickSlotButton[] instance = new QuickSlotButton[4];
+    private static QuickSlotButton[] instance = new QuickSlotButton[QuickSlot.SIZE];
     private int slotNum;
 
     private ItemSlot slot;
@@ -68,7 +72,7 @@ public class QuickSlotButton extends Button implements WndContainer.Listener {
     }
 
     public static void reset() {
-        instance = new QuickSlotButton[4];
+        instance = new QuickSlotButton[QuickSlot.SIZE];
 
         lastTarget = null;
     }
@@ -110,6 +114,20 @@ public class QuickSlotButton extends Button implements WndContainer.Listener {
             @Override
             protected void onTouchUp() {
                 icon.resetColor();
+                updateBlasterTint();
+            }
+
+            @Override
+            public void item(Item item) {
+                super.item(item);
+                updateBlasterTint();
+            }
+
+            private void updateBlasterTint() {
+                if (item instanceof BlasterWeapon && !(item instanceof HoverPodBlaster)
+                        && SpacebaseRun.hero != null && SpacebaseRun.hero.heroClass == HeroClass.SHAPESHIFTER) {
+                    icon.tint(0x777777, ((BlasterWeapon) item).isHeld() ? 0f : 0.75f);
+                }
             }
         };
         slot.showParams(true, false, true);
