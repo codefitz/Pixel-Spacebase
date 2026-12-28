@@ -46,7 +46,7 @@ public class MeleeWeapon extends Weapon {
 
     public int tier;
     private boolean mirrored;
-    private int minAdjustment, maxAdjustment, strengthCap;
+    private int minAdjustment, maxAdjustment, strengthCap, forgeAdjustment;
 
     @Override
     public boolean isMirrored() {
@@ -162,7 +162,22 @@ public class MeleeWeapon extends Weapon {
         strengthCap = previous.STRReq();
     }
 
+    void applyForgeStrength(int previousStrength) {
+        strengthCap = 0;
+        forgeAdjustment = Math.max(1, previousStrength - 1) - super.STRReq();
+    }
+
     public void reforge(MeleeWeapon donor) {
+        int previousStrength = STRReq();
+        reforgeDamage(donor);
+        applyForgeStrength(previousStrength);
+    }
+
+    private void reforgeDamage(MeleeWeapon donor) {
+        if (this instanceof LoaderArm) {
+            level(Math.max(level(), donor.level()) + 1);
+            return;
+        }
         int low = Math.max(min(), convert.matchDamage(donor.convert, donor.min()));
         int high = Math.max(max(), convert.matchDamage(donor.convert, donor.max()));
         if (low == min() && high == max()) {
@@ -191,17 +206,19 @@ public class MeleeWeapon extends Weapon {
 
     @Override
     public int STRReq() {
-        return strengthCap > 0 ? Math.min(strengthCap, super.STRReq()) : super.STRReq();
+        if (strengthCap > 0) return Math.min(strengthCap, super.STRReq());
+        return Math.max(1, super.STRReq() + forgeAdjustment);
     }
 
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put(MIRRORED, mirrored);
-        if (mirrored || minAdjustment != 0 || maxAdjustment != 0) {
+        if (mirrored || forgeAdjustment != 0 || minAdjustment != 0 || maxAdjustment != 0) {
             bundle.put("shapeMin", minAdjustment);
             bundle.put("shapeMax", maxAdjustment);
             bundle.put("shapeStrength", strengthCap);
+            bundle.put("forgeAdjustment", forgeAdjustment);
         }
     }
 
@@ -214,6 +231,7 @@ public class MeleeWeapon extends Weapon {
             minAdjustment = bundle.getInt("shapeMin");
             maxAdjustment = bundle.getInt("shapeMax");
             strengthCap = bundle.getInt("shapeStrength");
+            forgeAdjustment = bundle.getInt("forgeAdjustment");
         }
     }
 

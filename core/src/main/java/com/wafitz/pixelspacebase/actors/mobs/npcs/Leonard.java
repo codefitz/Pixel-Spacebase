@@ -213,7 +213,7 @@ public class Leonard extends CrewMember {
     }
 
     public static void reinforce(Item primary, Item donor) {
-        if (isForgeableMelee(primary) && !(primary instanceof LoaderArm)) {
+        if (isForgeableMelee(primary)) {
             ((MeleeWeapon) primary).reforge((MeleeWeapon) donor);
         } else if (primary instanceof DamageBlaster && donor instanceof DamageBlaster) {
             ((DamageBlaster) primary).reforge((DamageBlaster) donor);

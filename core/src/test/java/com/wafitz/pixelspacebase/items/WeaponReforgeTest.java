@@ -101,6 +101,7 @@ public class WeaponReforgeTest {
                 forge(bright, dark), forge(dark, bright)}) {
             assertEquals(5, result.level());
             assertEquals(5, result.tier);
+            assertEquals(dark.STRReq() - 1, result.STRReq());
             assertEquals(Weapon.Convert.LIGHT, result.convert);
             assertTrue(result.isIdentified());
             assertTrue(result.max(5) > bright.max(5));
@@ -190,7 +191,9 @@ public class WeaponReforgeTest {
         Dagger dagger = new Dagger();
         BrightSaber saber = new BrightSaber();
         assertSame(dagger, Leonard.reforgeSurvivor(dagger, saber));
+        int strength = dagger.STRReq();
         Leonard.reinforce(dagger, saber);
+        assertEquals(strength - 1, dagger.STRReq());
         assertEquals(saber.min(), dagger.min());
         assertEquals(saber.max(), dagger.max());
 
@@ -211,6 +214,7 @@ public class WeaponReforgeTest {
         dagger.storeInBundle(save);
         Dagger restored = new Dagger();
         restored.restoreFromBundle(save);
+        assertEquals(strength - 1, restored.STRReq());
         assertEquals(saber.min(), restored.min());
         assertEquals(saber.max(), restored.max());
         Leonard.reinforce(restored, saber);
@@ -218,6 +222,11 @@ public class WeaponReforgeTest {
         assertTrue(restored.max() > saber.max());
         Leonard.reinforce(restored, new Dagger());
         assertEquals(2, restored.level());
+        assertEquals(strength - 3, restored.STRReq());
+
+        saber.level(15);
+        Leonard.reinforce(restored, saber);
+        assertEquals(strength - 4, restored.STRReq());
     }
 
     @Test public void cuttingLaserCannotBeForgedInEitherSlot() {

@@ -34,6 +34,7 @@ public enum SpecialReforge {
             default: throw new AssertionError(this);
         }
         result.level(stronger.level() + 1);
+        result.applyForgeStrength(stronger.STRReq());
         result.enhancement = stronger.enhancement;
         result.convert = stronger.convert;
         result.identify();
