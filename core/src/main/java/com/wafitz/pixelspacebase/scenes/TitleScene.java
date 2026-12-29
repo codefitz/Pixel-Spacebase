@@ -28,7 +28,6 @@ import com.wafitz.pixelspacebase.ui.ExitButton;
 import com.wafitz.pixelspacebase.ui.LanguageButton;
 import com.wafitz.pixelspacebase.ui.PrefsButton;
 import com.wafitz.pixelspacebase.ui.Starfield;
-import com.wafitz.pixelspacebase.ui.Window;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
@@ -59,19 +58,13 @@ public class TitleScene extends PixelScene {
 
         float topRegion = Math.max(95f, h * 0.45f);
 
-        RenderedText title = renderText("PIXEL SPACEBASE", PixelSpacebase.landscape() ? 17 : 15);
-        title.hardlight(Window.TITLE_COLOR);
+        Image title = new Image(Assets.TITLE);
+        float titleSpace = topRegion - 16f;
+        title.scale.set(Math.min((w - 6f) / title.width(), (titleSpace - 8f) / title.height()));
         title.x = (w - title.width()) / 2f;
-        title.y = PixelSpacebase.landscape() ? 18 : 28;
+        title.y = 16f + (titleSpace - title.height()) / 2f;
         align(title);
         add(title);
-
-        RenderedText subtitle = renderText("FORWARD THROUGH THE VOID", 7);
-        subtitle.hardlight(0x66E6FF);
-        subtitle.x = (w - subtitle.width()) / 2f;
-        subtitle.y = title.y + title.height() + 5;
-        align(subtitle);
-        add(subtitle);
 
         DashboardItem btnBadges = new DashboardItem(Messages.get(this, "badges"), 3) {
             @Override

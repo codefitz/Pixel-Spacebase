@@ -1,69 +1,48 @@
-Pixel Spacebase
-===============
+<h1 align="center">
+  <img src="core/src/main/assets/title.png" width="640" alt="Pixel Spacebase — Forward Through the Void" />
+</h1>
 
-**Alpha status:** Pixel Spacebase is currently alpha software. Core systems, balance, artwork, naming, and save compatibility are still changing while the game is converted from its Pixel Dungeon roots into a spacebase escape roguelike.
+**Pixel Spacebase** is a turn-based sci-fi roguelike for Android. There's one working escape pod left on the station. Fight your way through the decks to find the override and you can launch straight away. Or you can take it back into the station, reopen the sealed rescue cradles and see how many people you can get out.
 
-This is a fork of Shattered Pixel Dungeon v4.3, based on Pixel Dungeon. I'm new to coding in a statically typed language like Java - this is primarily a hobby/learning project but I hope it might grow into a nice spin on the endless PD forks.
+And yes, you can take the cat.
 
-* Original by Watabou: https://github.com/watabou/pixel-dungeon
-* Shattered by Evan D: https://github.com/00-Evan/shattered-pixel-dungeon
+<p align="center">
+  <img src="core/src/main/assets/escape_station.png" width="46%" alt="The damaged spacebase with fires burning along its outer ring" />
+  <img src="core/src/main/assets/escape_cockpit.png" width="46%" alt="The view from the escape pod cockpit" />
+</p>
 
-I started out with the original build of PD but ran into unending complications with the random level size generation. Since I decided that I wanted this to be a core feature (but also wanted to get on with my game changes), I opted for Shattered, but I'm not keen on the newer perspective, so forked the previous version with the original graphics.
+**Playable alpha.** Expect changes to the artwork, equipment and balance. Saves may not carry over between versions.
 
-Still, massive credit to Evan for reworking level generation - I stand on the shoulders of tiny pixel giants.
+## Choose your crew member
 
-## Current Art
+<p align="center">
+  <img src="core/src/main/assets/avatars.png" width="384" alt="Commander, DM-3000, Shapeshifter and Captain" />
+</p>
 
-Here is a small selection of current in-game art: the orbital backdrop, the powered-down holodeck, and some of the station's characters.
+* **Commander** — Fit a rechargeable forcefield to your armour and transfer it when you find a better suit.
+* **DM-3000** — Punch through enemies or fire rockets from your forearm. You can do without oxygen, but you'll need batteries.
+* **Shapeshifter** — Use stealth to slip past enemies and wear light armour to make the most of your dodge.
+* **Captain** — Start with an upgradeable Hunter Disc and put your strength to use with ranged weapons.
 
-<table>
-  <tr>
-    <td align="center" bgcolor="#080b16"><img src="core/src/main/assets/spacebase_planet.png" width="180" alt="Planet backdrop" /><br />Planet backdrop</td>
-    <td align="center" bgcolor="#080b16"><img src="core/src/main/assets/spacebase_starfield.png" width="180" alt="Starfield backdrop" /><br />Starfield</td>
-    <td align="center" bgcolor="#080b16"><img src="core/src/main/assets/holodeck_tiles_powered_down.png" width="180" alt="Powered-down holodeck floor" /><br />Powered-down holodeck</td>
-  </tr>
-  <tr>
-    <td align="center" bgcolor="#080b16"><img src="core/src/main/assets/captain.png" width="180" alt="Captain character sprite sheet" /><br />Captain</td>
-    <td align="center" bgcolor="#080b16"><img src="core/src/main/assets/holodeck_legionary.png" width="180" alt="Holodeck legionary sprite sheet" /><br />Holodeck legionary</td>
-    <td align="center" bgcolor="#080b16"><img src="core/src/main/assets/station_cat.png" width="180" alt="Station cat sprite sheet" /><br />Station cat</td>
-  </tr>
-</table>
+## Life on the station
 
-Unused packaged assets are preserved in [the v1.0.6 asset archive](art/archive/v1.0.6-unused-assets/README.md), with original paths, checksums and audit notes. The archive is kept outside the APK's asset folders.
+The decks change size and layout on each run. You'll work your way through Maintenance, Security and Engineering, then find out just how dangerous a holodeck can be.
 
-## What's Different?
+A maintenance hoverpod can get you through vacuum and absorb a beating, but you can only fire blasters or its built-in cutting laser from inside. Spend your salvaged parts on repairs or risk the pod exploding around you.
 
-The aim is to convert Pixel Dungeon into a fully fledged Spacebase Exploration/Escape RPG. The project is playable as an alpha, but expect unfinished content, rough edges, and ongoing balance changes.
+Mind the gaps on Deck 1. If you land in the garbage compactor, you've got ten turns to get out.
 
-### Major Changes:
+## How it started
 
-* 4 new characters
-* Smoother gameplay
-* Item tweaks
-* Level size generation completely random
-* Workshop generation
+I started Pixel Spacebase as a hobby project to learn Java and have a go at making my own spin on [Pixel Dungeon](https://github.com/watabou/pixel-dungeon) by Watabou. I wanted decks of different sizes and got thoroughly stuck trying to make that work in the original game. Evan Debenham had already reworked level generation in [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon), so I forked v4.3 to keep the original top-down look.
 
-### Changes in progress:
+Thanks to vibe coding, Pixel Spacebase has become its own thing. It's now a game where you can repair yourself by standing in a puddle, provided you're the robot.
 
-* Reskin/Names of all textures and sprites
-* Game tweaks
-* Bug fixing
-* Cached auto-aim pathfinding to reduce lag
+Massive credit to Watabou and Evan. I stand on the shoulders of tiny pixel giants.
 
-### Changes planned:
+## Development notes
 
-The [v1.0.6 release record](docs/PLAN_v1.0.6_ARCHIVE.md) tracks release preparation for Android version 1.0.6 (10006). Open work continues in the [v1.0.7 plan](PLAN.md). Earlier plans are preserved in the [v1.0.5 archive](docs/PLAN_v1.0.5_ARCHIVE.md) and [v1.0.4 archive](docs/PLAN_v1.0.4_ARCHIVE.md). Current work is sorted into:
-
-* Release Stability and Bug Fixes - release shrinking and reported gameplay issues, addressed first.
-* Equipment and Companions - Hoverpod interactions and cat behaviour.
-* Rooms and Artwork - pad interiors, Holodeck walls, jetpack access and sprite mappings.
-* Y Encounters and Narrative - one-time punishment and rare rescue refusal.
-* Decisions and Features to Scope - boss replacement, blind enemy, art overhaul and detector icon assignment.
-* Carried-over In-game Verification - implemented changes awaiting gameplay and visual acceptance.
-* Longer-term Backlog - future paid features and code cleanup.
-* Release Preparation - compatibility, testing, versioning and release packaging.
-
-When adding new work, put rough ideas in Decisions first. Once the direction is chosen, move the item into the relevant work category and keep implementation batches small enough to test and rebuild quickly.
+See the [development plan](PLAN.md) for ongoing work and playtesting, or browse the release notes for [v1.0.6](docs/PLAN_v1.0.6_ARCHIVE.md), [v1.0.5](docs/PLAN_v1.0.5_ARCHIVE.md) and [v1.0.4](docs/PLAN_v1.0.4_ARCHIVE.md). The [v1.0.6 asset archive](art/archive/v1.0.6-unused-assets/README.md) preserves unused artwork outside the APK.
 
 ## Development Setup
 
@@ -133,8 +112,3 @@ To install the debug build on an emulator or connected device, run:
 ```bash
 ./gradlew installDebug
 ```
-
-## Possible Improvements
-
-* Update the Gradle wrapper or Android Gradle plugin so that the project builds without manual configuration.
-* Provide signing instructions for release builds and additional platform setup notes.
