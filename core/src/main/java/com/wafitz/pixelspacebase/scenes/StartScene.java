@@ -73,8 +73,6 @@ public class StartScene extends PixelScene {
     private GameButton btnLoad;
     private GameButton btnNewGame;
 
-    private boolean shapeshifterUnlocked;
-    private boolean dm3000Unlocked;
     private Group unlock;
     private RenderedTextMultiline unlockShapeshifter;
     private RenderedTextMultiline unlockDM3000;
@@ -204,9 +202,6 @@ public class StartScene extends PixelScene {
         unlock = new Group();
         add(unlock);
 
-        shapeshifterUnlocked = Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_1);
-        dm3000Unlocked = Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_3);
-
         unlockShapeshifter = createUnlockText(Messages.get(this, "unlock_shapeshifter"), width, w / 2f, buttonY);
         unlock.add(unlockShapeshifter);
         unlockDM3000 = createUnlockText(Messages.get(this, "unlock_dm3000"), width, w / 2f, buttonY);
@@ -256,7 +251,7 @@ public class StartScene extends PixelScene {
     private void updateClass(HeroClass cl) {
 
         if (curClass == cl) {
-            add(new WndClass(cl));
+            if (!shields.get(cl).locked) add(new WndClass(cl));
             return;
         }
 
@@ -265,7 +260,7 @@ public class StartScene extends PixelScene {
         }
         shields.get(curClass = cl).highlight(true);
 
-        if (isUnlocked(cl)) {
+        if (!shields.get(cl).locked) {
 
             unlock.visible = false;
 
@@ -317,9 +312,9 @@ public class StartScene extends PixelScene {
                 // Keep pre-lock Captain saves playable.
                 return Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2) || GamesInProgress.check(cl) != null;
             case DM3000:
-                return dm3000Unlocked || GamesInProgress.check(cl) != null;
+                return Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_3) || GamesInProgress.check(cl) != null;
             case SHAPESHIFTER:
-                return shapeshifterUnlocked;
+                return Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_1);
             default:
                 return true;
         }
@@ -408,7 +403,8 @@ public class StartScene extends PixelScene {
         private static final int HEIGHT = 32;
         private static final float SCALE = 1.75f;
 
-        private HeroClass cl;
+        private final HeroClass cl;
+        private final boolean locked;
 
         private Image avatar;
         private RenderedText name;
@@ -423,11 +419,15 @@ public class StartScene extends PixelScene {
             super();
 
             this.cl = cl;
+            locked = !isUnlocked(cl);
 
             avatar.frame(cl.ordinal() * WIDTH, 0, WIDTH, HEIGHT);
             avatar.scale.set(SCALE);
 
-            if (Badges.isUnlocked(cl.masteryBadge())) {
+            if (locked) {
+                normal = 0x888888;
+                highlighted = 0xCCCCCC;
+            } else if (Badges.isUnlocked(cl.masteryBadge())) {
                 normal = MASTERY_NORMAL;
                 highlighted = MASTERY_HIGHLIGHTED;
             } else {
@@ -435,7 +435,7 @@ public class StartScene extends PixelScene {
                 highlighted = BASIC_HIGHLIGHTED;
             }
 
-            name.text(cl.title().toUpperCase(Locale.ROOT));
+            name.text(locked ? "???" : cl.title().toUpperCase(Locale.ROOT));
             name.hardlight(normal);
 
             brightness = MIN_BRIGHTNESS;
@@ -475,8 +475,10 @@ public class StartScene extends PixelScene {
         @Override
         protected void onTouchDown() {
 
-            emitter.revive();
-            emitter.start(Speck.factory(Speck.LIGHT), 0.05f, 7);
+            if (!locked) {
+                emitter.revive();
+                emitter.start(Speck.factory(Speck.LIGHT), 0.05f, 7);
+            }
 
             Sample.INSTANCE.play(Assets.SND_CLICK, 1, 1, 1.2f);
             updateClass(cl);
@@ -507,7 +509,12 @@ public class StartScene extends PixelScene {
         }
 
         private void updateBrightness() {
-            avatar.gm = avatar.bm = avatar.rm = avatar.am = brightness;
+            if (locked) {
+                float grey = brightness * 0.55f;
+                avatar.color(grey, grey, grey);
+            } else {
+                avatar.gm = avatar.bm = avatar.rm = avatar.am = brightness;
+            }
         }
     }
 

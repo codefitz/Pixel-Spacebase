@@ -2,6 +2,10 @@ package com.wafitz.pixelspacebase;
 
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.Powercell;
+import com.wafitz.pixelspacebase.items.TorchBattery;
+import com.wafitz.pixelspacebase.actors.hero.Belongings;
+import java.util.ArrayList;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -26,6 +30,17 @@ public class DeveloperToolsTest {
         for (Class<?>[] group : DeveloperTools.catalog().values())
             for (Class<?> type : group)
                 assertNotNull(new DeveloperTools.Entry(type).controls());
+    }
+
+    @Test public void gridStacksSuppliesAndReservesSpaceForClassGear() {
+        ArrayList<DeveloperTools.Entry> entries = new ArrayList<>();
+        assertTrue(DeveloperTools.addOne(entries, new TorchBattery()));
+        for (int i = 1; i < Belongings.BACKPACK_SIZE - 1; i++)
+            assertTrue(DeveloperTools.addOne(entries, new Powercell()));
+        assertFalse(DeveloperTools.addOne(entries, new Powercell()));
+        assertTrue(DeveloperTools.addOne(entries, new TorchBattery()));
+        assertEquals(2, entries.get(0).prepare().quantity());
+        assertEquals(Belongings.BACKPACK_SIZE - 1, entries.size());
     }
 
     @Test public void catalogItemsCanBeCreated() {

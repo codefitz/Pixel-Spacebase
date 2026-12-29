@@ -20,6 +20,9 @@
  */
 package com.wafitz.pixelspacebase.windows;
 
+import android.app.ActivityManager;
+import android.content.Context;
+import android.os.Build;
 import android.util.Log;
 
 import com.wafitz.pixelspacebase.QuickSlot;
@@ -28,6 +31,7 @@ import com.wafitz.pixelspacebase.PixelSpacebase;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
+import com.wafitz.pixelspacebase.scenes.TitleScene;
 import com.wafitz.pixelspacebase.ui.CheckBox;
 import com.wafitz.pixelspacebase.ui.OptionSlider;
 import com.wafitz.pixelspacebase.ui.RedButton;
@@ -195,8 +199,46 @@ public class WndSettings extends WndTabbed {
                     PixelSpacebase.landscape(!PixelSpacebase.landscape());
                 }
             };
-            btnOrientation.setRect(0, chkSaver.bottom() + GAP_SML, WIDTH, BTN_HEIGHT);
+            btnOrientation.setRect(0, chkSaver.bottom() + GAP_TINY, WIDTH, BTN_HEIGHT);
             add(btnOrientation);
+
+            if (Game.scene() instanceof TitleScene) {
+                RedButton reset = new RedButton(Messages.get(this, "reset")) {
+                    @Override
+                    protected void onClick() {
+                        confirmReset();
+                    }
+                };
+                reset.setRect(0, btnOrientation.bottom() + GAP_TINY, WIDTH, BTN_HEIGHT);
+                add(reset);
+            }
+        }
+
+        private void confirmReset() {
+            Game.scene().add(new WndOptions(
+                    Messages.get(this, "reset"),
+                    Messages.get(this, "reset_desc"),
+                    Messages.get(this, "cancel"),
+                    Messages.get(this, "erase")) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index == 1) resetGame();
+                }
+            });
+        }
+
+        private void resetGame() {
+            if (Build.VERSION.SDK_INT >= 19) {
+                ActivityManager manager = (ActivityManager)
+                        Game.instance.getSystemService(Context.ACTIVITY_SERVICE);
+                try {
+                    // Android stops this process and clears all data for this build.
+                    if (manager != null && manager.clearApplicationUserData()) return;
+                } catch (SecurityException e) {
+                    Log.w("WndSettings", "Android denied data reset", e);
+                }
+            }
+            Game.scene().add(new WndMessage(Messages.get(this, "reset_manual")));
         }
     }
 

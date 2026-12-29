@@ -16,7 +16,17 @@ import com.wafitz.pixelspacebase.items.blasters.Blaster;
 import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.PlaytestCharge;
 import com.wafitz.pixelspacebase.windows.WndOptions;
+import com.wafitz.pixelspacebase.scenes.PixelScene;
+import com.wafitz.pixelspacebase.sprites.ItemSprite;
+import com.wafitz.pixelspacebase.ui.RedButton;
+import com.wafitz.pixelspacebase.ui.ScriptPane;
+import com.wafitz.pixelspacebase.ui.Window;
+import com.watabou.noosa.BitmapText;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.RenderedText;
+import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -169,7 +179,7 @@ public final class DeveloperTools {
         List<String> options = new ArrayList<>(Arrays.asList(toggleLabel(),
                 slot() == 0 ? "Loadout OFF" : "Preset " + slot()));
         if (slot() != 0) {
-            options.add("Add item");
+            options.add("Item grid");
             if (!entries.isEmpty()) options.add("Edit / remove (" + entries.size() + ")");
         }
         options.add("Done");
@@ -186,26 +196,167 @@ public final class DeveloperTools {
                     show();
                 }, DeveloperTools::show);
             } else if (i == 2) {
-                if (entries.size() >= Belongings.BACKPACK_SIZE - 1) {
-                    menu("Preset full", "One slot is reserved for class gear.",
-                            new String[]{"OK"}, n -> show(), DeveloperTools::show);
-                    return;
-                }
-                Map<String, Class<?>[]> groups = catalog();
-                List<String> names = new ArrayList<>(groups.keySet());
-                browse("Add item", names, 0, n -> {
-                    String group = names.get(n);
-                    Class<?>[] types = groups.get(group);
-                    List<String> labels = new ArrayList<>();
-                    for (Class<?> type : types) labels.add(new Entry(type).label());
-                    browse(group, labels, 0, k -> edit(entries, new Entry(types[k])));
-                });
+                Game.scene().add(new LoadoutGrid(entries));
             } else {
                 List<String> labels = new ArrayList<>();
                 for (Entry entry : entries) labels.add(entry.label());
                 browse("Edit item", labels, 0, n -> edit(entries, entries.get(n)));
             }
         }, null);
+    }
+
+    static boolean addOne(List<Entry> entries, Item item) {
+        if (item.stackable) {
+            for (Entry entry : entries) {
+                if (entry.type == item.getClass()) {
+                    entry.count++;
+                    return true;
+                }
+            }
+        }
+        if (entries.size() >= Belongings.BACKPACK_SIZE - 1) return false;
+        entries.add(new Entry(item.getClass()));
+        return true;
+    }
+
+    private static class LoadoutGrid extends Window {
+        private static final int CELL = 40;
+        private static final int BIN = 14;
+        private final List<Tile> tiles = new ArrayList<>();
+        private final RenderedText hint = PixelScene.renderText(6);
+
+        static {
+            // The start screen can open before the first run assigns item sprites.
+            if (SpacebaseRun.hero == null) {
+                Upgrade.initLabels();
+                Plasmid.initColors();
+                Module.initGems();
+            }
+        }
+
+        LoadoutGrid(List<Entry> entries) {
+            int columns = Math.min(6, (PixelScene.uiCamera.width - 22) / CELL);
+            resize(columns * CELL + 2, Math.min(224, PixelScene.uiCamera.height - 20));
+            RedButton done = new RedButton("Done") {
+                @Override protected void onClick() { LoadoutGrid.this.onBackPressed(); }
+            };
+            done.setRect(width - 32, 0, 32, 18);
+            add(done);
+            hint.x = 1;
+            hint.y = 5;
+            setHint("Tap to add. Bin clears all copies.");
+            add(hint);
+
+            ScriptPane grid = new ScriptPane(new Component()) {
+                @Override public void onClick(float x, float y) {
+                    if (x < 0 || y < 0 || x >= columns * CELL) return;
+                    int index = (int) y / CELL * columns + (int) x / CELL;
+                    if (index >= tiles.size()) return;
+                    Tile tile = tiles.get(index);
+                    if (tile.selection.visible && x % CELL >= CELL - BIN && y % CELL < BIN) {
+                        entries.removeIf(entry -> entry.type == tile.item.getClass());
+                    } else if (!addOne(entries, tile.item)) {
+                        setHint("Preset full. Clear an item first.");
+                        return;
+                    }
+                    save(entries);
+                    tile.refresh(entries);
+                    setHint(tile.item.trueName());
+                }
+            };
+            for (Class<?>[] group : catalog().values()) {
+                for (Class<?> type : group) {
+                    int x = tiles.size() % columns * CELL;
+                    int y = tiles.size() / columns * CELL;
+                    Tile tile = new Tile(new Entry(type).create(), x, y);
+                    tile.refresh(entries);
+                    tiles.add(tile);
+                    grid.content().add(tile);
+                }
+            }
+            grid.content().setSize(width, (tiles.size() + columns - 1) / columns * CELL);
+            add(grid);
+            grid.setRect(0, 20, width, height - 20);
+        }
+
+        private void setHint(String text) {
+            hint.text(text);
+            hint.scale.set(1f / PixelScene.defaultZoom);
+            if (hint.width() > width - 36) hint.scale.scale((width - 36) / hint.width());
+        }
+
+        @Override public void onBackPressed() {
+            hide();
+            DeveloperTools.show();
+        }
+
+        private static class Tile extends Group {
+            final Item item;
+            final Group selection = new Group();
+            final BitmapText count = new BitmapText(PixelScene.pixelFont);
+
+            Tile(Item item, int x, int y) {
+                this.item = item;
+                ColorBlock bg = new ColorBlock(CELL - 1, CELL - 1, 0x9953564D);
+                bg.x = x;
+                bg.y = y;
+                add(bg);
+                ItemSprite icon = ItemSprite.forShop(item);
+                icon.x = x + 11;
+                icon.y = y + 8;
+                add(icon);
+
+                String text = item.trueName();
+                RenderedText name = PixelScene.renderText(text, 6);
+                int mid = text.length() / 2;
+                int split = text.lastIndexOf(' ', mid);
+                int next = text.indexOf(' ', mid);
+                if (next >= 0 && (split < 0 || next - mid < mid - split)) split = next;
+                if (name.width() > CELL && split > 0) {
+                    name.text(text.substring(0, split));
+                    caption(name, x, y + 27);
+                    caption(PixelScene.renderText(text.substring(split + 1), 6), x, y + 34);
+                } else {
+                    caption(name, x, y + 31);
+                }
+
+                add(selection);
+                count.x = x + 2;
+                count.y = y + 2;
+                count.hardlight(TITLE_COLOR);
+                selection.add(count);
+                // Pixel bin with a lid, handle and two slats.
+                int left = x + CELL - 12;
+                int coral = 0xFFFF897A;
+                binPart(left + 3, y + 2, 3, 1, coral);
+                binPart(left, y + 3, 9, 1, coral);
+                binPart(left + 1, y + 5, 7, 7, coral);
+                binPart(left + 3, y + 6, 1, 5, 0xFF532C27);
+                binPart(left + 5, y + 6, 1, 5, 0xFF532C27);
+            }
+
+            private void caption(RenderedText name, int x, int centerY) {
+                if (name.width() > CELL - 3) name.scale.scale((CELL - 3) / name.width());
+                name.x = x + (CELL - 1 - name.width()) / 2;
+                name.y = centerY - name.height() / 2;
+                add(name);
+            }
+
+            private void binPart(int x, int y, int w, int h, int color) {
+                ColorBlock part = new ColorBlock(w, h, color);
+                part.x = x;
+                part.y = y;
+                selection.add(part);
+            }
+
+            void refresh(List<Entry> entries) {
+                int total = 0;
+                for (Entry entry : entries)
+                    if (entry.type == item.getClass()) total += entry.count;
+                selection.visible = total > 0;
+                count.text(String.valueOf(total));
+            }
+        }
     }
 
     private static void edit(List<Entry> entries, Entry entry) {
