@@ -1307,7 +1307,6 @@ public class Hero extends Char {
 
     @Override
     public void damage(int dmg, Object src) {
-        if (DeveloperTools.god()) return;
         YRescueJourney journey = buff(YRescueJourney.class);
         if (journey != null && journey.phase == YRescueJourney.Phase.RESOLVING) return;
         if (buff(TimeFolder.timeStasis.class) != null)

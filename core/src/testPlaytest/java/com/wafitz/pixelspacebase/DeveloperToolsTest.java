@@ -1,6 +1,7 @@
 package com.wafitz.pixelspacebase;
 
 import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.TorchBattery;
@@ -10,15 +11,23 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class DeveloperToolsTest {
-    @Test public void godProtectsAgainstDamageAndDeath() {
+    @Test public void godAllowsDamageAndRefillsHealthOnDeath() {
         Hero hero = new Hero();
+        hero.sprite = new CharSprite();
+        hero.sprite.visible = false;
         assertFalse(DeveloperTools.god());
         DeveloperTools.toggle();
         try {
-            hero.damage(hero.HT, this);
+            hero.resting = true;
+            hero.damage(1, this);
+            assertEquals(hero.HT - 1, hero.HP);
+            assertFalse(hero.resting);
+            hero.damage(hero.HP, this);
             assertEquals(hero.HT, hero.HP);
             hero.HP = 0;
             hero.die(this);
+            assertEquals(hero.HT, hero.HP);
+            hero.HP = 0;
             hero.permanentDeath(getClass(), "");
             assertEquals(hero.HT, hero.HP);
         } finally {

@@ -75,7 +75,8 @@ builds share the same saves, including items already granted.
   and tap **Save**. The active preset adds to class gear on each new run.
   Choose **Off** to keep the presets without applying them.
 - Toggle **God Mode** from **DEV** or the in-game menu. **GOD** appears on the
-  health bar while enabled. The toggle lasts until switched off or the app
+  health bar while enabled. Damage and effects apply normally, and lethal
+  damage restores full health. The toggle lasts until switched off or the app
   process exits. It also pauses the compactor walls.
 
 1. Build the debug APK using:
