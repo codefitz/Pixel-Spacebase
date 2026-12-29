@@ -1336,6 +1336,10 @@ public class GameScene extends PixelScene {
         cellSelector.select(cell);
     }
 
+    public static boolean isSelecting(CellSelector.Listener listener) {
+        return cellSelector != null && cellSelector.listener == listener;
+    }
+
     public static void selectCell(CellSelector.Listener listener) {
         cellSelector.listener = listener;
         if (scene != null)

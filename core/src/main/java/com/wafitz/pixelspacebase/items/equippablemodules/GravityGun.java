@@ -29,6 +29,7 @@ import com.wafitz.pixelspacebase.actors.buffs.LockedFloor;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.effects.GravityTether;
+import com.wafitz.pixelspacebase.effects.Halo;
 import com.wafitz.pixelspacebase.effects.Pushing;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.levels.Level;
@@ -40,6 +41,7 @@ import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.ui.QuickSlotButton;
 import com.wafitz.pixelspacebase.utils.GLog;
+import com.watabou.noosa.Game;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
@@ -227,6 +229,18 @@ public class GravityGun extends EquippableModule {
         ThrowTarget(Hero hero, Mob enemy) {
             this.hero = hero;
             this.enemy = enemy;
+            enemy.sprite.parent.addToBack(new Halo(12, 0x55CCFF, 0.65f) {
+                @Override
+                public void update() {
+                    if (!GameScene.isSelecting(ThrowTarget.this)) {
+                        killAndErase();
+                        return;
+                    }
+                    visible = enemy.sprite.visible;
+                    point(enemy.sprite.x + enemy.sprite.width / 2, enemy.sprite.y + enemy.sprite.height / 2);
+                    alpha(brightness + 0.2f * (float) Math.sin(Game.timeTotal * 5));
+                }
+            });
         }
 
         @Override

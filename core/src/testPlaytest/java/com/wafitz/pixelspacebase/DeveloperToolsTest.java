@@ -3,6 +3,7 @@ package com.wafitz.pixelspacebase;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
@@ -53,6 +54,7 @@ public class DeveloperToolsTest {
     }
 
     @Test public void catalogItemsCanBeCreated() {
+        assertTrue(java.util.Arrays.asList(DeveloperTools.catalog().get("Supplies")).contains(PhaseRifle.class));
         com.wafitz.pixelspacebase.items.upgrades.Upgrade.initLabels();
         com.wafitz.pixelspacebase.items.plasmids.Plasmid.initColors();
         com.wafitz.pixelspacebase.items.modules.Module.initGems();

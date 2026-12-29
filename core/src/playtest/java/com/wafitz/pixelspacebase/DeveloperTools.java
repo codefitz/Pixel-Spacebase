@@ -10,6 +10,7 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.TorchBattery;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
@@ -53,7 +54,7 @@ public final class DeveloperTools {
     static Map<String, Class<?>[]> catalog() {
         Generator.Category[] tiers = Generator.wepTiers;
         Map<String, Class<?>[]> groups = new LinkedHashMap<>();
-        groups.put("Supplies", new Class<?>[]{TorchBattery.class, Powercell.class});
+        groups.put("Supplies", new Class<?>[]{TorchBattery.class, Powercell.class, PhaseRifle.class});
         for (int i = 0; i < tiers.length; i++)
             groups.put("Weapons " + (i + 1), tiers[i].classes);
         for (Generator.Category category : Generator.Category.values()) {
