@@ -42,8 +42,9 @@ public class AboutScene extends PixelScene {
     private static final String TTL_PS = "Pixel Spacebase";
 
     private static final String TXT_PS =
-            "Spacebase conversion, design, code, and graphics: Wafitz\n" +
-                    "Implementation assistance: Codex";
+            "Spacebase conversion and code: Wafitz\n" +
+                    "Graphics and design: Codefitz\n" +
+                    "AI assistance from: Codex and Gemini";
 
     private static final String LNK_PS = "github.com/codefitz/Pixel-Spacebase";
 
