@@ -27,7 +27,5 @@ public class EvaLockerPainter extends Painter {
                 EvaLockerTile.add(level, x, y, EvaLockerTile.DAMAGED);
             }
         }
-        EvaLockerTile.add(level, door.x == room.left ? room.right : room.left,
-                room.top + room.height() / 2, EvaLockerTile.HATCH);
     }
 }

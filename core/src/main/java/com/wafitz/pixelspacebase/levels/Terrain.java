@@ -58,6 +58,7 @@ public class Terrain {
     public static final int TRAMPLED_OFFVENT = 31;
     public static final int SPENT_MINE = 32;
     public static final int REPAIR_BAY = 33;
+    public static final int SEALED_DOOR = 65;
 
     // wafitz.v4 Changed to default, doesn't affect game tiles though...
     public static final int WATER = 63;
@@ -87,7 +88,7 @@ public class Terrain {
         flags[ENTRANCE] = PASSABLE/* | SOLID*/;
         flags[EXIT] = PASSABLE;
         flags[EMBERS] = PASSABLE;
-        flags[LOCKED_DOOR] = LOS_BLOCKING | SOLID;
+        flags[LOCKED_DOOR] = flags[SEALED_DOOR] = LOS_BLOCKING | SOLID;
         flags[PEDESTAL] = PASSABLE;
         flags[WALL_DECO] = flags[WALL];
         flags[BARRICADE] = FLAMABLE | SOLID | LOS_BLOCKING;

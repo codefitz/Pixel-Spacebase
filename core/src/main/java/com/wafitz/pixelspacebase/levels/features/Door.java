@@ -23,6 +23,8 @@ package com.wafitz.pixelspacebase.levels.features;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.levels.Level;
+import com.wafitz.pixelspacebase.levels.RegularLevel;
+import com.wafitz.pixelspacebase.levels.Room;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.watabou.noosa.audio.Sample;
@@ -39,9 +41,16 @@ public class Door {
         }
     }
 
-    public static void leave(int pos) {
-        if (SpacebaseRun.level.heaps.get(pos) == null) {
-            Level.set(pos, Terrain.DOOR);
+    public static void leave(int pos, int heroDestination) {
+        Level level = SpacebaseRun.level;
+        boolean seal = false;
+        if (pos == level.breachedLockerDoor && heroDestination >= 0) {
+            Room destination = ((RegularLevel) level).room(heroDestination);
+            seal = destination == null || destination.type != Room.Type.EVA_LOCKER;
+            if (seal) level.breachedLockerDoor = -1;
+        }
+        if (seal || level.heaps.get(pos) == null) {
+            Level.set(pos, seal ? Terrain.SEALED_DOOR : Terrain.DOOR);
             GameScene.updateMap(pos);
             if (SpacebaseRun.visible[pos])
                 SpacebaseRun.observe();

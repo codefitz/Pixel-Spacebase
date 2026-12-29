@@ -454,8 +454,8 @@ public abstract class Char extends Actor {
             }
         }
 
-        if (SpacebaseRun.level.map[pos] == Terrain.OPEN_DOOR) {
-            Door.leave(pos);
+        if (step != pos && SpacebaseRun.level.map[pos] == Terrain.OPEN_DOOR) {
+            Door.leave(pos, this == SpacebaseRun.hero && isAlive() ? step : -1);
         }
 
         pos = step;

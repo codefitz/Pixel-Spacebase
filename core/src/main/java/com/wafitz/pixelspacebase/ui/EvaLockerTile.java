@@ -9,11 +9,14 @@ import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.RegularLevel;
 import com.wafitz.pixelspacebase.levels.Room;
+import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.levels.features.Chasm;
+import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Point;
 import com.watabou.noosa.tweeners.PosTweener;
 
 public class EvaLockerTile extends CustomTileVisual {
@@ -42,11 +45,28 @@ public class EvaLockerTile extends CustomTileVisual {
                 if (room == null || room.type != Room.Type.EVA_LOCKER) continue;
                 if (!explosion && cell != hatch && cell != inside) continue;
 
-                // The emergency bulkhead replaces the hatch, including on saved decks.
                 level.customTiles.remove(visual);
                 visual.killAndErase();
+                Level.set(hatch, Terrain.CHASM);
+                if (level.insideMap(hatch)) level.setVacuum(hatch);
+                else Level.avoid[hatch] = false; // Keep the map boundary impassable.
+                GameScene.updateMap(hatch);
                 Hero hero = SpacebaseRun.hero;
                 boolean occupied = room.inside(level.cellToPoint(hero.pos));
+                // Saved rooms retain their bounds but not their door connections.
+                for (Point point : room.getPoints()) {
+                    if (room.inside(point)) continue;
+                    int door = level.pointToCell(point);
+                    if (level.map[door] != Terrain.DOOR && level.map[door] != Terrain.OPEN_DOOR
+                            && level.map[door] != Terrain.LOCKED_DOOR) continue;
+                    if (occupied || hero.pos == door) {
+                        level.breachedLockerDoor = door;
+                    } else {
+                        Level.set(door, Terrain.SEALED_DOOR);
+                        GameScene.updateMap(door);
+                    }
+                    break;
+                }
                 if (occupied || SpacebaseRun.visible[hatch]) {
                     Sample.INSTANCE.play(Assets.SND_FALLING);
                     GLog.w(Messages.get(visual, "breach"));

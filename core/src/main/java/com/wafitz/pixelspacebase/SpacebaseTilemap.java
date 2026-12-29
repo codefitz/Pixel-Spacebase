@@ -65,6 +65,7 @@ public class SpacebaseTilemap extends Tilemap {
         defaultVisuals.put(Terrain.EXIT, 7);
         defaultVisuals.put(Terrain.EMBERS, 9);
         defaultVisuals.put(Terrain.LOCKED_DOOR, 10);
+        defaultVisuals.put(Terrain.SEALED_DOOR, 10);
         defaultVisuals.put(Terrain.PEDESTAL, 11);
         defaultVisuals.put(Terrain.WALL_DECO, 12);
         defaultVisuals.put(Terrain.BARRICADE, 13);
@@ -159,6 +160,7 @@ public class SpacebaseTilemap extends Tilemap {
         chasmStitcheable.put(Terrain.DOOR, 34);
         chasmStitcheable.put(Terrain.OPEN_DOOR, 34);
         chasmStitcheable.put(Terrain.LOCKED_DOOR, 34);
+        chasmStitcheable.put(Terrain.SEALED_DOOR, 34);
         chasmStitcheable.put(Terrain.WALL_DECO, 34);
 
         //water

@@ -47,6 +47,9 @@ public class EvaLockerTest {
                 Room room = (Room) new Room().set(1, 1, 6, 6);
                 Room.Door door = new Room.Door(3, i % 2 == 0 ? 1 : 6);
                 room.connected.put(new Room(), door);
+                room.type = Room.Type.EVA_LOCKER;
+                level.rooms = new ArrayList<>(Arrays.asList(room));
+                assertTrue(level.placeEvaHatch());
                 EvaLockerPainter.paint(level, room);
                 assertEquals(Room.Door.Type.UNLOCKED, door.type);
                 assertEquals(5, level.customTiles.size());
@@ -76,6 +79,8 @@ public class EvaLockerTest {
 
     @Test public void breachSweepsOnlyTheLockerOnce() {
         Level previousLevel = SpacebaseRun.level;
+        boolean[] previousVisible = SpacebaseRun.visible;
+        SpacebaseRun.visible = new boolean[64];
         Hero previousHero = SpacebaseRun.hero;
         try {
             for (Armor armor : new Armor[]{null, new Uniform(), new SpaceSuit()}) {
@@ -85,6 +90,8 @@ public class EvaLockerTest {
                 room.type = Room.Type.EVA_LOCKER;
                 level.rooms = new ArrayList<>(Arrays.asList(room));
                 EvaLockerTile.add(level, 1, 3, EvaLockerTile.HATCH);
+                int door = 6 + 4 * 8;
+                Level.set(door, Terrain.DOOR);
                 Hero hero = SpacebaseRun.hero = new Hero() {
                     @Override public void permanentDeath(Class<?> cause, String message) {
                         assertEquals(Chasm.OpenSpace.class, cause);
@@ -111,9 +118,28 @@ public class EvaLockerTest {
                 doorway.pos--;
                 EvaLockerTile.breach(2 + 3 * 8, true);
                 assertTrue(level.mobs.contains(doorway));
+                int hatch = 1 + 3 * 8;
+                assertEquals(Terrain.CHASM, level.map[hatch]);
+                assertTrue(level.isVacuum(hatch));
+                level.destroy(door);
+                assertEquals(Terrain.DOOR, level.map[door]);
+                if (hero.isAlive()) {
+                    hero.flying = true;
+                    hero.pos = door;
+                    Level.set(door, Terrain.OPEN_DOOR);
+                    hero.move(door - 1);
+                    assertEquals(Terrain.DOOR, level.map[door]);
+                    hero.move(door);
+                    assertEquals(Terrain.OPEN_DOOR, level.map[door]);
+                    hero.move(door + 1);
+                    assertEquals(Terrain.SEALED_DOOR, level.map[door]);
+                    assertFalse(Level.passable[door]);
+                    assertEquals(Terrain.CHASM, level.map[hatch]);
+                }
             }
         } finally {
             SpacebaseRun.level = previousLevel;
+            SpacebaseRun.visible = previousVisible;
             SpacebaseRun.hero = previousHero;
         }
     }
@@ -123,7 +149,11 @@ public class EvaLockerTest {
 
         TestLevel() {
             width = height = 8;
-            map = new int[64];
+            length = 64;
+            map = new int[length];
+            vacuum = new boolean[length];
+            heaps = new TestCells<>();
+            buildFlagMaps();
             customTiles = new HashSet<>();
         }
 

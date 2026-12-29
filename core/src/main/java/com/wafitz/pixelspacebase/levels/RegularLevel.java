@@ -53,6 +53,7 @@ import com.wafitz.pixelspacebase.levels.vents.WornVent;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.ui.AsteroidTile;
+import com.wafitz.pixelspacebase.ui.EvaLockerTile;
 import com.wafitz.pixelspacebase.ui.TeleporterPads;
 import com.wafitz.pixelspacebase.utils.GLog;
 import com.watabou.utils.Bundle;
@@ -188,7 +189,7 @@ public abstract class RegularLevel extends Level {
                 && !assignExteriorPlatform(rooms)) return false;
 
         if (SpacebaseRun.depth == 2 && !SpacebaseRun.isChallenged(Challenges.NO_ARMOR)
-                && !assignSideRoom(rooms, Type.EVA_LOCKER)) return false;
+                && (!assignSideRoom(rooms, Type.EVA_LOCKER) || !placeEvaHatch())) return false;
 
         paint();
         if (shouldAddChasmAnnex(SpacebaseRun.depth, Statistics.firstHunterSuitDeck)) {
@@ -511,6 +512,23 @@ public abstract class RegularLevel extends Level {
 
     static boolean assignExteriorPlatform(List<Room> rooms) {
         return assignSideRoom(rooms, Type.EXTERIOR_PLATFORM);
+    }
+
+    boolean placeEvaHatch() {
+        boolean[] exterior = findExteriorSpace(width(), height(), stationRoomFootprint(true));
+        for (Room room : rooms) {
+            if (room.type != Type.EVA_LOCKER) continue;
+            int y = room.top + room.height() / 2;
+            if (room.left == 0 || exterior[y * width() + room.left - 1]) {
+                EvaLockerTile.add(this, room.left, y, EvaLockerTile.HATCH);
+                return true;
+            }
+            if (room.right == width() - 1 || exterior[y * width() + room.right + 1]) {
+                EvaLockerTile.add(this, room.right, y, EvaLockerTile.HATCH);
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean assignSideRoom(List<Room> rooms, Type type) {

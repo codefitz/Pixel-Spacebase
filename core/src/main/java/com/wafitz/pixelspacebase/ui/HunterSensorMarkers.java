@@ -92,6 +92,7 @@ public class HunterSensorMarkers extends Group {
                 return 1;
             case Terrain.DOOR:
             case Terrain.OPEN_DOOR:
+            case Terrain.SEALED_DOOR:
             case Terrain.LOCKED_DOOR:
             case Terrain.SECRET_DOOR:
                 return 2;

@@ -194,6 +194,7 @@ public abstract class Level implements Bundlable {
     private static final String DOORLESS_ROOM_RADIUS = "doorlessRoomRadius";
     private static final String DOORLESS_ROOM_HALF_HEIGHT = "doorlessRoomHalfHeight";
 
+    public int breachedLockerDoor = -1;
     private int doorlessRoomCenter = -1;
     private int doorlessRoomRadius = 1;
     private int doorlessRoomHalfHeight = -1;
@@ -469,6 +470,7 @@ public abstract class Level implements Bundlable {
             viewDistance = litViewDistance;
         }
 
+        breachedLockerDoor = bundle.contains("breachedLockerDoor") ? bundle.getInt("breachedLockerDoor") : -1;
         if (bundle.contains(DOORLESS_ROOM_CENTER)) {
             doorlessRoomCenter = bundle.getInt(DOORLESS_ROOM_CENTER);
             doorlessRoomRadius = bundle.contains(DOORLESS_ROOM_RADIUS)
@@ -514,6 +516,7 @@ public abstract class Level implements Bundlable {
         bundle.put(FEELING, feeling);
         bundle.put(FLOOR_BREAKER_ON, floorBreakerOn);
         bundle.put(LIT_VIEW_DISTANCE, litViewDistance);
+        bundle.put("breachedLockerDoor", breachedLockerDoor);
         bundle.put(DOORLESS_ROOM_CENTER, doorlessRoomCenter);
         bundle.put(DOORLESS_ROOM_RADIUS, doorlessRoomRadius);
         bundle.put(DOORLESS_ROOM_HALF_HEIGHT, doorlessRoomHalfHeight());
@@ -1177,8 +1180,8 @@ public abstract class Level implements Bundlable {
 
     public void destroy(int pos) {
 
-        // Explosions must not cut a walkable opening through the fall chamber's wall ring.
-        if (isDoorlessRoomBoundaryCell(pos)) return;
+        // Keep the emergency door intact until the hero can leave.
+        if (pos == breachedLockerDoor || isDoorlessRoomBoundaryCell(pos)) return;
 
         if (!SpacebaseTilemap.waterStitcheable.contains(map[pos])) {
             for (int j = 0; j < PathFinder.NEIGHBOURS4.length; j++) {
@@ -1239,7 +1242,7 @@ public abstract class Level implements Bundlable {
     }
 
     /** Only unused cells reachable from the map border belong to outer space. */
-    private static boolean[] findExteriorSpace(int width, int height, boolean[] footprint) {
+    static boolean[] findExteriorSpace(int width, int height, boolean[] footprint) {
         boolean[] exterior = new boolean[footprint.length];
         int[] queue = new int[footprint.length];
         int head = 0, tail = 0;
@@ -1725,6 +1728,7 @@ public abstract class Level implements Bundlable {
                 return Messages.get(Level.class, "exit_name");
             case Terrain.EMBERS:
                 return Messages.get(Level.class, "embers_name");
+            case Terrain.SEALED_DOOR:
             case Terrain.LOCKED_DOOR:
                 return Messages.get(Level.class, "locked_door_name");
             case Terrain.PEDESTAL:
@@ -1780,6 +1784,8 @@ public abstract class Level implements Bundlable {
                 return Messages.get(Level.class, "embers_desc");
             case Terrain.OFFVENT:
                 return Messages.get(Level.class, "off_vent_desc");
+            case Terrain.SEALED_DOOR:
+                return Messages.get(Level.class, "sealed_door_desc");
             case Terrain.LOCKED_DOOR:
                 return Messages.get(Level.class, "locked_door_desc");
             case Terrain.LOCKED_EXIT:
