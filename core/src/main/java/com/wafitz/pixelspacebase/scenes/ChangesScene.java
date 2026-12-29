@@ -36,6 +36,21 @@ import com.watabou.noosa.ui.Component;
 public class ChangesScene extends PixelScene {
 
     private static final String TXT_Update =
+            "_v1.0.7:_\n" +
+                    "_-_ Choose whether to launch the escape pod or return to the station to evacuate survivors. New endings, badges and crew records reflect who made it out.\n" +
+                    "_-_ Face the Captain in a new boss encounter and unlock the Captain as a playable hero.\n" +
+                    "_-_ The security boss can now send you to detention. Escape the block and recover your confiscated gear.\n" +
+                    "_-_ Explore optional asteroids, EVA lockers and detached wings with guarded loot. Watch for vacuum spreading through open doorways.\n" +
+                    "_-_ Your first fall from Deck 1 drops you into the Deck 0 garbage compactor. You have ten turns to break out through the vent.\n" +
+                    "_-_ The Hull Listener tracks vibrations. Move clear of its marked strikes.\n" +
+                    "_-_ Y's rescue journeys now have a turn limit. Repeatedly zapping Y brings escalating consequences.\n" +
+                    "_-_ Specialised workshop stations handle plasmids, mods, food and salvage. Leonard can merge different melee weapons or blasters.\n" +
+                    "_-_ Tap an enemy to fire a held blaster. The Phase Rifle uses a battery when loaded, so you can still fire your last shot.\n" +
+                    "_-_ The Gravity Gun can grab items and throw enemies. Freezing an enemy sets it up for thermal shock.\n" +
+                    "_-_ Hoverpods can mount a blaster and absorb explosions. Quick actions let you repair the pod or use its cutting laser.\n" +
+                    "_-_ Shapeshifters can wield blasters and retain upgrades when mirroring melee weapons. The Hunter's trap scanner now outlines the maze.\n" +
+                    "_-_ Added more quickslots and shortcuts for suit abilities and supplies. Medigel droplets now collect in a canister in your backpack.\n" +
+                    "\n" +
             "_v1.0.6:_\n" +
                     "_-_ Expanded Y's rescues with an alien colony, a boss detour, a dark maze and a rare Pixel Dungeon visit. The colony offers a shop, a doctor and item identification.\n" +
                     "_-_ The first charged hit on Y sends you to the dark maze. The first stranded-room rescue is guaranteed, but a later rescue can be refused.\n" +
