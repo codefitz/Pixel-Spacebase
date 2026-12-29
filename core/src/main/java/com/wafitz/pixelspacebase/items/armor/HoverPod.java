@@ -149,7 +149,6 @@ public class HoverPod extends Armor {
     public void activate(Char ch) {
         super.activate(ch);
         if (ch instanceof Hero) {
-            blaster.charge(ch);
             refreshSight((Hero) ch);
         }
     }
@@ -169,7 +168,6 @@ public class HoverPod extends Armor {
 
     public void onRemoved(Hero hero) {
         torchOn = false;
-        blaster.stopCharging();
         SpacebaseRun.quickslot.clearItem(blaster);
         blaster.updateQuickslot();
         refreshSight(hero);

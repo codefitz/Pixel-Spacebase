@@ -785,9 +785,8 @@ public class GameScene extends PixelScene {
         layoutChanged |= switchWeapon.setState(currentHero.isAlive() && selected != null, canUseItems, true);
 
         HoverPodBlaster laser = HoverPod.equippedBlaster(currentHero);
-        boolean armed = laser != null && laser.isEquipped(currentHero);
         layoutChanged |= podLaser.setState(currentHero.isAlive() && laser != null,
-                canUseItems && (!armed || laser.curCharges > 0), armed);
+                canUseItems, true);
 
         HoverPod pod = HoverPod.equipped(currentHero);
         boolean showRepair = currentHero.isAlive() && pod != null && pod.partsRepairAction() != null;

@@ -181,7 +181,12 @@ public class HoverPodSystemsTest {
             hero.belongings.backpack.items.add(holster);
             assertSame(holster, laser.displayContainer(hero));
             assertTrue(holster.items.isEmpty());
-            laser.executeQuickslot(hero);
+            laser.curCharges = 0;
+            assertTrue(laser.actions(hero).contains("SHOOT"));
+            assertNull(laser.status());
+            assertEquals(1, laser.min(0));
+            assertEquals(4, laser.max(0));
+            assertEquals(7, laser.max(1));
             assertTrue(laser.isEquipped(hero));
             laser.upgrade();
             SpacebaseRun.quickslot.setSlot(0, laser);
