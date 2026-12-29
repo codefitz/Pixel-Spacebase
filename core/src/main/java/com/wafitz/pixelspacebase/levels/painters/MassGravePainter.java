@@ -33,7 +33,7 @@ import com.wafitz.pixelspacebase.levels.Room;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.ui.CustomTileVisual;
-import com.watabou.utils.Point;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -49,7 +49,7 @@ public class MassGravePainter extends Painter {
         fill(level, room, Terrain.WALL);
         fill(level, room, 1, Terrain.EMPTY_SP);
 
-        addHolodeckTiles(level, room, entrance);
+        addHolodeckTiles(level, room);
 
         //50% 1 fallen projection, 50% 2 fallen projections
         for (int i = 0; i <= Random.Int(2); i++) {
@@ -83,29 +83,10 @@ public class MassGravePainter extends Painter {
         }
     }
 
-    private static void addHolodeckTiles(Level level, Room room, Point entrance) {
-        for (int x = room.left; x <= room.right; x++) {
-            for (int y = room.top; y <= room.bottom; y++) {
-                if (x == entrance.x && y == entrance.y) {
-                    continue;
-                }
-
+    static void addHolodeckTiles(Level level, Room room) {
+        for (int x = room.left + 1; x < room.right; x++) {
+            for (int y = room.top + 1; y < room.bottom; y++) {
                 HolodeckRetainerTiles vis = new HolodeckRetainerTiles();
-                int ofsX = 0;
-                int ofsY = 0;
-                if (x == room.right) {
-                    ofsX = 2;
-                } else if (x != room.left) {
-                    ofsX = 1;
-                }
-
-                if (y == room.bottom) {
-                    ofsY = 2;
-                } else if (y != room.top) {
-                    ofsY = 1;
-                }
-
-                vis.offset(ofsX, ofsY);
                 vis.pos(x, y);
                 level.customTiles.add(vis);
             }
@@ -116,25 +97,20 @@ public class MassGravePainter extends Painter {
         {
             name = Messages.get(this, "name");
 
-            // This abandoned quest room is inactive independently of the boss deck.
-            // Keep the persisted visual class and offsets so saved rooms use the grid too.
             tx = Assets.HOLODECK_GRID;
-            txX = 0;
-            txY = 0;
+            ofsX = ofsY = 1;
         }
 
-        void offset(int x, int y) {
-            ofsX = x;
-            ofsY = y;
+        @Override
+        public void restoreFromBundle(Bundle bundle) {
+            super.restoreFromBundle(bundle);
+            // Older saves also placed grid tiles over the perimeter walls.
+            visible = ofsX == 1 && ofsY == 1;
         }
 
         @Override
         public String desc() {
-            if (ofsX == 1 && ofsY == 1) {
-                return Messages.get(this, "desc");
-            } else {
-                return null;
-            }
+            return visible ? Messages.get(this, "desc") : null;
         }
     }
 }
