@@ -122,6 +122,12 @@ public class Frost extends FlavourBuff {
         return Messages.get(this, "desc", dispTurns());
     }
 
+    public void lastUntilHeroTurn(float delay) {
+        postpone(delay);
+        // Thaw after the hero but before a tied mob, so it loses no extra action.
+        actPriority = 1;
+    }
+
     public static int thermalShock(Char target, int damage) {
         if (damage > 0 && target instanceof Mob && ((Mob) target).hostile
                 && !((Mob) target).ally && target.buff(Frost.class) != null) {

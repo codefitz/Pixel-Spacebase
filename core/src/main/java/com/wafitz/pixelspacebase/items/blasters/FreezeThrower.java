@@ -92,8 +92,9 @@ public class FreezeThrower extends DamageBlaster {
             ch.damage(damage, this);
 
             if (ch.isAlive()) {
-                // Frost expires after mobs act, so their next action counts as the first frozen turn.
-                Buff.prolong(ch, Frost.class, ch.cooldown() + Math.max(0, level()) * Actor.TICK);
+                float duration = ch.cooldown() + Math.max(0, level()) * Actor.TICK;
+                Frost frost = Buff.prolong(ch, Frost.class, duration);
+                if (duration < TIME_TO_ZAP) frost.lastUntilHeroTurn(TIME_TO_ZAP);
             }
         }
     }

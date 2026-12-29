@@ -61,7 +61,7 @@ public abstract class Blaster extends BlasterWeapon {
 
     protected static final String AC_SHOOT = "SHOOT";
 
-    private static final float TIME_TO_ZAP = 1f;
+    protected static final float TIME_TO_ZAP = 1f;
 
     public int maxCharges = initialCharges();
     public int curCharges = maxCharges;

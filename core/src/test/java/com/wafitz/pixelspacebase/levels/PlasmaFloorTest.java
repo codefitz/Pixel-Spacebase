@@ -163,7 +163,7 @@ public class PlasmaFloorTest {
             };
             for (int upgrade : new int[]{0, 1, 3}) {
                 blaster.level(upgrade);
-                Char enemy = new Char() {
+                Char enemy = new ContainmentMass() {
                     @Override public float cooldown() { return 0.5f; }
                     @Override public void add(Buff buff) { buffs().add(buff); }
                     @Override public void damage(int damage, Object source) { HP -= damage; }
@@ -174,7 +174,8 @@ public class PlasmaFloorTest {
                 try {
                     blaster.onZap(new Ballistica(13, 14, Ballistica.STOP_TARGET));
                     assertEquals(1, enemy.paralysed);
-                    assertEquals(0.5f + upgrade, enemy.buff(Frost.class).cooldown(), 0f);
+                    assertEquals(upgrade == 0 ? 1f : 0.5f + upgrade, enemy.buff(Frost.class).cooldown(), 0f);
+                    assertEquals(24, Frost.thermalShock(enemy, 8));
                 } finally {
                     Actor.chars().remove(enemy);
                 }
