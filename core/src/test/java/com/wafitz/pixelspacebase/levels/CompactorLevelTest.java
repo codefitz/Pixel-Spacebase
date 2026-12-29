@@ -42,16 +42,35 @@ public class CompactorLevelTest {
             SpacebaseRun.level = room;
             room.map = new int[room.length()];
             room.heaps = new SparseArray<Heap>() {
-                @Override public Heap get(int cell) { return null; }
+                final Heap[] cells = new Heap[room.length()];
+                @Override public Heap get(int cell) { return cells[cell]; }
+                @Override public void put(int cell, Heap heap) { cells[cell] = heap; }
+                @Override public void remove(int cell) { cells[cell] = null; }
             };
             room.build();
             room.buildFlagMaps();
+            Hero hero = new Hero();
+            hero.pos = room.entrance - 9;
+            for (int side : new int[]{-9, 9}) {
+                Heap heap = new Heap();
+                heap.pos = room.entrance + side;
+                heap.drop(new CompactorLevel.Junk());
+                room.heaps.put(heap.pos, heap);
+            }
             assertEquals(10, room.exit % room.width());
             assertEquals(1, room.exit / room.width());
             for (int turn = 0; turn <= 10; turn++) {
                 if (turn > 0) room.recordTurn();
-                room.advanceWalls();
-                room.advanceWalls();
+                room.advanceWalls(hero);
+                room.advanceWalls(hero);
+                if (turn < 10) {
+                    assertEquals(room.entrance - 9 + turn, hero.pos);
+                    assertEquals(hero.pos, room.heaps.get(hero.pos).pos);
+                    assertEquals(room.entrance + 9 - turn, room.heaps.get(room.entrance + 9 - turn).pos);
+                    assertEquals(turn == 9 ? 2 : 1, room.heaps.get(hero.pos).items.getFirst().quantity());
+                } else {
+                    assertEquals(null, room.heaps.get(room.entrance));
+                }
                 assertEquals(10 - turn, room.remaining());
                 for (int cell = 0; cell < room.length(); cell++) {
                     int row = cell / room.width();

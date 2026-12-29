@@ -107,10 +107,10 @@ public class CompactorLevel extends Level {
             return true;
         }
         if (DeveloperTools.god() || closed == turns) return false;
-        advanceWalls();
+        advanceWalls(hero);
         GameScene.updateMap();
         Sample.INSTANCE.play(Assets.SND_ROCKS);
-        if (closed == LIMIT || map[hero.pos] == Terrain.WALL) {
+        if (closed == LIMIT) {
             hero.permanentDeath(CompactorLevel.class, Messages.get(this, "crushed"));
             return true;
         }
@@ -118,19 +118,39 @@ public class CompactorLevel extends Level {
         return false;
     }
 
-    void advanceWalls() {
+    void advanceWalls(Hero hero) {
         while (closed < turns && closed < LIMIT) {
             closed++;
             for (int y = 1; y < height - 1; y++) {
-                seal(y * width + closed);
-                if (closed < LIMIT) seal(y * width + width - 1 - closed);
+                seal(y * width + closed, 1, hero);
+                if (closed < LIMIT) seal(y * width + width - 1 - closed, -1, hero);
             }
         }
     }
 
-    private void seal(int cell) {
+    private void seal(int cell, int direction, Hero hero) {
+        int target = cell + direction;
+        if (closed < LIMIT && hero.pos == cell) {
+            // The immovable vent plate occupies the top centre square.
+            hero.pos = target == exit ? exit + width : target;
+            hero.interrupt();
+            if (hero.sprite != null) hero.sprite.place(hero.pos);
+        }
         Heap heap = heaps.get(cell);
-        if (heap != null) heap.destroy();
+        if (heap != null) {
+            Heap destination = closed < LIMIT ? heaps.get(target) : null;
+            if (closed == LIMIT) {
+                heap.destroy();
+            } else if (destination != null) {
+                for (Item item : heap.items) destination.drop(item);
+                heap.destroy();
+            } else {
+                heaps.remove(cell);
+                heap.pos = target;
+                heaps.put(target, heap);
+                if (heap.sprite != null) heap.sprite.place(target);
+            }
+        }
         Level.set(cell, Terrain.WALL);
     }
 
