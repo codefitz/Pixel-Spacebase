@@ -44,7 +44,8 @@ import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.FeralShapeshifterSprite;
-import com.wafitz.pixelspacebase.sprites.RestoredShapeshifterSprite;
+import com.wafitz.pixelspacebase.actors.Actor;
+import com.wafitz.pixelspacebase.actors.mobs.npcs.RestoredShapeshifter;
 import com.wafitz.pixelspacebase.ui.BossHealthBar;
 import com.wafitz.pixelspacebase.utils.BArray;
 import com.wafitz.pixelspacebase.utils.GLog;
@@ -235,23 +236,27 @@ public class FeralShapeshifter extends Mob {
     @Override
     public void die(Object cause) {
 
-        if (sprite != null) {
-            sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "defeated"));
+        int dropCell = SpacebaseRun.hero.pos;
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            int cell = pos + offset;
+            if (Level.passable[cell] && !Level.pit[cell] && !SpacebaseRun.level.isPlasmaCell(cell)
+                    && Actor.findChar(cell) == null && SpacebaseRun.level.heaps.get(cell) == null) {
+                dropCell = cell;
+                break;
+            }
         }
-        yell(Messages.get(this, "defeated"));
-
-        resolveBossFight();
+        resolveBossFight(dropCell);
 
         SpacebaseRun.level.unseal();
 
         GameScene.bossSlain();
-        SpacebaseRun.level.drop(new MasterKeycard(SpacebaseRun.depth), pos).sprite.drop();
+        SpacebaseRun.level.drop(new MasterKeycard(SpacebaseRun.depth), dropCell).sprite.drop(pos);
 
         Badges.validateBossSlain();
         com.wafitz.pixelspacebase.actors.buffs.YRescueJourney.bossVictory();
     }
 
-    private void resolveBossFight() {
+    private void resolveBossFight(int dropCell) {
         destroy();
 
         if (sprite != null) {
@@ -262,7 +267,9 @@ public class FeralShapeshifter extends Mob {
             }
             sprite.killAndErase();
         }
-        RestoredShapeshifterSprite.show(pos);
+        RestoredShapeshifter restored = new RestoredShapeshifter();
+        restored.pos = pos;
+        GameScene.add(restored);
 
         float lootChance = this.lootChance;
         int bonus = TechModule.getBonus(SpacebaseRun.hero, TechModule.Wealth.class);
@@ -270,7 +277,7 @@ public class FeralShapeshifter extends Mob {
 
         if (Random.Float() < lootChance && SpacebaseRun.hero.lvl <= maxLvl + 2) {
             Item loot = createLoot();
-            if (loot != null) SpacebaseRun.level.drop(loot, pos).sprite.drop();
+            if (loot != null) SpacebaseRun.level.drop(loot, dropCell).sprite.drop(pos);
         }
     }
 
