@@ -37,6 +37,7 @@ public class Assets {
     public static final String BADGES = "badges.png";
     public static final String LOCKED = "locked_badge.png";
     public static final String ESCAPE_POD_OVERRIDE = "escape_pod_override.png";
+    public static final String RANKING_ESCAPE_POD = "ranking_escape_pod.png";
 
     static final String CHROME = "chrome.png";
     public static final String ICONS = "icons.png";
