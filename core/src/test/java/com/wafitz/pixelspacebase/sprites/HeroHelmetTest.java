@@ -14,6 +14,32 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class HeroHelmetTest {
+    @Test public void helmetStaysOnAtExposedBridgeJunctions() {
+        Level level = new DeadEndLevel() {{
+            width = height = 5;
+            length = width * height;
+            map = new int[length];
+            java.util.Arrays.fill(map, Terrain.CHASM);
+            vacuum = new boolean[length];
+            pressurized = new boolean[length];
+        }};
+        Hero hero = new Hero();
+        hero.heroClass = HeroClass.COMMANDER;
+        hero.belongings.armor = new SpaceSuit();
+        hero.pos = 12;
+        level.map[11] = level.map[12] = level.map[13] = level.map[7] = Terrain.EMPTY_SP;
+        level.map[17] = Terrain.EMPTY_SP;
+        assertTrue(HeroSprite.needsHelmet(hero, level));
+        level.vacuum[12] = false;
+        level.map[17] = Terrain.CHASM;
+        assertTrue(HeroSprite.needsHelmet(hero, level));
+        level.setPressurized(12);
+        assertFalse(HeroSprite.needsHelmet(hero, level));
+        level.pressurized[12] = false;
+        level.map[17] = level.map[6] = level.map[8] = level.map[16] = level.map[18] = Terrain.EMPTY_SP;
+        assertFalse(HeroSprite.needsHelmet(hero, level));
+    }
+
     @Test public void helmetFollowsPressureAndOpenSpace() {
         Level level = new DeadEndLevel() {{
             width = height = 5;

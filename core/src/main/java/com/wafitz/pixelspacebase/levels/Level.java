@@ -906,7 +906,16 @@ public abstract class Level implements Bundlable {
         boolean up = isVacuumBackedTerrain(cell - width());
         boolean down = isVacuumBackedTerrain(cell + width());
 
-        return left && right || up && down || exposedSideCount(left, right, up, down) >= 2;
+        if (exposedSideCount(left, right, up, down) >= 2) return true;
+
+        // At a T or crossroads, the bridge arms leave open space only at the corners.
+        int w = width();
+        return (left || map[cell - 1] == Terrain.EMPTY_SP)
+                && (right || map[cell + 1] == Terrain.EMPTY_SP)
+                && (up || map[cell - w] == Terrain.EMPTY_SP)
+                && (down || map[cell + w] == Terrain.EMPTY_SP)
+                && isVacuumBackedTerrain(cell - w - 1) && isVacuumBackedTerrain(cell - w + 1)
+                && isVacuumBackedTerrain(cell + w - 1) && isVacuumBackedTerrain(cell + w + 1);
     }
 
     private boolean isVacuumBackedTerrain(int cell) {
