@@ -15,6 +15,7 @@ import com.wafitz.pixelspacebase.actors.mobs.RupturedCrewSuit;
 import com.wafitz.pixelspacebase.items.Bomb;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.armor.enhancements.Speed;
 import com.wafitz.pixelspacebase.items.blasters.EMP;
 import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
 import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
@@ -30,6 +31,21 @@ import java.util.HashMap;
 import static org.junit.Assert.*;
 
 public class HoverPodSystemsTest {
+
+    @Test
+    public void enhancementHeadingIncludesPodName() {
+        Hero previous = SpacebaseRun.hero;
+        try {
+            SpacebaseRun.hero = new Hero();
+            HoverPod pod = new HoverPod();
+            pod.enhance(new Speed());
+            String info = pod.info();
+            assertTrue(info, info.contains("_enhanced speed hoverpod:_"));
+            assertFalse(info.contains("%s"));
+        } finally {
+            SpacebaseRun.hero = previous;
+        }
+    }
 
     @Test
     public void podDisablesMeleeUntilRemoved() {

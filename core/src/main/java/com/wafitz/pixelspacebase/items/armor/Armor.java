@@ -385,7 +385,7 @@ public class Armor extends EquipableItem {
         }
 
         if (enhancement != null && (malfunctioningKnown || !enhancement.malfunction())) {
-            info += "\n\n" + Messages.get(Armor.class, "enhanced", enhancement.name());
+            info += "\n\n" + Messages.get(Armor.class, "enhanced", name());
             info += " " + enhancement.desc();
         }
 
