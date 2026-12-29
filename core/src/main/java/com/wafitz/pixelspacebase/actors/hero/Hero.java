@@ -1313,8 +1313,7 @@ public class Hero extends Char {
             return;
 
         // Toxic gas deals direct damage; stop it before shields or damage procs are spent.
-        if (src instanceof ToxicGas && belongings.armor != null
-                && belongings.armor.providesLifeSupport())
+        if (src instanceof ToxicGas && suitBlocksGas())
             return;
 
         HoverPod pod = HoverPod.equipped(this);
@@ -2015,6 +2014,11 @@ public class Hero extends Char {
                 && !canSurviveVacuum();
     }
 
+    private boolean suitBlocksGas() {
+        return belongings.armor != null && belongings.armor.providesLifeSupport()
+                && HeroSprite.needsHelmet(this, SpacebaseRun.level);
+    }
+
     private boolean canSurviveVacuum() {
         return heroClass == HeroClass.DM3000
                 || heroClass == HeroClass.SHAPESHIFTER
@@ -2226,7 +2230,7 @@ public class Hero extends Char {
         if (belongings.armor instanceof Loader) {
             immunities.add(Burning.class);
         }
-        if (belongings.armor != null && belongings.armor.providesLifeSupport()) {
+        if (suitBlocksGas()) {
             immunities.add(ConfusionGas.class);
             immunities.add(ParalyticGas.class);
             immunities.add(StenchGas.class);

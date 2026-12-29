@@ -1,5 +1,7 @@
 package com.wafitz.pixelspacebase.sprites;
 
+import com.wafitz.pixelspacebase.SpacebaseRun;
+import com.wafitz.pixelspacebase.actors.blobs.ToxicGas;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
@@ -25,9 +27,18 @@ public class HeroHelmetTest {
         int cell = hero.pos = 12;
         level.map[cell] = Terrain.EMPTY;
         assertFalse(HeroSprite.needsHelmet(hero, level));
-        level.setVacuum(cell);
-        assertTrue(HeroSprite.needsHelmet(hero, level));
-        level.setPressurized(cell);
+        Level previous = SpacebaseRun.level;
+        try {
+            SpacebaseRun.level = level;
+            assertFalse(hero.immunities().contains(ToxicGas.class));
+            level.setVacuum(cell);
+            assertTrue(HeroSprite.needsHelmet(hero, level));
+            assertTrue(hero.immunities().contains(ToxicGas.class));
+            level.setPressurized(cell);
+            assertFalse(hero.immunities().contains(ToxicGas.class));
+        } finally {
+            SpacebaseRun.level = previous;
+        }
         assertFalse(HeroSprite.needsHelmet(hero, level));
         level.map[cell] = Terrain.CHASM;
         assertTrue(HeroSprite.needsHelmet(hero, level));

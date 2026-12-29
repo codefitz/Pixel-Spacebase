@@ -71,7 +71,7 @@ public class HeroSprite extends CharSprite {
     private int weaponOverlaySlot = HeroWeaponArtwork.NONE;
     private WeaponOverlay weaponOverlay;
 
-    static boolean needsHelmet(Hero hero, Level level) {
+    public static boolean needsHelmet(Hero hero, Level level) {
         if (hero.heroClass == HeroClass.DM3000 || hero.belongings.armor instanceof Uniform) return false;
         int cell = hero.pos;
         return level != null && level.insideMap(cell)
