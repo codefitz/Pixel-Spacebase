@@ -1,5 +1,9 @@
 package com.wafitz.pixelspacebase.sprites;
 
+import com.wafitz.pixelspacebase.actors.hero.Hero;
+import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.armor.Uniform;
 import com.wafitz.pixelspacebase.levels.DeadEndLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -15,19 +19,28 @@ public class HeroHelmetTest {
             map = new int[length];
             vacuum = new boolean[length];
         }};
-        int cell = 12;
+        Hero hero = new Hero();
+        hero.heroClass = HeroClass.COMMANDER;
+        hero.belongings.armor = new SpaceSuit();
+        int cell = hero.pos = 12;
         level.map[cell] = Terrain.EMPTY;
-        assertFalse(HeroSprite.exposed(level, cell));
+        assertFalse(HeroSprite.needsHelmet(hero, level));
         level.setVacuum(cell);
-        assertTrue(HeroSprite.exposed(level, cell));
+        assertTrue(HeroSprite.needsHelmet(hero, level));
         level.setPressurized(cell);
-        assertFalse(HeroSprite.exposed(level, cell));
+        assertFalse(HeroSprite.needsHelmet(hero, level));
         level.map[cell] = Terrain.CHASM;
-        assertTrue(HeroSprite.exposed(level, cell));
+        assertTrue(HeroSprite.needsHelmet(hero, level));
+        hero.belongings.armor = new Uniform();
+        assertFalse(HeroSprite.needsHelmet(hero, level));
+        hero.belongings.armor = new SpaceSuit();
+        hero.heroClass = HeroClass.DM3000;
+        assertFalse(HeroSprite.needsHelmet(hero, level));
+        hero.heroClass = HeroClass.COMMANDER;
         level.map[cell] = Terrain.OPEN_DOOR;
         level.setVacuum(cell + 1);
-        assertTrue(HeroSprite.exposed(level, cell));
+        assertTrue(HeroSprite.needsHelmet(hero, level));
         level.map[cell] = Terrain.DOOR;
-        assertFalse(HeroSprite.exposed(level, cell));
+        assertFalse(HeroSprite.needsHelmet(hero, level));
     }
 }

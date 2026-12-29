@@ -31,6 +31,7 @@ import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.items.armor.PrisonJumpsuit;
+import com.wafitz.pixelspacebase.items.armor.Uniform;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.watabou.gltextures.SmartTexture;
@@ -70,7 +71,9 @@ public class HeroSprite extends CharSprite {
     private int weaponOverlaySlot = HeroWeaponArtwork.NONE;
     private WeaponOverlay weaponOverlay;
 
-    static boolean exposed(Level level, int cell) {
+    static boolean needsHelmet(Hero hero, Level level) {
+        if (hero.heroClass == HeroClass.DM3000 || hero.belongings.armor instanceof Uniform) return false;
+        int cell = hero.pos;
         return level != null && level.insideMap(cell)
                 && (level.map[cell] == Terrain.CHASM || level.isOpenToVacuum(cell));
     }
@@ -92,7 +95,7 @@ public class HeroSprite extends CharSprite {
 
     private void equipSheet(String sheet) {
         indoorSheet = sheet;
-        helmetOn = exposed(SpacebaseRun.level, ch.pos);
+        helmetOn = needsHelmet((Hero) ch, SpacebaseRun.level);
         texture(suitSheet(sheet, helmetOn));
     }
 
@@ -416,7 +419,7 @@ public class HeroSprite extends CharSprite {
     @Override
     public void update() {
         updateWeapon();
-        if (indoorSheet != null && helmetOn != exposed(SpacebaseRun.level, ch.pos)) {
+        if (indoorSheet != null && helmetOn != needsHelmet((Hero) ch, SpacebaseRun.level)) {
             helmetOn = !helmetOn;
             // Identical frame grids let us keep the current animation and its callback.
             texture = TextureCache.get(suitSheet(indoorSheet, helmetOn));

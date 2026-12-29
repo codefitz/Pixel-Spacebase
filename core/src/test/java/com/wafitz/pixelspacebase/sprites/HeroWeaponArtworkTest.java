@@ -99,7 +99,7 @@ public class HeroWeaponArtworkTest {
     }
 
     @Test
-    public void overlayAppliesToAllNonShapeshifterHeroesAndPreservesShapeshifterGreenForms() {
+    public void overlayRespectsHeroAndEquipmentExclusions() {
         Hero commander = hero(HeroClass.COMMANDER);
         commander.belongings.weapon = new DarkSaber();
         assertEquals(HeroWeaponArtwork.DARK_SABER, HeroWeaponArtwork.overlaySlot(commander, false, false));
@@ -124,7 +124,6 @@ public class HeroWeaponArtworkTest {
         assertEquals(HeroWeaponArtwork.NONE, HeroWeaponArtwork.overlaySlot(commander, false, false));
 
         commander.belongings.armor = new Loader();
-        commander.belongings.weapon = new LoaderArm();
         assertEquals(HeroWeaponArtwork.NONE, HeroWeaponArtwork.overlaySlot(commander, false, false));
 
         Hero captain = hero(HeroClass.CAPTAIN);
@@ -134,8 +133,9 @@ public class HeroWeaponArtworkTest {
 
         Hero dm3000 = hero(HeroClass.DM3000);
         dm3000.belongings.weapon = new DM3000Launcher();
-        assertEquals(HeroWeaponArtwork.DM3000_LAUNCHER, HeroWeaponArtwork.overlaySlot(dm3000, false, false));
+        assertEquals(HeroWeaponArtwork.NONE, HeroWeaponArtwork.overlaySlot(dm3000, false, false));
         dm3000.belongings.armor = new DM3000Armor();
+        dm3000.belongings.weapon = new DarkSaber();
         assertEquals(HeroWeaponArtwork.NONE, HeroWeaponArtwork.overlaySlot(dm3000, false, false));
 
         Hero shapeshifter = hero(HeroClass.SHAPESHIFTER);

@@ -5,7 +5,6 @@ import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
-import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
 import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
 import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
@@ -98,16 +97,11 @@ public final class HeroWeaponArtwork {
     }
 
     public static int overlaySlot(Hero hero, boolean rescueArtwork, boolean itemForm) {
-        if (hero == null || rescueArtwork || itemForm) return NONE;
+        if (hero == null || rescueArtwork || itemForm || hero.heroClass == HeroClass.DM3000) return NONE;
         if (hero.belongings.armor instanceof Loader || hero.belongings.armor instanceof HoverPod) return NONE;
         KindOfWeapon weapon = hero.meleeWeapon();
         if (weapon == null || weapon instanceof LoaderArm) return NONE;
         if (usesShapeshifterGreenForm(hero, weapon)) return NONE;
-        boolean classArmor = hero.belongings.armor != null && hero.belongings.armor.isClassArmor();
-        // DM3000's Reactor Chassis class armor already renders its integrated launcher arm.
-        if (classArmor && hero.heroClass == HeroClass.DM3000 && weapon instanceof DM3000Launcher) {
-            return NONE;
-        }
         return slot(weapon);
     }
 }
