@@ -146,6 +146,7 @@ public class Assets {
     public static final String TILES_MAINTENANCE = "tiles0.png";
     public static final String TILES_SECURITY_BLOCK = "tiles1.png";
     public static final String TILES_ENGINEERING = "tiles2.png";
+    public static final String COMPACTOR_PANEL = "compactor_panel.png";
     public static final String TILES_HABITATION_RING = "tiles3.png";
     public static final String TILES_CONTAINMENT_DECK = "tiles4.png";
 

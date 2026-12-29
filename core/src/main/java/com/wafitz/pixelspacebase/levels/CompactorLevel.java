@@ -175,10 +175,13 @@ public class CompactorLevel extends Level {
 
     public static class PlateSprite extends MobSprite {
         public PlateSprite() {
-            texture(Assets.TILES_ENGINEERING);
+            texture(Assets.COMPACTOR_PANEL);
             idle = new Animation(1, true);
-            idle.frames(new TextureFilm(texture, 16, 16), 12);
-            run = attack = die = idle;
+            idle.frames(new TextureFilm(texture, 16, 16), 0);
+            // Completion callbacks distinguish attacks and deaths by animation identity.
+            run = idle.clone();
+            attack = idle.clone();
+            die = idle.clone();
             play(idle);
         }
     }
