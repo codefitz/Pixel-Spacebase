@@ -26,14 +26,14 @@ import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.items.plasmids.HealingPlasmid;
 import com.wafitz.pixelspacebase.items.plasmids.SecurityPlasmid;
-import com.wafitz.pixelspacebase.items.equippablemodules.StealthModule;
+import com.wafitz.pixelspacebase.items.food.AlienPod;
+import com.wafitz.pixelspacebase.items.modules.PowerModule;
 import com.wafitz.pixelspacebase.items.blasters.MissileBlaster;
 import com.wafitz.pixelspacebase.items.upgrades.MappingUpgrade;
 import com.wafitz.pixelspacebase.items.upgrades.UpgradePatch;
 import com.wafitz.pixelspacebase.items.weapon.melee.DM3000Launcher;
 import com.wafitz.pixelspacebase.items.weapon.melee.Dagger;
 import com.wafitz.pixelspacebase.items.weapon.melee.Knuckles;
-import com.wafitz.pixelspacebase.items.weapon.melee.Spanner;
 import com.wafitz.pixelspacebase.items.weapon.missiles.Dart;
 import com.wafitz.pixelspacebase.items.weapon.missiles.HunterDisc;
 import com.wafitz.pixelspacebase.messages.Messages;
@@ -55,8 +55,6 @@ public enum HeroClass {
     public void initHero(Hero hero) {
 
         hero.heroClass = this;
-
-        initCommon(hero);
 
         switch (this) {
             case COMMANDER:
@@ -80,17 +78,6 @@ public enum HeroClass {
         hero.updateAwareness();
     }
 
-    private static void initCommon(Hero hero) {
-        // wafitz.v1 - Hero has just woken up - should be naked I reckon - go hunt for clothes and weapons.
-
-        //if (!SpacebaseRun.isChallenged(Challenges.NO_ARMOR))
-        //    (hero.belongings.armor = new Uniform()).identify();
-
-        //if (!SpacebaseRun.isChallenged(Challenges.NO_FOOD))
-        //    new Food().identify().collect();
-
-    }
-
     public Badges.Badge masteryBadge() {
         switch (this) {
             case COMMANDER:
@@ -105,59 +92,31 @@ public enum HeroClass {
         return null;
     }
 
-    private static void initCommander(Hero hero) {
-        (hero.belongings.weapon = new Spanner()).identify();
+    private static void equipDaggerAndDarts(Hero hero) {
+        (hero.belongings.weapon = new Dagger()).identify();
         Dart darts = new Dart(8);
         darts.identify().collect();
+        SpacebaseRun.quickslot.setSlot(0, darts);
+    }
 
-        // wafitz.v1 - Breaks naked plot
-        /*if (Badges.isUnlocked(Badges.Badge.TUTORIAL_COMMANDER)) {
-            if (!SpacebaseRun.isChallenged(Challenges.NO_ARMOR))
-                hero.belongings.armor.applyForcefield(new WeakForcefield());
-            SpacebaseRun.quickslot.setSlot(0, darts);
-        } else {
-            if (!SpacebaseRun.isChallenged(Challenges.NO_ARMOR)) {
-                WeakForcefield forcefield = new WeakForcefield();
-                forcefield.collect();
-                SpacebaseRun.quickslot.setSlot(0, forcefield);
-            }
-            SpacebaseRun.quickslot.setSlot(1, darts);
-        }*/
-
+    private static void initCommander(Hero hero) {
+        equipDaggerAndDarts(hero);
+        new PowerModule().upgrade().identify().collect();
         new HealingPlasmid().setKnown();
     }
 
     private static void initDM3000(Hero hero) {
-        DM3000Launcher launcher;
-
-        if (Badges.isUnlocked(Badges.Badge.TUTORIAL_DM3000)) {
-            launcher = new DM3000Launcher(new MissileBlaster());
-        } else {
-            launcher = new DM3000Launcher();
-            new MissileBlaster().identify().collect();
-        }
-
+        DM3000Launcher launcher = new DM3000Launcher(new MissileBlaster());
         (hero.belongings.weapon = launcher).identify();
-        hero.belongings.weapon.activate(hero);
-
+        launcher.activate(hero);
         SpacebaseRun.quickslot.setSlot(0, launcher);
-
+        new Dagger().identify().collect();
         new UpgradePatch().setKnown();
     }
 
     private static void initShapeshifter(Hero hero) {
-        (hero.belongings.weapon = new Dagger()).identify();
-
-        StealthModule cloak = new StealthModule();
-        (hero.belongings.misc1 = cloak).identify();
-        hero.belongings.misc1.activate(hero);
-
-        Dart darts = new Dart(8);
-        darts.identify().collect();
-
-        SpacebaseRun.quickslot.setSlot(0, cloak);
-        SpacebaseRun.quickslot.setSlot(1, darts);
-
+        equipDaggerAndDarts(hero);
+        new AlienPod().identify().collect();
         new MappingUpgrade().setKnown();
     }
 
@@ -166,6 +125,7 @@ public enum HeroClass {
         (hero.belongings.weapon = new Knuckles()).identify();
         HunterDisc hunterDisc = new HunterDisc();
         hunterDisc.identify().collect();
+        new HealingPlasmid().identify().collect();
 
         SpacebaseRun.quickslot.setSlot(0, hunterDisc);
 
