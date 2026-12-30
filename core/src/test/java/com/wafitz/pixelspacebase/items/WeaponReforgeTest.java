@@ -36,6 +36,40 @@ import java.lang.reflect.Proxy;
 import static org.junit.Assert.*;
 
 public class WeaponReforgeTest {
+    @Test public void twiceForgedBrightSaberKeepsFourteenStrengthUntilNextThreshold() {
+        BrightSaber saber = new BrightSaber();
+        BrightSaber donor = new BrightSaber();
+        donor.level(3);
+        Leonard.reinforce(saber, donor);
+        Leonard.reinforce(saber, new Dagger());
+        assertEquals(4, saber.level());
+        assertEquals(14, saber.STRReq());
+        int damage = saber.max();
+        saber.upgrade();
+        assertTrue(saber.max() > damage);
+        assertEquals(14, saber.STRReq());
+        saber.upgrade();
+        assertEquals(13, saber.STRReq());
+        saber.upgrade(8);
+        assertEquals(14, saber.level());
+        assertEquals(12, saber.STRReq());
+        saber.upgrade();
+        assertEquals(11, saber.STRReq());
+    }
+
+    @Test public void upgradesAfterForgingFollowNormalStrengthThresholds() {
+        Dagger ordinary = new Dagger();
+        Dagger forged = new Dagger();
+        Leonard.reinforce(forged, new BrightSaber());
+        int base = ordinary.STRReq();
+        for (int reduction : new int[]{1, 1, 2, 2, 2, 3}) {
+            ordinary.upgrade();
+            forged.upgrade();
+            assertEquals(base - reduction, ordinary.STRReq());
+            assertEquals(base - reduction - 1, forged.STRReq());
+        }
+    }
+
     private static Field preferencesField;
     private static Object preferences;
     private static Object originalPreferences;
