@@ -33,6 +33,21 @@ public class HeroHelmetTest {
         level.vacuum[12] = false;
         level.map[17] = Terrain.CHASM;
         assertTrue(HeroSprite.needsHelmet(hero, level));
+        // A doorway and its wall replace the north arm of the crossing.
+        level.vacuum[12] = false;
+        level.map[17] = Terrain.EMPTY_SP;
+        level.map[6] = level.map[8] = Terrain.WALL;
+        level.map[7] = Terrain.OPEN_DOOR;
+        hero.pos = 7;
+        hero.belongings.armor = null;
+        assertFalse(HeroSprite.needsHelmet(hero, level));
+        hero.belongings.armor = new SpaceSuit();
+        assertTrue(HeroSprite.needsHelmet(hero, level));
+        hero.pos = 12;
+        level.map[7] = Terrain.DOOR;
+        level.vacuum[12] = false;
+        assertTrue(HeroSprite.needsHelmet(hero, level));
+        level.map[7] = Terrain.EMPTY_SP;
         level.setPressurized(12);
         assertFalse(HeroSprite.needsHelmet(hero, level));
         level.pressurized[12] = false;

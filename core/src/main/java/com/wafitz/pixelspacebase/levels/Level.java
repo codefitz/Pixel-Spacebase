@@ -890,6 +890,24 @@ public abstract class Level implements Bundlable {
         }
     }
 
+    /*
+     * Bridge exposure regression guide (all rotations, see HeroHelmetTest).
+     * X is the EMPTY_SP tile being checked. B is another EMPTY_SP tile,
+     * . is CHASM, # is hull and D is an open or closed door.
+     *
+     * Straight    T     Cross    Airlock    Interior
+     *   ...      .B.     .B.       #D#        BBB
+     *   BXB      BXB     BXB       BXB        BXB
+     *   ...      ...     .B.       .B.        BBB
+     *
+     * The first four X tiles are exposed unless explicitly pressurized.
+     * A crossing can have zero exposed sides. At an airlock only the two
+     * far corners show space. The interior alone gives no evidence of vacuum.
+     *
+     * Opening D exposes the doorway to X. Closing D must leave X exposed.
+     * HeroSprite.needsHelmet also checks gear. Without life support the hero
+     * must keep the normal sprite even when the doorway or bridge is exposed.
+     */
     private boolean isExposedBridgeCell(int cell) {
         if (map[cell] != Terrain.EMPTY_SP) {
             return false;
@@ -908,14 +926,26 @@ public abstract class Level implements Bundlable {
 
         if (exposedSideCount(left, right, up, down) >= 2) return true;
 
-        // At a T or crossroads, the bridge arms leave open space only at the corners.
         int w = width();
+        if (isBridgeEntrance(cell, -w, 1) || isBridgeEntrance(cell, w, 1)
+                || isBridgeEntrance(cell, -1, w) || isBridgeEntrance(cell, 1, w)) return true;
+
         return (left || map[cell - 1] == Terrain.EMPTY_SP)
                 && (right || map[cell + 1] == Terrain.EMPTY_SP)
                 && (up || map[cell - w] == Terrain.EMPTY_SP)
                 && (down || map[cell + w] == Terrain.EMPTY_SP)
                 && isVacuumBackedTerrain(cell - w - 1) && isVacuumBackedTerrain(cell - w + 1)
                 && isVacuumBackedTerrain(cell + w - 1) && isVacuumBackedTerrain(cell + w + 1);
+    }
+
+    private boolean isBridgeEntrance(int cell, int towardDoor, int across) {
+        int door = map[cell + towardDoor];
+        if (door != Terrain.DOOR && door != Terrain.OPEN_DOOR) return false;
+        int beyond = cell - towardDoor;
+        return (map[beyond] == Terrain.EMPTY_SP || map[beyond] == Terrain.CHASM)
+                && (map[cell - across] == Terrain.EMPTY_SP || map[cell - across] == Terrain.CHASM)
+                && (map[cell + across] == Terrain.EMPTY_SP || map[cell + across] == Terrain.CHASM)
+                && isVacuumBackedTerrain(beyond - across) && isVacuumBackedTerrain(beyond + across);
     }
 
     private boolean isVacuumBackedTerrain(int cell) {

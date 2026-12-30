@@ -31,7 +31,6 @@ import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.items.armor.PrisonJumpsuit;
-import com.wafitz.pixelspacebase.items.armor.Uniform;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import com.watabou.gltextures.SmartTexture;
@@ -75,7 +74,8 @@ public class HeroSprite extends CharSprite {
     private WeaponOverlay weaponOverlay;
 
     public static boolean needsHelmet(Hero hero, Level level) {
-        if (hero.heroClass == HeroClass.DM3000 || hero.belongings.armor instanceof Uniform) return false;
+        if (hero.heroClass == HeroClass.DM3000 || hero.belongings.armor == null
+                || !hero.belongings.armor.providesLifeSupport()) return false;
         int cell = hero.pos;
         return level != null && level.insideMap(cell)
                 && (level.map[cell] == Terrain.CHASM || level.isOpenToVacuum(cell));
