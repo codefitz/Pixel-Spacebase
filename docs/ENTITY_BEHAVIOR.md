@@ -55,8 +55,8 @@ boss detours still enter the encounter through their dedicated arena landing.
 | Outer Colony Scout | Fast light raider from the outer colonies. |
 | Dark Lord of Yendor | Miniboss/quest enemy. Uses toxin and incendiary flechettes. |
 | Psionese Bounty Hunter | Fires lightning at range. Ignores heroes in Hunter armour until provoked. |
-| Outer Colony Shock Trooper | Large heavy raider with a combat rig that becomes more dangerous when wounded. |
-| Shielded Shock Trooper | Shock trooper variant with added defensive behavior. |
+| Wookari | Large heavy raider with a combat rig that becomes more dangerous when wounded. |
+| Shielded Shock Trooper | Wookari variant with added defensive behavior. |
 | Maintenance Crawler | Early station maintenance crawler enemy. Drops parts instead of meat. |
 | Armored Crawler | Shield-claw crawler. Blocks frontal attacks unless surprised. Drops a larger parts bundle instead of meat. |
 | Replicator Swarm | Alien microform swarm with movement and combat behavior around passable spaces. |
