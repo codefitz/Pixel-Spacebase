@@ -1,10 +1,11 @@
 package com.wafitz.pixelspacebase.sprites;
 
-import android.util.SparseIntArray;
 import com.wafitz.pixelspacebase.Assets;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
 import com.wafitz.pixelspacebase.levels.PixelDungeonLevel;
+
+import java.util.HashMap;
 
 /** Visit-scoped presentation only: stored item images and actor classes remain Spacebase's. */
 public final class PixelDungeonSkins {
@@ -20,9 +21,9 @@ public final class PixelDungeonSkins {
         }
     }
     public static String itemSheet(int image) {
-        return active() && ITEMS.indexOfKey(image) >= 0 ? Assets.PD_ITEMS : Assets.ITEMS;
+        return active() && ITEMS.containsKey(image) ? Assets.PD_ITEMS : Assets.ITEMS;
     }
-    private static final SparseIntArray ITEMS = new SparseIntArray();
+    private static final HashMap<Integer, Integer> ITEMS = new HashMap<>();
     private static void map(int source, int target) { ITEMS.put(source, target); }
     static {
         map(ItemSpriteSheet.SOMETHING, 127);
@@ -36,7 +37,11 @@ public final class PixelDungeonSkins {
         map(ItemSpriteSheet.MASTERY, 82); map(ItemSpriteSheet.ARMOR_KIT, 86); map(ItemSpriteSheet.ESCAPE_POD_OVERRIDE, 87);
         int[] weapons = {2, 17, 16, 5, 19, 3, 5, 5, 18, 101, 29, 17, 19, 5, 5, 5,
                 20, 21, 20, 5, 19, 30, 5, 5, 21, 22, 18, 21, 21, 5, 5, 5, 21, 23, 3, 22, 5};
-        for (int i = 0; i < weapons.length; i++) map(ItemSpriteSheet.SPANNER + i, weapons[i]);
+        // Both shields would otherwise display the empty weapon slot.
+        for (int i = 0; i < weapons.length; i++) {
+            int image = ItemSpriteSheet.SPANNER + i;
+            if (image != ItemSpriteSheet.ULTON_SHIELD && image != ItemSpriteSheet.GNOLLSHIELD) map(image, weapons[i]);
+        }
         int[] missiles = {31, 106, 108, 15, 109, 110, 125};
         for (int i = 0; i < missiles.length; i++) map(ItemSpriteSheet.DART + i, missiles[i]);
         int[] armors = {24, 25, 26, 27, 28, 97, 98, 96, 99, 25, 26};
@@ -62,6 +67,7 @@ public final class PixelDungeonSkins {
         map(ItemSpriteSheet.BLASTER_HOLSTER, 111);
     }
     public static int itemFrame(int spacebaseImage) {
-        return active() ? ITEMS.get(spacebaseImage, spacebaseImage) : spacebaseImage;
+        Integer frame = active() ? ITEMS.get(spacebaseImage) : null;
+        return frame == null ? spacebaseImage : frame;
     }
 }

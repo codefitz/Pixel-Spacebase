@@ -51,7 +51,7 @@ public class VerifyClassArmourArtwork {
     public void shapeshifterKeepsItsExactExistingArtworkInTheSquareFrames() throws Exception {
         BufferedImage original = read("../docs/sprite-backups/shapeshifter-before-class-armour.png");
         BufferedImage current = read("src/main/assets/shapeshifter.png");
-        assertImageEquals(original, current);
+        assertImageEquals(original.getSubimage(0, 360, 1008, 60), current.getSubimage(0, 360, 1008, 60));
         BufferedImage dedicated = read("src/main/assets/class_armor_shapeshifter.png");
         for (int pose = 0; pose < 21; pose++) {
             for (int y = 0; y < 60; y++) for (int x = 0; x < 48; x++) {

@@ -16,7 +16,9 @@ In filename patterns, `<class>` is `commander`, `captain`, `dm3000` or `shapeshi
 | Artwork | Packed PNG | Logical cell | PNG cell | Layout and runtime fit |
 | --- | --- | --- | --- | --- |
 | Base hero and ordinary armour | `<class>.png` | 12×15 | 48×60 | 1024×512 atlas. Each armour row starts at PNG y = tier × 60, and frame n starts at x = n × 48. Only columns 0–20 are used by the hero animations. |
-| DM3000 astromech and Hunter | `<class>.png` | 12×15 | 48×60 | The astromech is DM3000 tier 2 (y = 120). Hunter is tier 3 (y = 180) for all classes. Hunter rendering insets one logical pixel on every edge, then scales the remaining 10×13 cell by 16/13. Keep visible details inside the inset. |
+| DM3000 astromech and Hunter | `<class>.png` | 12×15 | 48×60 | The astromech is DM3000 tier 2 (y = 120). Hunter is tier 3 (y = 180) for all classes. Hunter rendering insets one logical pixel on every edge, then scales the remaining 10×13 cell by 18/13 horizontally and 16/13 vertically. |
+| Shapeshifter weapon arms | `shapeshifter_forms/<form>.png` | 16×15 | 64×60 | 21 poses per row. Hunter trims one logical pixel from the top and bottom, then applies the same scale to the full 16×13 span. See the [attack poses](artwork/sprite-audit/motion.png). |
+| Separate weapon overlays | `hero_weapons.png` | 8×8 | 32×32 | 8 columns. The game flips the weapon with the hero and reflects its x position across the hero frame. DM-3000, weapon forms, vehicles, item forms and Pixel Dungeon visits skip this overlay. |
 | Class armour | `class_armor_<class>.png` | 16×16 | 64×64 | 21 columns × 1 row. The tier-six campaign portrait uses frame 0 of this sheet. |
 | Hoverpod | `hoverpod_<class>.png` | 20×20 | 80×80 | 21 columns × 1 row. This is the live piloted sheet. The base atlas tier-four frames supply compact portraits. |
 | Heavy Loader | `loader_<class>.png` | 48×28 | 192×112 | 4 columns × 3 rows. Rendering scales both axes by 20/28. Preserve the wide gutter for claw extension. |
@@ -35,7 +37,7 @@ In filename patterns, `<class>` is `commander`, `captain`, `dm3000` or `shapeshi
 | Flight / jump | 18 | 0 | — |
 | Read | 19, 20 (held), 19 | Operate sequence | — |
 
-The ordinary campaign portrait samples the first cell of its armour row with a one-logical-pixel horizontal offset. When the Shapeshifter takes item form, every action uses the selected item frame from the item atlas. The Pixel Dungeon rescue switches to [its own hero atlases](../core/src/main/java/com/wafitz/pixelspacebase/sprites/PixelDungeonSkins.java) with the standard hero pose sequence.
+The ordinary campaign portrait samples logical columns 0–11 of the first cell. Prison jumpsuits use row 7 in the campaign and row 1 in the rescue. Base, class and weapon-form sheets have matching `vacuum/` variants. When the Shapeshifter takes item form, every action uses the selected item frame from the item atlas. The Pixel Dungeon rescue switches to [its own hero atlases](../core/src/main/java/com/wafitz/pixelspacebase/sprites/PixelDungeonSkins.java) with the standard hero pose sequence and native 1× cells.
 
 ## Enemy sheets
 

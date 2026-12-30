@@ -40,6 +40,9 @@ java -Djava.awt.headless=true scripts/PrepareLoaderSprites.java art/heavy-loader
 
 The coordinates locate each living pose's cockpit in its source cell. The punch
 pose extends into the transparent gutter and is imported with an expanded crop.
+The recoil crop excludes that same strip so the punch claw appears only once.
+The packed DM3000 cockpit uses the pilot from `dm3000.png` at `2b426e60`.
+Repacking with the current hero atlas also updates that pilot.
 All poses use the same scale and foot baseline, with per-pose cockpit placement.
 
 Install the new icons and refresh the compact portraits after repacking:

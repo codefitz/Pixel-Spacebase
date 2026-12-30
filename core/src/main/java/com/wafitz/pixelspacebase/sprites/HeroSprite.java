@@ -51,10 +51,13 @@ public class HeroSprite extends CharSprite {
     private static final int RUN_FRAMERATE = 20;
     private static final int HOVERPOD_FRAME_SIZE = 20;
     private static final float LOADER_FRAME_SCALE = 20f / 28f;
-    // Crop one pixel of padding on each edge and widen the narrow Hunter silhouette
-    // while keeping its standing height and ground anchor.
+    // Hunter weapon forms need the full horizontal span for outstretched arms.
     private static final float HUNTER_FRAME_WIDTH_SCALE = 18f / (FRAME_HEIGHT - 2);
     private static final float HUNTER_FRAME_HEIGHT_SCALE = 16f / (FRAME_HEIGHT - 2);
+    // Weapon origins for the wind-up, strike and recoil in class armour (poses 13–15).
+    private static final PointF[] CLASS_ATTACK = {
+            new PointF(11, 5), new PointF(12, 1.5f), new PointF(10, 4)
+    };
 
     private static TextureFilm tiers;
 
@@ -103,7 +106,8 @@ public class HeroSprite extends CharSprite {
     public void frame(RectF frame) {
         if (hunterSuitForm) {
             RectF fittedFrame = new RectF(frame);
-            fittedFrame.inset(1f / texture.logicalWidth(), 1f / texture.logicalHeight());
+            fittedFrame.inset(mirroredSheetPath == null ? 1f / texture.logicalWidth() : 0,
+                    1f / texture.logicalHeight());
             super.frame(fittedFrame);
             width *= HUNTER_FRAME_WIDTH_SCALE;
             height *= HUNTER_FRAME_HEIGHT_SCALE;
@@ -444,8 +448,9 @@ public class HeroSprite extends CharSprite {
         if (weaponOverlay == null || weaponOverlaySlot == HeroWeaponArtwork.NONE) return;
         if (!visible || curAnim == die || (ch != null && !ch.isAlive())) return;
 
-        int poseDx = (curAnim == attack || curAnim == zap) && (curFrame == 1 || curFrame == 2) ? 1 : 0;
-        int poseDy = (curAnim == attack || curAnim == zap) && curFrame == 0 ? -2
+        boolean attacking = curAnim == attack || curAnim == zap;
+        int poseDx = attacking && (curFrame == 1 || curFrame == 2) ? 1 : 0;
+        int poseDy = attacking && curFrame == 0 ? -2
                 : (curAnim == run && (curFrame == 1 || curFrame == 4) ? 1 : 0);
 
         float localX;
@@ -455,8 +460,15 @@ public class HeroSprite extends CharSprite {
             float relY = 6f + poseDy;
             localX = relX * HUNTER_FRAME_WIDTH_SCALE - 1f;
             localY = (relY + 3f) * HUNTER_FRAME_HEIGHT_SCALE - 4f;
+        } else if (classArmorForm && attacking && curFrame < CLASS_ATTACK.length) {
+            localX = CLASS_ATTACK[curFrame].x;
+            localY = CLASS_ATTACK[curFrame].y;
+            if (weaponOverlaySlot == HeroWeaponArtwork.HUNTERDISC) {
+                localX -= 1f;
+                localY += 1f;
+            }
         } else if (classArmorForm) {
-            localX = 8f + poseDx;
+            localX = 8f;
             localY = 5f + poseDy;
         } else {
             localX = 6f + poseDx;
@@ -531,27 +543,14 @@ public class HeroSprite extends CharSprite {
 
     public static Image avatar(HeroClass cl, int armorTier, boolean helmet) {
 
-        if (PixelDungeonSkins.active()) {
-            Image avatar = new Image(PixelDungeonSkins.heroSheet(cl));
-            TextureFilm rows = new TextureFilm(avatar.texture, avatar.texture.logicalWidth(), FRAME_HEIGHT);
-            RectF patch = rows.get(armorTier == JUMPSUIT_ROW ? 1 : Math.max(0, Math.min(6, armorTier)));
-            RectF frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH, FRAME_HEIGHT);
-            frame.offset(patch.left, patch.top); avatar.frame(frame);
-            return avatar;
+        boolean visit = PixelDungeonSkins.active();
+        if (!visit && armorTier == 6) {
+            return new Image(suitSheet(ClassArmorArtwork.sheet(cl), helmet), 0, 0,
+                    ClassArmorArtwork.FRAME_SIZE, ClassArmorArtwork.FRAME_SIZE);
         }
 
-        if (armorTier == 6) {
-            Image avatar = new Image(suitSheet(ClassArmorArtwork.sheet(cl), helmet));
-            avatar.frame(0, 0, ClassArmorArtwork.FRAME_SIZE, ClassArmorArtwork.FRAME_SIZE);
-            return avatar;
-        }
-
-        RectF patch = tiers().get(armorTier);
-        Image avatar = new Image(suitSheet(cl.spritesheet(), helmet));
-        RectF frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH, FRAME_HEIGHT);
-        frame.offset(patch.left, patch.top);
-        avatar.frame(frame);
-
-        return avatar;
+        if (visit) armorTier = armorTier == JUMPSUIT_ROW ? 1 : Math.max(0, Math.min(6, armorTier));
+        String sheet = visit ? PixelDungeonSkins.heroSheet(cl) : suitSheet(cl.spritesheet(), helmet);
+        return new Image(sheet, 0, armorTier * FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT);
     }
 }

@@ -16,8 +16,9 @@ public class PrepareLoaderSprites {
         BufferedImage source = ImageIO.read(sourcePath.toFile());
         BufferedImage[] poses = new BufferedImage[12];
         int cw = source.getWidth() / 4, ch = source.getHeight() / 3;
+        int punchOverlap = cw / 8;
         for (int pose = 0; pose < 12; pose++) {
-            int cellWidth = pose == 6 ? cw + cw / 8 : cw;
+            int cellWidth = pose == 6 ? cw + punchOverlap : cw;
             poses[pose] = source.getSubimage((pose % 4) * cw, (pose / 4) * ch, cellWidth, ch);
         }
         // Source coordinates of the cockpit center in each cell, supplied after art inspection.
@@ -44,6 +45,8 @@ public class PrepareLoaderSprites {
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             int tx = (pose % 4) * WIDTH, ty = (pose / 4) * HEIGHT;
             graphics.setClip(tx, ty, WIDTH, HEIGHT);
+            // Pose 6 already includes the extended claw at the start of pose 7.
+            if (pose == 7) graphics.clipRect(tx + offsetX + (int) Math.round(punchOverlap * ratio), ty, WIDTH, HEIGHT);
             graphics.drawImage(cell, tx + offsetX, ty + offsetY,
                     (int) Math.round(cell.getWidth() * ratio), (int) Math.round(ch * ratio), null);
             graphics.dispose();
@@ -101,6 +104,9 @@ public class PrepareLoaderSprites {
             int opaque = 0, clear = 0;
             for (int y = 0; y < HEIGHT * SCALE; y++) for (int x = 0; x < WIDTH * SCALE; x++) {
                 int alpha = sheet.getRGB((pose % 4) * WIDTH * SCALE + x, (pose / 4) * HEIGHT * SCALE + y) >>> 24;
+                if (pose == 7 && x < 12 * SCALE && alpha >= 128) {
+                    throw new IllegalStateException(hero + " punch claw leaked into recoil");
+                }
                 if (alpha == 0) clear++; else if (alpha >= 128) opaque++;
             }
             if (clear == 0 || opaque == 0) throw new IllegalStateException(hero + " invalid alpha/frame " + pose);

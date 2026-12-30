@@ -30,6 +30,7 @@ import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.sprites.CloneSprite;
+import com.wafitz.pixelspacebase.sprites.HeroSprite;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -69,7 +70,7 @@ public class WeakClone extends NPC {
     }
 
     public void duplicate(Hero hero) {
-        tier = hero.tier();
+        tier = HeroSprite.armorRow(hero);
         attack = hero.attackSkill(hero);
         damage = hero.damageRoll();
     }
@@ -113,7 +114,7 @@ public class WeakClone extends NPC {
     @Override
     public CharSprite sprite() {
         CharSprite s = super.sprite();
-        ((CloneSprite) s).updateArmor(tier);
+        if (s instanceof CloneSprite) ((CloneSprite) s).updateArmor(tier);
         return s;
     }
 
