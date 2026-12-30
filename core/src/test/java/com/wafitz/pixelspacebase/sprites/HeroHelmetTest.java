@@ -4,6 +4,7 @@ import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.blobs.ToxicGas;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.actors.hero.HeroClass;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.Uniform;
 import com.wafitz.pixelspacebase.levels.DeadEndLevel;
@@ -71,6 +72,13 @@ public class HeroHelmetTest {
         Level previous = SpacebaseRun.level;
         try {
             SpacebaseRun.level = level;
+            assertFalse(hero.immunities().contains(ToxicGas.class));
+            hero.belongings.armor = new HunterSpaceSuit();
+            assertTrue(hero.immunities().contains(ToxicGas.class));
+            int hp = hero.HP;
+            hero.damage(1, new ToxicGas());
+            assertEquals(hp, hero.HP);
+            hero.belongings.armor = new SpaceSuit();
             assertFalse(hero.immunities().contains(ToxicGas.class));
             level.setVacuum(cell);
             assertTrue(HeroSprite.needsHelmet(hero, level));

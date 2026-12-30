@@ -81,11 +81,16 @@ public class HeroSprite extends CharSprite {
                 && (level.map[cell] == Terrain.CHASM || level.isOpenToVacuum(cell));
     }
 
+    private static final int HUNTER_ROW = 3;
     private static final int JUMPSUIT_ROW = 7;
 
     public static int armorRow(Hero hero) {
         return hero.belongings.armor instanceof PrisonJumpsuit && !hero.belongings.armor.isClassArmor()
                 ? JUMPSUIT_ROW : hero.tier();
+    }
+
+    private boolean showHelmet() {
+        return hunterSuitForm || needsHelmet((Hero) ch, SpacebaseRun.level);
     }
 
     public static boolean wearingHelmet(Hero hero) {
@@ -98,7 +103,7 @@ public class HeroSprite extends CharSprite {
 
     private void equipSheet(String sheet) {
         indoorSheet = sheet;
-        helmetOn = needsHelmet((Hero) ch, SpacebaseRun.level);
+        helmetOn = showHelmet();
         texture(suitSheet(sheet, helmetOn));
     }
 
@@ -423,7 +428,7 @@ public class HeroSprite extends CharSprite {
     @Override
     public void update() {
         updateWeapon();
-        if (indoorSheet != null && helmetOn != needsHelmet((Hero) ch, SpacebaseRun.level)) {
+        if (indoorSheet != null && helmetOn != showHelmet()) {
             helmetOn = !helmetOn;
             // Identical frame grids let us keep the current animation and its callback.
             texture = TextureCache.get(suitSheet(indoorSheet, helmetOn));
@@ -550,7 +555,7 @@ public class HeroSprite extends CharSprite {
         }
 
         if (visit) armorTier = armorTier == JUMPSUIT_ROW ? 1 : Math.max(0, Math.min(6, armorTier));
-        String sheet = visit ? PixelDungeonSkins.heroSheet(cl) : suitSheet(cl.spritesheet(), helmet);
+        String sheet = visit ? PixelDungeonSkins.heroSheet(cl) : suitSheet(cl.spritesheet(), helmet || armorTier == HUNTER_ROW);
         return new Image(sheet, 0, armorTier * FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT);
     }
 }

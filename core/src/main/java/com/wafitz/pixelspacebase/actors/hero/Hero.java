@@ -76,6 +76,7 @@ import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.KindOfWeapon;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.armor.HoverPod;
+import com.wafitz.pixelspacebase.items.armor.HunterSpaceSuit;
 import com.wafitz.pixelspacebase.items.armor.Loader;
 import com.wafitz.pixelspacebase.items.armor.enhancements.EMP;
 import com.wafitz.pixelspacebase.items.armor.enhancements.Flow;
@@ -2016,6 +2017,7 @@ public class Hero extends Char {
     }
 
     private boolean suitBlocksGas() {
+        if (belongings.armor instanceof HunterSpaceSuit) return true;
         return belongings.armor != null && belongings.armor.providesLifeSupport()
                 && HeroSprite.needsHelmet(this, SpacebaseRun.level);
     }
