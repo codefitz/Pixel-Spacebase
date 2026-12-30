@@ -1844,7 +1844,7 @@ public class Hero extends Char {
 
         Actor.fixTime();
         super.die(cause);
-        reallyDie(cause);
+        reallyDie(cause, false);
     }
 
     public void permanentDeath(Class<?> cause, String message) {
@@ -1859,10 +1859,10 @@ public class Hero extends Char {
         reallyDie((Doom) () -> {
             GLog.n(message);
             if (!BuildConfig.DEBUG) Rankings.INSTANCE.submit(false, cause);
-        });
+        }, cause == CompactorLevel.class);
     }
 
-    public static void reallyDie(Object cause) {
+    private static void reallyDie(Object cause, boolean crushed) {
 
         int length = SpacebaseRun.level.length();
         int[] map = SpacebaseRun.level.map;
@@ -1911,7 +1911,8 @@ public class Hero extends Char {
             items.remove(item);
         }
 
-        GameScene.gameOver();
+        if (crushed) GameScene.compactorDeath();
+        else GameScene.gameOver();
 
         if (cause instanceof Hero.Doom) {
             ((Hero.Doom) cause).onDeath();

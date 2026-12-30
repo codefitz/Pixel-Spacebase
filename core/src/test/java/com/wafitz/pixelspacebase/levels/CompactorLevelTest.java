@@ -49,7 +49,14 @@ public class CompactorLevelTest {
             };
             room.build();
             room.buildFlagMaps();
-            Hero hero = new Hero();
+            class TestHero extends Hero {
+                int deaths;
+                @Override public void permanentDeath(Class<?> cause, String message) {
+                    assertEquals(CompactorLevel.class, cause);
+                    deaths++;
+                }
+            }
+            TestHero hero = new TestHero();
             hero.pos = room.entrance - 9;
             for (int side : new int[]{-9, 9}) {
                 Heap heap = new Heap();
@@ -61,8 +68,9 @@ public class CompactorLevelTest {
             assertEquals(1, room.exit / room.width());
             for (int turn = 0; turn <= 10; turn++) {
                 if (turn > 0) room.recordTurn();
-                room.advanceWalls(hero);
-                room.advanceWalls(hero);
+                assertEquals(turn == 10, room.resolveTurn(hero));
+                assertEquals(false, room.resolveTurn(hero));
+                assertEquals(turn == 10 ? 1 : 0, hero.deaths);
                 if (turn < 10) {
                     assertEquals(room.entrance - 9 + turn, hero.pos);
                     assertEquals(hero.pos, room.heaps.get(hero.pos).pos);

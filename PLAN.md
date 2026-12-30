@@ -30,7 +30,7 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 
 ## Trash compactor death
 
-- [ ] On a fatal crush, show the frozen hero tumbling through space among spinning scraps of trash. Give the debris different speeds and rotations so it spreads out as it drifts away.
+- [x] On a fatal crush, show the frozen hero tumbling through space among spinning scraps of trash. Give the debris different speeds and rotations so it spreads out as it drifts away.
 - [ ] Check that surviving a crush leaves play uninterrupted and that a fatal crush leads to the normal death screen and records the result once.
 
 ## Code cleanup and refactoring

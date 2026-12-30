@@ -36,6 +36,7 @@ import com.wafitz.pixelspacebase.actors.mobs.HullListener;
 import com.wafitz.pixelspacebase.actors.mobs.Mob;
 import com.wafitz.pixelspacebase.actors.mobs.npcs.DecontaminationStation;
 import com.wafitz.pixelspacebase.effects.BannerSprites;
+import com.wafitz.pixelspacebase.effects.CompactorDeath;
 import com.wafitz.pixelspacebase.effects.BlobEmitter;
 import com.wafitz.pixelspacebase.effects.EmoIcon;
 import com.wafitz.pixelspacebase.effects.Flare;
@@ -1311,6 +1312,10 @@ public class GameScene extends PixelScene {
                 }
             }
         }
+    }
+
+    public static void compactorDeath() {
+        scene.addToFront(new CompactorDeath(uiCamera, SpacebaseRun.hero, GameScene::gameOver));
     }
 
     public static void gameOver() {
