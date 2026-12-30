@@ -201,7 +201,8 @@ public class Assets {
     public static final String SND_WATER = "sound_effects/snd_water.mp3";
     public static final String SND_DESCEND = "sound_effects/snd_descend.mp3";
     public static final String SND_EAT = "sound_effects/snd_eat.mp3";
-    public static final String SND_READ = "sound_effects/snd_read.mp3";
+    static final String SND_BEEP_BOOP = "sound_effects/snd_beep_boop.mp3";
+    public static final String SND_READ = SND_BEEP_BOOP;
     public static final String SND_LULLABY = "sound_effects/snd_lullaby.mp3";
     public static final String SND_DRINK = "sound_effects/snd_drink.mp3";
     public static final String SND_SHATTER = "sound_effects/snd_shatter.mp3";
@@ -209,8 +210,8 @@ public class Assets {
     public static final String SND_LIGHTNING = "sound_effects/snd_lightning.mp3";
     public static final String SND_LEVELUP = "sound_effects/snd_levelup.mp3";
     public static final String SND_DEATH = "sound_effects/snd_death.mp3";
-    public static final String SND_CHALLENGE = "sound_effects/snd_challenge.mp3";
-    public static final String SND_CURSED = "sound_effects/snd_cursed.mp3";
+    public static final String SND_CHALLENGE = SND_BEEP_BOOP;
+    public static final String SND_CURSED = SND_BEEP_BOOP;
     public static final String SND_TRAP = "sound_effects/snd_trap.mp3";
     public static final String SND_EVOKE = "sound_effects/snd_evoke.mp3";
     public static final String SND_TOMB = "sound_effects/snd_tomb.mp3";
@@ -227,8 +228,8 @@ public class Assets {
     public static final String SND_PUFF = "sound_effects/snd_puff.mp3";
     public static final String SND_ROCKS = "sound_effects/snd_rocks.mp3";
     public static final String SND_BURNING = "sound_effects/snd_burning.mp3";
-    public static final String SND_FALLING = "sound_effects/snd_falling.mp3";
-    public static final String SND_HOLOGRAM = "sound_effects/snd_ghost.mp3";
+    public static final String SND_FALLING = SND_BEEP_BOOP;
+    public static final String SND_HOLOGRAM = SND_BEEP_BOOP;
     public static final String SND_SECRET = "sound_effects/snd_secret.mp3";
     public static final String SND_BONES = "sound_effects/snd_bones.mp3";
     public static final String SND_BEE = "sound_effects/snd_bee.mp3";

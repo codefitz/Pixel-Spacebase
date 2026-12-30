@@ -24,7 +24,7 @@ import com.wafitz.pixelspacebase.Badges;
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.effects.Speck;
-import com.wafitz.pixelspacebase.effects.particles.ShadowParticle;
+import com.wafitz.pixelspacebase.effects.particles.SparkParticle;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.Armor;
 import com.wafitz.pixelspacebase.items.blasters.Blaster;
@@ -119,12 +119,12 @@ public class UpgradePatch extends InventoryUpgrade {
 
     private static void tweakMalfunction(Hero hero) {
         GLog.p(Messages.get(UpgradePatch.class, "tweak_malfunction", curItem.name()));
-        hero.sprite.emitter().start(ShadowParticle.UP, 0.05f, 5);
+        hero.sprite.emitter().start(SparkParticle.FACTORY, 0.05f, 5);
     }
 
     private static void fix(Hero hero) {
         GLog.p(Messages.get(UpgradePatch.class, "fix", curItem.name()));
-        hero.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10);
+        hero.sprite.emitter().start(SparkParticle.FACTORY, 0.05f, 10);
     }
 
     @Override

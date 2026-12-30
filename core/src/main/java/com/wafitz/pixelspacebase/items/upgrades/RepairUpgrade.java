@@ -23,7 +23,7 @@ package com.wafitz.pixelspacebase.items.upgrades;
 import com.wafitz.pixelspacebase.actors.buffs.Weakness;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.effects.Flare;
-import com.wafitz.pixelspacebase.effects.particles.ShadowParticle;
+import com.wafitz.pixelspacebase.effects.particles.SparkParticle;
 import com.wafitz.pixelspacebase.items.EquipableItem;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.armor.Armor;
@@ -76,7 +76,7 @@ public class RepairUpgrade extends InventoryUpgrade {
         }
 
         if (procced) {
-            hero.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10);
+            hero.sprite.emitter().start(SparkParticle.FACTORY, 0.05f, 10);
         }
 
         return procced;
