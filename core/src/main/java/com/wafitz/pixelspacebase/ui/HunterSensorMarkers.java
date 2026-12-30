@@ -18,9 +18,26 @@ import android.graphics.Paint;
 
 import com.wafitz.pixelspacebase.SpacebaseRun;
 import com.wafitz.pixelspacebase.SpacebaseTilemap;
+import com.wafitz.pixelspacebase.items.EscapePodOverride;
 import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.KindOfWeapon;
+import com.wafitz.pixelspacebase.items.armor.Armor;
+import com.wafitz.pixelspacebase.items.blasters.BlasterWeapon;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
+import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
 import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
+import com.wafitz.pixelspacebase.items.keys.Key;
+import com.wafitz.pixelspacebase.items.quest.CeremonialCandle;
+import com.wafitz.pixelspacebase.items.quest.DroneParts;
+import com.wafitz.pixelspacebase.items.quest.Embers;
+import com.wafitz.pixelspacebase.items.quest.HardLightEmitter;
+import com.wafitz.pixelspacebase.items.quest.Lazer;
+import com.wafitz.pixelspacebase.items.quest.ScrewDriver;
+import com.wafitz.pixelspacebase.items.quest.SpareBaseParts;
+import com.wafitz.pixelspacebase.items.quest.XenoSkull;
+import com.wafitz.pixelspacebase.items.weapon.melee.MeleeWeapon;
 import com.wafitz.pixelspacebase.levels.DarkMazeLevel;
 import com.wafitz.pixelspacebase.levels.Level;
 import com.wafitz.pixelspacebase.levels.Terrain;
@@ -28,6 +45,7 @@ import com.wafitz.pixelspacebase.levels.vents.Vent;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
@@ -41,6 +59,10 @@ public class HunterSensorMarkers extends Group {
 
     static final int BIO_SIGNAL = 0xFF4DFF79;
     static final int ITEM_SIGNAL = 0xFF408CFF;
+    static final int UPGRADE_SIGNAL = 0xFFC075FF;
+    static final int RARE_SIGNAL = 0xFFFFD740;
+    static final int QUEST_SIGNAL = 0xFFFFFFFF;
+    static final int MALFUNCTION_SIGNAL = 0xFFFF862B;
     static final int TRAP_SIGNAL = 0xFFFF5A4E;
 
     private Tilemap outline;
@@ -65,12 +87,11 @@ public class HunterSensorMarkers extends Group {
         if (trapScannerActive) updateOutline(level);
 
         if (itemScannerActive) {
+            boolean detectLife = BiologicalDetector.active();
             for (int cell : level.heaps.keyArray()) {
                 Heap heap = level.heaps.get(cell);
-                if (heap != null && heap.type == Heap.Type.HEAP && !heap.isEmpty()
-                        && shouldDisplayMarker(itemScannerActive, isVisible(cell))) {
-                    showItemMarker(heap, cell);
-                }
+                int signal = itemSignal(heap, isVisible(cell), detectLife);
+                if (signal != 0) showItemMarker(heap, cell, signal);
             }
         }
 
@@ -133,8 +154,43 @@ public class HunterSensorMarkers extends Group {
         }
     }
 
-    static boolean shouldDisplayMarker(boolean moduleActive, boolean targetVisible) {
-        return moduleActive && !targetVisible;
+    static int itemSignal(Heap heap, boolean visible, boolean detectLife) {
+        if (heap == null || heap.isEmpty()) return 0;
+        if (detectLife && heap.type == Heap.Type.CONFUSEDSHAPESHIFTER) return BIO_SIGNAL;
+        if (visible) return 0;
+
+        switch (heap.type) {
+            case HEAP:
+            case CHEST:
+            case LOCKED_CHEST:
+            case JAMMED_CHEST:
+            case CRYSTAL_CHEST:
+            case CONFUSEDSHAPESHIFTER:
+            case EMPTY_SPACESUIT:
+            case REMAINS:
+                break;
+            default:
+                return 0;
+        }
+
+        // Use one signal for the whole pile, regardless of which item is on top.
+        boolean quest = false, rare = false, upgraded = false;
+        for (Item item : heap.items) {
+            if (item.malfunctioning) return MALFUNCTION_SIGNAL;
+            if (item instanceof Key || item instanceof EscapePodOverride
+                    || item instanceof CeremonialCandle || item instanceof DroneParts
+                    || item instanceof Embers || item instanceof HardLightEmitter
+                    || item instanceof Lazer || item instanceof ScrewDriver
+                    || item instanceof SpareBaseParts || item instanceof XenoSkull) quest = true;
+            if (item.unique || item instanceof EquippableModule
+                    || (item instanceof MeleeWeapon && ((MeleeWeapon) item).tier >= 5)
+                    || (item instanceof Armor && ((Armor) item).tier >= 5)) rare = true;
+            if (item.level() > 0 && (item instanceof KindOfWeapon || item instanceof BlasterWeapon
+                    || item instanceof Armor)) upgraded = true;
+        }
+        if (quest) return QUEST_SIGNAL;
+        if (rare) return RARE_SIGNAL;
+        return upgraded ? UPGRADE_SIGNAL : ITEM_SIGNAL;
     }
 
     private boolean isVisible(int cell) {
@@ -147,18 +203,17 @@ public class HunterSensorMarkers extends Group {
         }
     }
 
-    private void showItemMarker(Heap heap, int cell) {
+    private void showItemMarker(Heap heap, int cell, int signal) {
         ItemSprite marker = itemMarkers.get(cell);
         if (marker == null) {
             marker = new ItemSprite();
             itemMarkers.put(cell, marker);
             add(marker);
         }
-        // Use the same frame as the heap, including unidentified caches and visit art.
-        // Solid blue retains its alpha silhouette without showing item colors or glows.
+        // Keep closed containers disguised and never draw the item inside.
         marker.view(heap.image(), null);
-        marker.color(ITEM_SIGNAL);
-        marker.alpha(0.9f);
+        marker.color(signal);
+        marker.alpha(signal == BIO_SIGNAL ? 0.7f + 0.3f * (float) Math.sin(Game.timeTotal * 5) : 0.9f);
         marker.center(SpacebaseTilemap.tileCenterToWorld(cell));
         marker.visible = true;
     }

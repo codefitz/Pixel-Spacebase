@@ -1,11 +1,20 @@
 package com.wafitz.pixelspacebase.ui;
 
+import com.wafitz.pixelspacebase.items.Heap;
+import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.QuantumChest;
+import com.wafitz.pixelspacebase.items.armor.SpaceSuit;
+import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
+import com.wafitz.pixelspacebase.items.keys.GoldenKey;
+import com.wafitz.pixelspacebase.items.quest.DroneParts;
+import com.wafitz.pixelspacebase.items.weapon.melee.Spanner;
 import com.wafitz.pixelspacebase.levels.Terrain;
 import org.junit.Test;
 
+import static com.wafitz.pixelspacebase.ui.HunterSensorMarkers.itemSignal;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertEquals;
 
 public class HunterSensorMarkersTest {
 
@@ -36,9 +45,59 @@ public class HunterSensorMarkersTest {
     }
 
     @Test
-    public void onlyActiveModulesMarkTargetsBeyondNormalVision() {
-        assertTrue(HunterSensorMarkers.shouldDisplayMarker(true, false));
-        assertFalse(HunterSensorMarkers.shouldDisplayMarker(false, false));
-        assertFalse(HunterSensorMarkers.shouldDisplayMarker(true, true));
+    public void deepScanPrioritizesTheWholePileWithoutIdentifyingGear() {
+        Heap heap = new Heap();
+        heap.items.add(new Parts(5));
+        assertEquals(0, itemSignal(heap, true, false));
+        assertEquals(HunterSensorMarkers.ITEM_SIGNAL, itemSignal(heap, false, false));
+        Spanner weapon = new Spanner();
+        weapon.level(1);
+        heap.items.add(weapon);
+        assertEquals(HunterSensorMarkers.UPGRADE_SIGNAL, itemSignal(heap, false, false));
+        heap.items.addFirst(new TimeFolder());
+        assertEquals(HunterSensorMarkers.RARE_SIGNAL, itemSignal(heap, false, false));
+        heap.items.add(new GoldenKey());
+        assertEquals(HunterSensorMarkers.QUEST_SIGNAL, itemSignal(heap, false, false));
+        weapon.malfunctioning = true;
+        assertEquals(HunterSensorMarkers.MALFUNCTION_SIGNAL, itemSignal(heap, false, false));
+        assertFalse(weapon.malfunctioningKnown);
+        assertFalse(weapon.levelKnown);
+        assertFalse(heap.seen);
+    }
+
+    @Test
+    public void deepScanReadsContainersAndIgnoresWorkshopStock() {
+        Heap heap = new Heap();
+        heap.type = Heap.Type.CHEST;
+        assertEquals(0, itemSignal(heap, false, true));
+        SpaceSuit suit = new SpaceSuit();
+        suit.level(2);
+        heap.items.add(suit);
+        for (Heap.Type type : new Heap.Type[]{Heap.Type.CHEST, Heap.Type.LOCKED_CHEST,
+                Heap.Type.JAMMED_CHEST, Heap.Type.CRYSTAL_CHEST, Heap.Type.EMPTY_SPACESUIT, Heap.Type.REMAINS}) {
+            heap.type = type;
+            assertEquals(HunterSensorMarkers.UPGRADE_SIGNAL, itemSignal(heap, false, true));
+        }
+        heap.items.add(new DroneParts());
+        assertEquals(HunterSensorMarkers.QUEST_SIGNAL, itemSignal(heap, false, false));
+        heap.type = Heap.Type.WORKSHOP_STORAGE;
+        assertEquals(0, itemSignal(heap, false, true));
+        heap.type = Heap.Type.TO_MAKE;
+        assertEquals(0, itemSignal(heap, false, true));
+    }
+
+    @Test
+    public void onlyPairedScannersExposeDisguisedChestsEvenAtCloseRange() {
+        Heap heap = new Heap();
+        heap.type = Heap.Type.CHEST;
+        heap.items.add(new QuantumChest());
+        int chestImage = heap.image();
+        assertEquals(HunterSensorMarkers.RARE_SIGNAL, itemSignal(heap, false, true));
+        heap.type = Heap.Type.CONFUSEDSHAPESHIFTER;
+        assertEquals(HunterSensorMarkers.RARE_SIGNAL, itemSignal(heap, false, false));
+        assertEquals(0, itemSignal(heap, true, false));
+        assertEquals(HunterSensorMarkers.BIO_SIGNAL, itemSignal(heap, false, true));
+        assertEquals(HunterSensorMarkers.BIO_SIGNAL, itemSignal(heap, true, true));
+        assertEquals(chestImage, heap.image());
     }
 }
