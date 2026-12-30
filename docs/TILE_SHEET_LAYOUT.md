@@ -24,7 +24,7 @@ The image is generated from the canonical Maintenance sheet, `core/src/main/asse
 
 ## Habitat-specific floors
 
-In `tiles3.png`, frame `1` contains the copied transporter floor artwork and supplies the normal deck floor (with variants `38` and `47`). Frames `64` and `65` retain the old transporter floor and wall. The Holodeck still uses the floor beneath its entrance. Frame `66` contains the original frame `1` artwork and supplies the changing-room dry floor, without random variants. Water and room fixtures retain their own visuals.
+In `tiles3.png`, the dark mauve deck uses frame `1` and variants `38` and `47`. Warm cream walls use frames `4` and `40`, with decorated panels in `12` and `42`. Frames `64` and `65` retain the old transporter floor and wall. The Holodeck still uses the floor beneath its entrance. Frame `66` contains the original frame `1` artwork and supplies the changing-room dry floor, without random variants. Water and room fixtures retain their own visuals.
 
 The changing-room fixtures now also use editable frames in `tiles3.png`:
 
