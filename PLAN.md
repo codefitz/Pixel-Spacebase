@@ -11,6 +11,13 @@ The [v1.0.7 plan](docs/PLAN_v1.0.7_ARCHIVE.md) is archived. Save compatibility, 
 
 Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERENCE.md) and [tile sheet layout](docs/TILE_SHEET_LAYOUT.md) to track variants.
 
+### Artwork refactor
+
+- [ ] Move weapon sprites to a dedicated sheet and draw the equipped weapon over the hero. Check alignment across animation frames and armor types.
+- [ ] Confirm which sprites are unused and move them to an archive outside the packaged game assets.
+- [ ] Split sprite sheets for easier manual editing. Group floor tiles by tile type and hero sprites by armor type.
+- [ ] Identify in-game artwork still unchanged from Pixel Dungeon and record where it appears and whether it needs updating in the [sprite audit](docs/SPRITE_AUDIT.md).
+
 ### Sector tiles
 
 | Sector | Direction |
