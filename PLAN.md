@@ -7,7 +7,7 @@ The [v1.0.7 plan](docs/PLAN_v1.0.7_ARCHIVE.md) is archived. Save compatibility, 
 - [x] Compare characters, equipment, enemies, icons and all five sectors at gameplay scale. See the [sprite audit](docs/SPRITE_AUDIT.md) for the comparison sheets and test results.
 - [x] Fix the Pixel Dungeon weak clone crash and shield icons. Check inventory slots, quickslots and restored clones on Android.
 - [x] Correct Hunter arm clipping, Loader claw remnants, portrait crops, class armour weapon positions and flight padding. Check both attack directions on Android.
-- [ ] Match proportions, perspective, pixel density, shading and material textures across the priority sprites in the audit. Keep each sector's palette distinct.
+- [x] Match proportions, perspective, pixel density, shading and material textures across the priority sprites in the audit. Keep each sector's palette distinct.
 
 Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERENCE.md) and [tile sheet layout](docs/TILE_SHEET_LAYOUT.md) to track variants.
 
@@ -40,7 +40,7 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 
 ## Beta release check
 
-- [ ] Build the signed release APK. Start a fresh run, save, quit and resume on the same build. Check the revised art and compactor death in the release build.
+- [ ] Build the signed release APK. Start a fresh run, save, quit and resume on the same build. Check sprite contrast under live lighting, HUD portraits and compactor death in the release build.
 - [ ] Resume a Pixel Dungeon visit with a weak clone alive. Check its attack and both shields in the equipment and backpack views, then return to the station.
 
 ## Longer-term roadmap

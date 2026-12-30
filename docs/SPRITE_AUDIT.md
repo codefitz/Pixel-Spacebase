@@ -31,8 +31,12 @@ The audit started at `f15b0044`. The comparison sheets below show the corrected 
 - A temporary Android emulator test checked all 203 icons, both shield inventory and quickslot views, 32 portraits and fresh and bundle-restored clones in station, rescue and return states. It checked 132 Hunter attack frames across the 11 forms, three poses, two directions and both atmosphere settings.
 - Offscreen Android rendering confirmed matching mirrored silhouettes for the Captain and Commander attacks, plus 16 Loader punch and recoil combinations and four class flight poses.
 
-## Remaining review
+## Sprite consistency pass
 
-The [actor sheet](artwork/sprite-audit/actors.png) shows finer shading and longer limbs on the DM-800, masked prisoner and three metal class suits than on the Scout and Jeda Knight. Review those designs together before redrawing them. The [sector sheet](artwork/sprite-audit/sectors.png) uses a uniform 47% black overlay for the lower panels. Check contrast under live lighting and portrait placement in the HUD.
+The DM-800 and masked prisoner now have broader heads in their upright poses. The three metal suits, including helmeted variants, use larger blocks of colour, shared shadow tones and distinct highlights for red plating, white ceramic and brass. The pilots retain their original faces. The prisoner's translucent collapse and the suits' propulsion effects retain their original pixels.
 
-The emulator checks restored individual clones. The [release check](../PLAN.md#beta-release-check) still includes resuming a complete saved visit with a clone alive and returning to the station.
+The [lineup](artwork/sprite-audit/lineup.png) compares the earlier artwork above with the installed sprites below. The Scout and Jeda Knight are unchanged. The pass preserves the bottom edge of all 149 frames across eight runtime sheets. The original artwork installers predate this pass and will overwrite the refinements if rerun.
+
+## Remaining release checks
+
+The [sector sheet](artwork/sprite-audit/sectors.png) uses a uniform 47% black overlay for the lower panels. Check contrast under live lighting and portrait placement in the HUD. The earlier emulator checks restored individual clones. The [release check](../PLAN.md#beta-release-check) still includes resuming a complete saved visit with a clone alive and returning to the station.
