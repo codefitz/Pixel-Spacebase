@@ -19,7 +19,8 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 | 4 · Habitat | Keep the current detailing. Use warm cream walls inspired by the Millennium Falcon interior and Star Trek TNG corridors, with dark mauve floors. |
 | 5 · Command | Give the sector a polished, high-contrast finish inspired by J.J. Abrams’ Star Trek interiors. Use glossy black floor tiles and off-white walls. Match plasma edges and corners to the new floor. |
 
-- [ ] Finish Operations water transitions and the Habitat palette.
+- [x] Match Operations water edges and corners to the deck floor.
+- [ ] Finish the Habitat palette.
 - [ ] Redraw Command floors, walls and plasma transitions. Check straight edges, inside and outside corners and narrow strips in normal and low light.
 - [ ] Compare Security, Operations and Habitat side by side. Carry their shared designs into Command for doors, breaker switches, health and repair stations, exposed wiring panels, terminals and special rooms such as workshops. Match each interactive state so players can recognise it across sectors.
 - [ ] Design a new Command holo-statue subject while retaining the shared projector and hologram treatment.

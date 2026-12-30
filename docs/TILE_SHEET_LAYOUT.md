@@ -4,11 +4,11 @@ Use this when requesting or planning tile art changes:
 
 ![Annotated tile sheet layout](tile-sheet-layout.png)
 
-The image is generated from the canonical Maintenance / Operations sheet, `core/src/main/assets/tiles0.png`, but the same frame layout applies to every terrain sheet:
+The image is generated from the canonical Maintenance sheet, `core/src/main/assets/tiles0.png`, but the same frame layout applies to every terrain sheet:
 
-- `tiles0.png` - Maintenance / Operations
+- `tiles0.png` - Maintenance
 - `tiles1.png` - Security Block
-- `tiles2.png` - Lower Engineering
+- `tiles2.png` - Operations (Lower Engineering)
 - `tiles3.png` - Habitation Ring
 - `tiles4.png` - Command
 
