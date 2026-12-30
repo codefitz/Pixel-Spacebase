@@ -1,6 +1,6 @@
 # v1.0.6 Release Record
 
-The [v1.0.5 archive](PLAN_v1.0.5_ARCHIVE.md) records the implementation baseline. Open feature work and remaining gameplay acceptance moved to the [v1.0.7 plan](../PLAN.md).
+The [v1.0.5 archive](PLAN_v1.0.5_ARCHIVE.md) records the implementation baseline. Open feature work and remaining gameplay acceptance moved to the [v1.0.7 plan](PLAN_v1.0.7_ARCHIVE.md).
 
 ## Release Stability and Bug Fixes
 
