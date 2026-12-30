@@ -47,7 +47,7 @@ For a visual grid with frame numbers and labels, see [TILE_SHEET_LAYOUT.md](TILE
 | Security Block | Water is security runoff from detention washdown systems. Decorative floors have old blood and scuffed drag marks. Shelves are security binders, intake records, and confiscation logs. |
 | Operations (Lower Engineering) | Tiles use a colder steel/teal palette with amber service markings. Floor lighting can still appear as fluorescent conduit growth. Off floor lighting becomes dormant conduit growth. Water is freezing coolant. Wall deco can be ore/parts. |
 | Habitation Ring | Water is recycled civic fountain water. Off floor lighting becomes dormant atrium planters. Special floor is command-suite carpet. Statues depict old war bots and training-sim figures. |
-| Command | Water currently uses the containment-fluid treatment. Floor lighting can appear as bioluminescent growth. Off floor lighting becomes dormant spore columns. Statues become sealed specimen pillars. The lava/fire treatment is awaiting a separate decision. |
+| Command | Plasma flows between black deck plates. Exposed wiring, dislodged grilles and ringed-planet holograms mark the deck. Stabilised plasma uses scorched plating. |
 
 ## Generic ASCII Tile Legend
 

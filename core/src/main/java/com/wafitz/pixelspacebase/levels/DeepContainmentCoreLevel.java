@@ -32,15 +32,12 @@ import com.wafitz.pixelspacebase.effects.particles.FlameParticle;
 import com.wafitz.pixelspacebase.items.Heap;
 import com.wafitz.pixelspacebase.items.Item;
 import com.wafitz.pixelspacebase.items.keys.MasterKeycard;
-import com.wafitz.pixelspacebase.levels.painters.Painter;
 import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.watabou.noosa.Group;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
-
-import java.util.ArrayList;
 
 public class DeepContainmentCoreLevel extends Level {
 
@@ -52,8 +49,6 @@ public class DeepContainmentCoreLevel extends Level {
     {
         color1 = 0x801500;
         color2 = 0xa68521;
-
-        viewDistance = 3;
     }
 
     private static final int WIDTH = 32;
@@ -64,6 +59,8 @@ public class DeepContainmentCoreLevel extends Level {
     private static final int ROOM_TOP = HEIGHT / 2 - 1;
     private static final int ROOM_BOTTOM = HEIGHT / 2 + 1;
 
+    // Zero on saves generated before the bridge layout.
+    private int bridgeBoss;
     private int stairs = -1;
     private boolean enteredArena = false;
     private boolean keyDropped = false;
@@ -115,6 +112,7 @@ public class DeepContainmentCoreLevel extends Level {
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
+        bundle.put("bridgeBoss", bridgeBoss);
         bundle.put(STAIRS, stairs);
         bundle.put(ENTERED, enteredArena);
         bundle.put(DROPPED, keyDropped);
@@ -123,98 +121,77 @@ public class DeepContainmentCoreLevel extends Level {
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
+        bridgeBoss = bundle.getInt("bridgeBoss");
         stairs = bundle.getInt(STAIRS);
         enteredArena = bundle.getBoolean(ENTERED);
         keyDropped = bundle.getBoolean(DROPPED);
     }
 
+    // Centred on the existing landing chamber so the seal and shortcut keep their cells.
+    private static final int LEFT = 6, TOP = 5;
+    private static final String[] BRIDGE = {
+            "#######WWWWWWW#######",
+            "####....CCCCC....####",
+            "###..P..CCCCC..P..###",
+            "##.................##",
+            "#..FF.....B.....FF..#",
+            "#..FF...........FF..#",
+            "#.....~~.HHH.~~.....#",
+            "#....~~..HHH..~~....#",
+            "#...~~...HHH...~~...#",
+            "#..~~...#####...~~..#",
+            "#..~....#...#....~..#",
+            "#..~..O.#.<.#.O..~..#",
+            "#..~....#...#....~..#",
+            "#..~~...#####...~~..#",
+            "#...~~.........~~...#",
+            "#.O..~~~~...~~~~..O.#",
+            "##.................##",
+            "###..P.........P..###",
+            "##########>##########"
+    };
+
     @Override
     protected boolean build() {
-
-        for (int i = 0; i < 5; i++) {
-
-            int top = Random.IntRange(2, ROOM_TOP - 1);
-            int bottom = Random.IntRange(ROOM_BOTTOM + 1, 22);
-            Painter.fill(this, 2 + i * 4, top, 4, bottom - top + 1, Terrain.EMPTY);
-
-            if (i == 2) {
-                exit = (i * 4 + 3) + (top - 1) * width();
-            }
-
-            for (int j = 0; j < 4; j++) {
-                if (Random.Int(2) == 0) {
-                    int y = Random.IntRange(top + 1, bottom - 1);
-                    map[i * 4 + j + y * width()] = Terrain.WALL_DECO;
+        for (int y = 0; y < BRIDGE.length; y++) {
+            for (int x = 0; x < BRIDGE[y].length(); x++) {
+                int cell = LEFT + x + (TOP + y) * width();
+                switch (BRIDGE[y].charAt(x)) {
+                    case '#': map[cell] = Terrain.WALL; break;
+                    case 'W': map[cell] = Terrain.WALL_DECO; break;
+                    case 'C': case 'P': case 'F': map[cell] = Terrain.STATUE_SP; break;
+                    case 'H': map[cell] = Terrain.STATUE; break;
+                    case '~': map[cell] = Terrain.WATER; break;
+                    case 'O': map[cell] = Terrain.CHASM; break;
+                    case '<': entrance = cell; map[cell] = Terrain.ENTRANCE; break;
+                    case '>': exit = cell; map[cell] = Terrain.LOCKED_EXIT; break;
+                    case 'B': bridgeBoss = cell; map[cell] = Terrain.EMPTY; break;
+                    default: map[cell] = Terrain.EMPTY;
                 }
             }
         }
-
-        map[exit] = Terrain.LOCKED_EXIT;
-
-        Painter.fill(this, ROOM_LEFT - 1, ROOM_TOP - 1,
-                ROOM_RIGHT - ROOM_LEFT + 3, ROOM_BOTTOM - ROOM_TOP + 3, Terrain.WALL);
-        Painter.fill(this, ROOM_LEFT, ROOM_TOP,
-                ROOM_RIGHT - ROOM_LEFT + 1, ROOM_BOTTOM - ROOM_TOP + 1, Terrain.EMPTY);
-
-        entrance = Random.Int(ROOM_LEFT + 1, ROOM_RIGHT - 1) +
-                Random.Int(ROOM_TOP + 1, ROOM_BOTTOM - 1) * width();
-        map[entrance] = Terrain.ENTRANCE;
-
-        boolean[] patch = Patch.generate(this, 0.45f, 6);
-        for (int i = 0; i < length(); i++) {
-            if (map[i] == Terrain.EMPTY && patch[i]) {
-                map[i] = Terrain.WATER;
-            }
-        }
-
         return true;
     }
 
     @Override
     protected void decorate() {
+    }
 
-        for (int i = 0; i < length(); i++) {
-            if (map[i] == Terrain.EMPTY && Random.Int(10) == 0) {
-                map[i] = Terrain.EMPTY_DECO;
+    public int bridgeVisual(int cell, int tile) {
+        if (bridgeBoss == 0) return -1;
+        int x = cell % width() - LEFT;
+        int y = cell / width() - TOP;
+        if (y < 0 || y >= BRIDGE.length || x < 0 || x >= BRIDGE[y].length()) return -1;
+        if (tile == Terrain.WALL_DECO && BRIDGE[y].charAt(x) == 'W') return 64 + x - 7;
+        if (tile == Terrain.STATUE && BRIDGE[y].charAt(x) == 'H') return 73 + (y - 6) * 16 + x - 9;
+        if (tile == Terrain.STATUE_SP) {
+            switch (BRIDGE[y].charAt(x)) {
+                case 'P': return 71;
+                case 'F': return 76 + (y - 4) * 16 + (x < 10 ? x - 3 : x - 16);
+                case 'C': return 80 + (y - 1) * 16 + x - 8;
             }
         }
-
-        addFloorHoles();
-    }
-
-    private void addFloorHoles() {
-        for (int lane = 0; lane < 5; lane++) {
-            ArrayList<Integer> candidates = new ArrayList<>();
-            int left = 2 + lane * 4;
-            for (int y = 2; y < 23; y++) {
-                for (int x = left; x < left + 4; x++) {
-                    int cell = x + y * width();
-                    if (map[cell] != Terrain.EMPTY && map[cell] != Terrain.EMPTY_DECO) continue;
-                    if (insideBossArenaOrApproach(x, y) || nearCriticalTile(cell)) continue;
-                    candidates.add(cell);
-                }
-            }
-
-            // One hole per corridor keeps the gaps distributed instead of clustered.
-            CommandFloorHoles.scatter(this, candidates, 1);
-        }
-    }
-
-    private boolean insideBossArenaOrApproach(int x, int y) {
-        return x >= ROOM_LEFT - 2 && x <= ROOM_RIGHT + 2
-                && y >= ROOM_TOP - 2 && y <= ROOM_BOTTOM + 2;
-    }
-
-    private boolean nearCriticalTile(int cell) {
-        int x = cell % width();
-        int y = cell / width();
-        return manhattanDistance(x, y, entrance) <= 2
-                || manhattanDistance(x, y, exit) <= 2;
-    }
-
-    private int manhattanDistance(int x, int y, int cell) {
-        if (cell < 0 || cell >= length()) return Integer.MAX_VALUE;
-        return Math.abs(x - cell % width()) + Math.abs(y - cell / width());
+        return -1;
     }
 
     @Override
@@ -281,12 +258,16 @@ public class DeepContainmentCoreLevel extends Level {
             SpacebaseRun.observe();
 
             ContainmentMass boss = new ContainmentMass();
-            do {
-                boss.pos = Random.Int(length());
-            } while (
-                    !passable[boss.pos] ||
-                            isPlasmaCell(boss.pos) ||
-                            SpacebaseRun.visible[boss.pos]);
+            if (bridgeBoss != 0) {
+                boss.pos = bridgeBoss;
+            } else {
+                do {
+                    boss.pos = Random.Int(length());
+                } while (
+                        !passable[boss.pos] ||
+                                isPlasmaCell(boss.pos) ||
+                                SpacebaseRun.visible[boss.pos]);
+            }
             GameScene.add(boss);
             boss.spawnAngels();
 
@@ -296,7 +277,7 @@ public class DeepContainmentCoreLevel extends Level {
     }
 
     private void doMagic(int cell) {
-        set(cell, Terrain.EMPTY_SP);
+        set(cell, bridgeBoss == 0 ? Terrain.EMPTY_SP : Terrain.EMPTY);
         CellEmitter.get(cell).start(FlameParticle.FACTORY, 0.1f, 3);
     }
 
@@ -333,8 +314,9 @@ public class DeepContainmentCoreLevel extends Level {
                 return Messages.get(DeepContainmentDeckLevel.class, "lightedvent_name");
             case Terrain.OFFVENT:
                 return Messages.get(DeepContainmentDeckLevel.class, "off_vent_name");
-            case Terrain.STATUE:
             case Terrain.STATUE_SP:
+                if (bridgeBoss != 0) return Messages.get(this, "fixture_name");
+            case Terrain.STATUE:
                 return Messages.get(DeepContainmentDeckLevel.class, "statue_name");
             default:
                 return super.tileName(tile);
@@ -351,8 +333,9 @@ public class DeepContainmentCoreLevel extends Level {
                 return Messages.get(this, "escape_hatch_open");
             case Terrain.WATER:
                 return Messages.get(DeepContainmentDeckLevel.class, "plasma_desc");
-            case Terrain.STATUE:
             case Terrain.STATUE_SP:
+                if (bridgeBoss != 0) return Messages.get(this, "fixture_desc");
+            case Terrain.STATUE:
                 return Messages.get(DeepContainmentDeckLevel.class, "statue_desc");
             case Terrain.BOOKSHELF:
                 return Messages.get(DeepContainmentDeckLevel.class, "bookshelf_desc");

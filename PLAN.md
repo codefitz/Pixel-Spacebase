@@ -21,9 +21,10 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 
 - [x] Match Operations water edges and corners to the deck floor.
 - [x] Recolour Habitat walls warm cream and deck plates dark mauve, preserving the existing detailing.
-- [ ] Redraw Command floors, walls and plasma transitions. Check straight edges, inside and outside corners and narrow strips in normal and low light.
-- [ ] Compare Security, Operations and Habitat side by side. Carry their shared designs into Command for doors, breaker switches, health and repair stations, exposed wiring panels, terminals and special rooms such as workshops. Match each interactive state so players can recognise it across sectors.
-- [ ] Design a new Command holo-statue subject while retaining the shared projector and hologram treatment.
+- [x] Redraw Command floors, walls and plasma transitions. Check straight edges, inside and outside corners and narrow strips in normal and low light.
+- [x] Compare Security, Operations and Habitat side by side. Carry their shared designs into Command for doors, breaker switches, health and repair stations, exposed wiring panels, terminals and special rooms such as workshops. Match each interactive state so players can recognise it across sectors.
+- [x] Design a new Command holo-statue subject while retaining the shared projector and hologram treatment.
+- [x] Build the final boss arena as a Command bridge with a panoramic viewport, captain’s console, planetary hologram and twin plasma channels.
 
 ## Trash compactor death
 

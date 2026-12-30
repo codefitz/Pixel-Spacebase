@@ -228,9 +228,13 @@ public class SpacebaseTilemap extends Tilemap {
     }
 
     private int getTileVisual(int pos, int tile) {
-        if (SpacebaseRun.level instanceof DeepContainmentCoreLevel
-                && ((DeepContainmentCoreLevel) SpacebaseRun.level).isEscapePodHatch(pos, tile)) {
-            return tile == Terrain.LOCKED_EXIT ? LOCKED_ESCAPE_HATCH_FRAME : OPEN_ESCAPE_HATCH_FRAME;
+        if (SpacebaseRun.level instanceof DeepContainmentCoreLevel) {
+            DeepContainmentCoreLevel core = (DeepContainmentCoreLevel) SpacebaseRun.level;
+            if (core.isEscapePodHatch(pos, tile)) {
+                return tile == Terrain.LOCKED_EXIT ? LOCKED_ESCAPE_HATCH_FRAME : OPEN_ESCAPE_HATCH_FRAME;
+            }
+            int frame = core.bridgeVisual(pos, tile);
+            if (frame >= 0) return frame;
         }
         // Keep this deck's floor visible around the pads' transparent outer corners.
         if (TeleporterPads.isPad(SpacebaseRun.level, tile)) tile = Terrain.EMPTY;

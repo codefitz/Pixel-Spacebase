@@ -38,6 +38,14 @@ The changing-room fixtures now also use editable frames in `tiles3.png`:
 
 Each 64 × 64 frame renders at 16 × 16 game units. The shower cycles through frame 67 then 80–86 at 12 fps. Frames 48–63 provide transparent edges over the scrolling `shower_water.png` texture. `ChangingRoomArtwork` retains the original fixture designs for reference. Steam particles are emitted separately.
 
+## Command
+
+In `tiles4.png`, frames `1`, `38` and `47` vary the reflections on black deck plates. Frames `4` and `40` are off-white walls, with displays in `12` and `42`. Frame `16` also serves as scorched plating after plasma cools. The planetary hologram appears on the standard deck in `21` and on workshop stripes in `22`. Frames `28` and `29` are the locked and open escape hatches.
+
+Frames `48–63` overlay the scrolling `command_plasma.png`. Start at `63` and subtract `1`, `2`, `4` and `8` for adjoining deck edges to the north, east, south and west respectively.
+
+The final boss bridge uses the lower half of `tiles4.png`. The viewport starts at frame `64` (7 × 1), palms at `71` (1 × 1), the hologram at `73` (3 × 3), flower displays at `76` (2 × 2) and the captain's console at `80` (5 × 2). Each new row advances 16 frames. The layout in `DeepContainmentCoreLevel` positions the fixtures and keeps the plasma channels open to the north and south.
+
 ## Transporter rooms
 
 `transporter_rooms.png` uses 64 × 64 frames in 16 columns. Security starts at 0, Engineering at 16, Habitat and the workshop at 32, and Containment at 48. Add the following offsets to the sector start.
