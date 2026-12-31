@@ -13,7 +13,7 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 
 ### Artwork refactor
 
-- [ ] Move weapon sprites to a dedicated sheet and draw the equipped weapon over the hero. Check alignment across animation frames and armor types.
+- [x] Move weapon sprites to a dedicated sheet and draw the equipped weapon over the hero. Check [alignment across animation frames and armor types](docs/artwork/sprite-audit/weapon-poses.png).
 - [ ] Confirm which sprites are unused and move them to an archive outside the packaged game assets.
 - [ ] Split sprite sheets for easier manual editing. Group floor tiles by tile type and hero sprites by armor type.
 - [ ] Identify in-game artwork still unchanged from Pixel Dungeon and record where it appears and whether it needs updating in the [sprite audit](docs/SPRITE_AUDIT.md).
@@ -47,7 +47,7 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 
 ## Beta release check
 
-- [ ] Build the signed release APK. Start a fresh run, save, quit and resume on the same build. Check sprite contrast under live lighting, HUD portraits and compactor death in the release build.
+- [ ] Build the signed release APK. Start a fresh run, save, quit and resume on the same build. Check sprite contrast under live lighting, HUD portraits, weapon alignment in both directions and compactor death in the release build.
 - [ ] Resume a Pixel Dungeon visit with a weak clone alive. Check its attack and both shields in the equipment and backpack views, then return to the station.
 
 ## Longer-term roadmap

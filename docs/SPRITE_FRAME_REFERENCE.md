@@ -2,6 +2,8 @@
 
 Use this map when editing the campaign hero and suit atlases, clones, and the Jeda Knight, Jeda Master, Roman Soldier and alien predator sheets. The filenames below refer to packaged PNGs in [the asset directory](../core/src/main/assets).
 
+The [weapon alignment preview](artwork/sprite-audit/weapon-poses.png) shows the Commander with a Brightsaber facing right and the Captain with a Hunter Disc facing left. Each set shows unarmoured, uniform, space suit, Hunter, prison jumpsuit and class armour in order. Columns show poses 0–7 and 13–20. Death hides the weapon. Attack and zap finish on pose 0.
+
 ## Facing and indexing
 
 - Draw the unflipped profile facing screen right, or slightly toward the viewer and to the right. [CharSprite.turnTo](../core/src/main/java/com/wafitz/pixelspacebase/sprites/CharSprite.java#L197) leaves the image unflipped when the destination or target is in a column to the right and mirrors it horizontally for a column to the left. Diagonals follow their horizontal component. Same-column actions retain the previous facing.

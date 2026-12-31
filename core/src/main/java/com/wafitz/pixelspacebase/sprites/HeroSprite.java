@@ -53,9 +53,25 @@ public class HeroSprite extends CharSprite {
     // Hunter weapon forms need the full horizontal span for outstretched arms.
     private static final float HUNTER_FRAME_WIDTH_SCALE = 18f / (FRAME_HEIGHT - 2);
     private static final float HUNTER_FRAME_HEIGHT_SCALE = 16f / (FRAME_HEIGHT - 2);
-    // Weapon origins for the wind-up, strike and recoil in class armour (poses 13–15).
-    private static final PointF[] CLASS_ATTACK = {
-            new PointF(11, 5), new PointF(12, 1.5f), new PointF(10, 4)
+    // Top-left of the weapon cell in displayed hero units. Each row follows
+    // idle, six running frames, wind-up, strike, recoil, operate, fly and read.
+    private static final PointF[] STANDARD_WEAPON = {
+            new PointF(8, 5), new PointF(7, 5), new PointF(7, 6), new PointF(8, 5),
+            new PointF(8, 4), new PointF(8, 5), new PointF(8, 5),
+            new PointF(9, 4), new PointF(9, 3), new PointF(8, 4),
+            new PointF(7, 5), new PointF(8, 5), new PointF(8, 5)
+    };
+    private static final PointF[] HUNTER_WEAPON = {
+            new PointF(8, 5), new PointF(8, 5), new PointF(8, 6), new PointF(8, 6),
+            new PointF(8, 5), new PointF(8, 6), new PointF(8, 5),
+            new PointF(9, 5), new PointF(10, 4), new PointF(9, 5),
+            new PointF(9, 5), new PointF(8, 5), new PointF(8, 6)
+    };
+    private static final PointF[] CLASS_WEAPON = {
+            new PointF(8, 5), new PointF(9, 5), new PointF(9, 5), new PointF(8, 5),
+            new PointF(8, 5), new PointF(8, 5), new PointF(8, 5),
+            new PointF(11, 5), new PointF(12, 1.5f), new PointF(10, 4),
+            new PointF(9, 4), new PointF(9, 5), new PointF(9, 4)
     };
 
     private static TextureFilm tiers;
@@ -453,31 +469,20 @@ public class HeroSprite extends CharSprite {
         if (weaponOverlay == null || weaponOverlaySlot == HeroWeaponArtwork.NONE) return;
         if (!visible || curAnim == die || (ch != null && !ch.isAlive())) return;
 
-        boolean attacking = curAnim == attack || curAnim == zap;
-        int poseDx = attacking && (curFrame == 1 || curFrame == 2) ? 1 : 0;
-        int poseDy = attacking && curFrame == 0 ? -2
-                : (curAnim == run && (curFrame == 1 || curFrame == 4) ? 1 : 0);
+        int pose = 0;
+        if (curAnim == run) pose = 1 + curFrame;
+        // Attack and zap end on the idle frame.
+        else if ((curAnim == attack || curAnim == zap) && curFrame < 3) pose = 7 + curFrame;
+        else if (curAnim == operate) pose = 10;
+        else if (curAnim == fly) pose = 11;
+        else if (curAnim == read) pose = 12;
 
-        float localX;
-        float localY;
-        if (hunterSuitForm) {
-            float relX = 6f + poseDx;
-            float relY = 6f + poseDy;
-            localX = relX * HUNTER_FRAME_WIDTH_SCALE - 1f;
-            localY = (relY + 3f) * HUNTER_FRAME_HEIGHT_SCALE - 4f;
-        } else if (classArmorForm && attacking && curFrame < CLASS_ATTACK.length) {
-            localX = CLASS_ATTACK[curFrame].x;
-            localY = CLASS_ATTACK[curFrame].y;
-            if (weaponOverlaySlot == HeroWeaponArtwork.HUNTERDISC) {
-                localX -= 1f;
-                localY += 1f;
-            }
-        } else if (classArmorForm) {
-            localX = 8f;
-            localY = 5f + poseDy;
-        } else {
-            localX = 6f + poseDx;
-            localY = 6f + poseDy;
+        PointF[] origins = hunterSuitForm ? HUNTER_WEAPON : classArmorForm ? CLASS_WEAPON : STANDARD_WEAPON;
+        float localX = origins[pose].x;
+        float localY = origins[pose].y;
+        if (weaponOverlaySlot == HeroWeaponArtwork.HUNTERDISC) {
+            localX -= 1f;
+            localY += 1f;
         }
 
         if (flipHorizontal) {
