@@ -3,4 +3,24 @@
 
 	<string name="app_name">Pixel Spacebase</string>
 
+	<string-array name="title_taglines">
+		<item>In Space, No One Can Hear You Respawn</item>
+		<item>Scream. Die. Repeat.</item>
+		<item>One Life. No Pressure.</item>
+		<item>In Space, No One Can Hear You Rage Quit</item>
+		<item>Death Is Just a New Game</item>
+		<item>No Air. No Mercy. No Continues.</item>
+		<item>In Space, No One Can Hear You Loot</item>
+		<item>Do Not Want!</item>
+		<item>No Kitty... Nooooooo!</item>
+		<item>Nice Everything You Have Here.</item>
+		<item>In Space, No One Can Hear You Die. Again.</item>
+		<item>Game Over, Man! Game Over!</item>
+		<item>May the Schwartz be with you!</item>
+		<item>Spacebase: The First Frontier!</item>
+		<item>I lied Dave, I did it.</item>
+		<item>This game does not have orbital nukes.</item>
+		<item>Going where you have gone many times before.</item>
+	</string-array>
+
 </resources>

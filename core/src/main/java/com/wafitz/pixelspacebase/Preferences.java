@@ -40,6 +40,7 @@ enum Preferences {
     public static final String KEY_SFX_VOL = "sfx_vol";
     public static final String KEY_ZOOM = "world_zoom_v2";
     public static final String KEY_LAST_CLASS = "last_class";
+    public static final String KEY_LAST_TAGLINE = "last_tagline";
     public static final String KEY_CHALLENGES = "challenges";
     public static final String KEY_QUICKSLOTS = "quickslots";
     public static final String KEY_FLIPTOOLBAR = "flipped_ui";

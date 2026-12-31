@@ -51,11 +51,29 @@ import com.watabou.noosa.RenderedText;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Locale;
 
 import javax.microedition.khronos.opengles.GL10;
 
 public class PixelSpacebase extends Game {
+
+    private String tagline;
+
+    public static String titleTagline() {
+        PixelSpacebase game = (PixelSpacebase) instance;
+        if (game.tagline == null) {
+            String[] lines = game.getResources().getStringArray(R.array.title_taglines);
+            ArrayList<String> choices = new ArrayList<>(Arrays.asList(lines));
+            if (choices.size() > 1) {
+                choices.remove(Preferences.INSTANCE.getString(Preferences.KEY_LAST_TAGLINE, ""));
+            }
+            game.tagline = choices.get((int) (Math.random() * choices.size()));
+            Preferences.INSTANCE.put(Preferences.KEY_LAST_TAGLINE, game.tagline);
+        }
+        return game.tagline;
+    }
 
     public PixelSpacebase() {
         super(WelcomeScene.class);

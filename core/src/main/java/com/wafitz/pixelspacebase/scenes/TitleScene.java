@@ -58,13 +58,30 @@ public class TitleScene extends PixelScene {
 
         float topRegion = Math.max(95f, h * 0.45f);
 
-        Image title = new Image(Assets.TITLE);
+        // Only draw the logo above the original baked-in tagline.
+        Image title = new Image(Assets.TITLE, 0, 0, 192, 52);
+        RenderedText tagline = renderText(PixelSpacebase.titleTagline(), 9);
+        tagline.hardlight(0x83F4FF);
+        tagline.scale.scale(Math.min(1f, (w - 32f) / tagline.width()));
         float titleSpace = topRegion - 16f;
-        title.scale.set(Math.min((w - 6f) / title.width(), (titleSpace - 8f) / title.height()));
+        float logoSpace = titleSpace - tagline.height() - 4f;
+        title.scale.set(Math.min((w - 6f) / title.width(), (logoSpace - 8f) / title.height()));
         title.x = (w - title.width()) / 2f;
-        title.y = 16f + (titleSpace - title.height()) / 2f;
+        title.y = 16f + (logoSpace - title.height()) / 2f;
         align(title);
         add(title);
+
+        tagline.x = (w - tagline.width()) / 2f;
+        tagline.y = title.y + title.height() + 4f;
+        align(tagline);
+        add(tagline);
+        for (int side : new int[]{-1, 1}) {
+            Image star = new Image(Assets.TITLE, 4, 56, 10, 9);
+            star.x = w / 2f + side * (tagline.width() / 2f + 8f) - star.width() / 2f;
+            star.y = tagline.y + (tagline.height() - star.height()) / 2f;
+            align(star);
+            add(star);
+        }
 
         DashboardItem btnBadges = new DashboardItem(Messages.get(this, "badges"), 3) {
             @Override

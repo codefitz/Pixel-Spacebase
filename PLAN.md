@@ -16,7 +16,7 @@ Use the [sprite inventory](SPRITE_INVENTORY.md), [tile map](docs/TILE_MAP_REFERE
 - [x] Move weapon sprites to a dedicated sheet and draw the equipped weapon over the hero. Check [alignment across animation frames and armor types](docs/artwork/sprite-audit/weapon-poses.png).
 - [x] [Archive 14 standalone sprite PNGs and the Loader SVG](art/archive/v1.0.8-unused-assets/sprites/) outside the packaged assets. Eleven PNGs match regions of `items.png`. The Hunter, Hoverpod and teleport pad strips differ from the current in-game sheets. The Loader SVG is editable source art.
 - [ ] Split sprite sheets for easier manual editing. Group floor tiles by tile type and hero sprites by armor type.
-- [ ] Identify in-game artwork still unchanged from Pixel Dungeon and record where it appears and whether it needs updating in the [sprite audit](docs/SPRITE_AUDIT.md).
+- [x] Identify in-game artwork still unchanged from Pixel Dungeon and record where it appears and whether it needs updating in the [sprite audit](docs/SPRITE_AUDIT.md#inherited-pixel-dungeon-artwork).
 
 ### Sector tiles
 
