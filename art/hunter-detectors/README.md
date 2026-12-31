@@ -4,9 +4,9 @@ Three distinct sensor icons made with the built-in image-generation tool:
 
 | Detector | Display | Live asset | Atlas slot |
 | --- | --- | --- | --- |
-| Bio | Green life-sign silhouette and heartbeat | `core/src/main/assets/bio_detector.png` | 264 |
-| Item | Blue cargo crate | `core/src/main/assets/item_detector.png` | 265 |
-| Trap | Red warning triangle | `core/src/main/assets/trap_detector.png` | 266 |
+| Bio | Green life-sign silhouette and heartbeat | `art/archive/v1.0.8-unused-assets/sprites/bio_detector.png` | 264 |
+| Item | Blue cargo crate | `art/archive/v1.0.8-unused-assets/sprites/item_detector.png` | 265 |
+| Trap | Red warning triangle | `art/archive/v1.0.8-unused-assets/sprites/trap_detector.png` | 266 |
 
 The Hunter item and trap scanner classes reference their dedicated slots. Bio
 artwork is reserved separately: the current game has a built-in Hunter suit

@@ -15,7 +15,7 @@ Use case: stylized-concept. Asset type: one 64 by 64 pixel floor-tile overlay fo
 ## v1.0.6 filled centres
 
 Mode: built-in imagegen edit, with `transparent_background: true`.
-Edit target: the previous unfilled `core/src/main/assets/teleport_pads.png` strip.
+Edit target: the previous unfilled `art/archive/v1.0.8-unused-assets/sprites/teleport_pads.png` strip.
 Supporting references: `orange-source.png` and `blue-source.png`.
 Saved result: `filled-centres-source.png`.
 

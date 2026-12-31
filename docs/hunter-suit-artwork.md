@@ -6,7 +6,7 @@ The Hunter suit is now enclosed charcoal/gunmetal armour with muted bronze plate
 
 The built-in image tool generated the animation artwork. Separate inventory-icon requests were rejected by the image service, so the final icon is derived from the generated idle pose. `scripts/InstallHunterSuitArtwork.java` fits the 21 poses to the native 12x15 pixel frames and fits the icon to a 16x16 pixel tile; both are enlarged four times using hard pixel blocks. The installer verifies every pixel outside the Hunter animation row and two Hunter inventory slots against the backups in `docs/sprite-backups/`.
 
-Sources before this reskin are preserved as `*-before-hunter-reskin.png`. Standalone artwork is saved as `core/src/main/assets/hunter_space_suit.png` and `core/src/main/assets/hunter_space_suit_animations.png`; the game renders the copies installed into the existing atlases.
+Sources before this reskin are preserved as `*-before-hunter-reskin.png`. Standalone artwork is saved as `art/archive/v1.0.8-unused-assets/sprites/hunter_space_suit.png` and `art/archive/v1.0.8-unused-assets/sprites/hunter_space_suit_animations.png`; the game renders the current class-specific hero rows and item slots. Only the standard Hunter icon (slot 162) still matches this standalone artwork exactly.
 
 The installer also reinforces the generated T-shaped visor's thin strokes at native size, where plain downsampling otherwise loses them. The preview shows idle, flight and inventory appearances.
 

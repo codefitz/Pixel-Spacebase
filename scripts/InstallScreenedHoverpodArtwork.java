@@ -18,15 +18,15 @@ public class InstallScreenedHoverpodArtwork {
         BufferedImage[] poses = new BufferedImage[21];
         for (int frame = 0; frame < poses.length; frame++) poses[frame] = fitPose(source, frame);
         BufferedImage emptyStrip = strip(poses);
-        backup("hoverpod_animations.png");
-        ImageIO.write(emptyStrip, "png", ASSETS.resolve("hoverpod_animations.png").toFile());
+        backup(Path.of("art/archive/v1.0.8-unused-assets/sprites", "hoverpod_animations.png"));
+        ImageIO.write(emptyStrip, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hoverpod_animations.png").toFile());
         BufferedImage preview = new BufferedImage(FRAME_SIZE * 4 * 2, FRAME_SIZE * 2,
                 BufferedImage.TYPE_INT_ARGB);
         int heroIndex = 0;
         for (String hero : new String[]{"captain", "commander", "shapeshifter", "dm3000"}) {
             Path atlasPath = ASSETS.resolve(hero + ".png");
             BufferedImage atlas = ImageIO.read(atlasPath.toFile());
-            backup(hero + ".png");
+            backup(ASSETS.resolve(hero + ".png"));
             BufferedImage[] occupied = new BufferedImage[21];
             for (int frame = 0; frame < occupied.length; frame++) {
                 occupied[frame] = copy(poses[frame]);
@@ -50,8 +50,8 @@ public class InstallScreenedHoverpodArtwork {
         }
         BufferedImage logicalIcon = resize(poses[0], 16, 16, 14, 14);
         BufferedImage icon = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
-        backup("hoverpod.png");
-        backup("items.png");
+        backup(Path.of("art/archive/v1.0.8-unused-assets/sprites", "hoverpod.png"));
+        backup(ASSETS.resolve("items.png"));
         BufferedImage items = ImageIO.read(ASSETS.resolve("items.png").toFile());
         for (int y = 0; y < 16; y++) {
             for (int x = 0; x < 16; x++) {
@@ -60,7 +60,7 @@ public class InstallScreenedHoverpodArtwork {
                 block(items, 192 + x * 4, 640 + y * 4, pixel);
             }
         }
-        ImageIO.write(icon, "png", ASSETS.resolve("hoverpod.png").toFile());
+        ImageIO.write(icon, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hoverpod.png").toFile());
         ImageIO.write(items, "png", ASSETS.resolve("items.png").toFile());
         ImageIO.write(preview, "png", Path.of("docs/hoverpod-preview.png").toFile());
     }
@@ -200,8 +200,9 @@ public class InstallScreenedHoverpodArtwork {
         }
     }
 
-    private static void backup(String filename) throws Exception {
+    private static void backup(Path source) throws Exception {
+        String filename = source.getFileName().toString();
         Path target = BACKUPS.resolve(filename.replace(".png", "-before-screened-hoverpod.png"));
-        if (!Files.exists(target)) Files.copy(ASSETS.resolve(filename), target);
+        if (!Files.exists(target)) Files.copy(source, target);
     }
 }

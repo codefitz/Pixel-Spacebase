@@ -50,7 +50,7 @@ public class InstallHoverpodArtwork {
                 throw new IllegalStateException("Invalid packed hoverpod pose " + frame);
             }
         }
-        ImageIO.write(strip, "png", ASSETS.resolve("hoverpod_animations.png").toFile());
+        ImageIO.write(strip, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hoverpod_animations.png").toFile());
         BufferedImage preview = new BufferedImage(384, 120, BufferedImage.TYPE_INT_ARGB);
         int heroIndex = 0;
         int cockpitY = Integer.parseInt(args[1]);
@@ -82,7 +82,7 @@ public class InstallHoverpodArtwork {
         for (int y = 0; y < 60; y++) {
             for (int x = 0; x < 48; x++) icon.setRGB(8 + x, y, strip.getRGB(x, y));
         }
-        ImageIO.write(icon, "png", ASSETS.resolve("hoverpod.png").toFile());
+        ImageIO.write(icon, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hoverpod.png").toFile());
         BufferedImage items = ImageIO.read(ASSETS.resolve("items.png").toFile());
         BufferedImage oldItems = ImageIO.read(BACKUPS.resolve("items-before-hoverpod-reskin.png").toFile());
         for (int y = 0; y < 64; y++) {

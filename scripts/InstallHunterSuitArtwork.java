@@ -41,7 +41,7 @@ public class InstallHunterSuitArtwork {
             if (visible == 0) throw new IllegalStateException("Empty Hunter frame " + frame);
             if (frame < 8 || frame >= 13) clarifyVisor(strip, frame * 48, 12, 15);
         }
-        ImageIO.write(strip, "png", ASSETS.resolve("hunter_space_suit_animations.png").toFile());
+        ImageIO.write(strip, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hunter_space_suit_animations.png").toFile());
         for (String hero : new String[]{"captain", "commander", "shapeshifter", "dm3000"}) {
             BufferedImage original = ImageIO.read(BACKUPS.resolve(hero + "-before-hunter-reskin.png").toFile());
             BufferedImage atlas = ImageIO.read(ASSETS.resolve(hero + ".png").toFile());
@@ -77,7 +77,7 @@ public class InstallHunterSuitArtwork {
             }
         }
         clarifyVisor(icon, 0, 16, 16);
-        ImageIO.write(icon, "png", ASSETS.resolve("hunter_space_suit.png").toFile());
+        ImageIO.write(icon, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hunter_space_suit.png").toFile());
         BufferedImage items = ImageIO.read(ASSETS.resolve("items.png").toFile());
         BufferedImage originalItems = ImageIO.read(BACKUPS.resolve("items-before-hunter-reskin.png").toFile());
         for (int column : new int[]{2, 10}) {

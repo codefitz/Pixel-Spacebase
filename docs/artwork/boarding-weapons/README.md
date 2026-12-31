@@ -7,7 +7,7 @@ Generated using the built-in `image_gen` tool with transparent backgrounds. The 
 - `repulsor_baton-generated.png`: selected, refined baton source.
 - `phase_cutter-generated.png`: selected cutter source.
 - `preview.png`: enlarged fitted sprites, baton left and cutter right.
-- `core/src/main/assets/repulsor_baton.png` and `phase_cutter.png`: editable fitted icons.
+- `art/archive/v1.0.8-unused-assets/sprites/repulsor_baton.png` and `phase_cutter.png`: editable fitted icons.
 - `core/src/main/assets/items.png`: installed sprites in slots 107 and 113.
 - `docs/sprite-backups/items-before-boarding-weapons.png`: original atlas backup.
 

@@ -2,6 +2,8 @@
 
 Checked against the v1.0.8 beta sprite classes and packaged assets. See the [sprite audit](docs/SPRITE_AUDIT.md) for comparisons and the [frame reference](docs/SPRITE_FRAME_REFERENCE.md) for playback order.
 
+The [v1.0.8 sprite archive](art/archive/v1.0.8-unused-assets/sprites/) holds standalone item icons, the Loader SVG and animation strips for Hunter, Hoverpod and teleport pads. The artwork installers write these files separately from the runtime sheets. Keep the class-specific Hoverpod sheets, vacuum variants and Pixel Dungeon skins packaged.
+
 Column notes
 
 - `Sheet px` is the actual PNG size.

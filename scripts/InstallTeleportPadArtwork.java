@@ -30,7 +30,7 @@ public class InstallTeleportPadArtwork {
             }
             ImageIO.write(icons[i], "png", artwork.resolve(names[i] + "-pad.png").toFile());
         }
-        ImageIO.write(strip, "png", assets.resolve("teleport_pads.png").toFile());
+        ImageIO.write(strip, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "teleport_pads.png").toFile());
 
         String[] floors = {"tiles1.png", "tiles2.png", "tiles3.png", "tiles4.png",
                 "holodeck_tiles_active.png", "holodeck_tiles_powered_down.png"};

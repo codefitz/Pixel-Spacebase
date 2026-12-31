@@ -16,7 +16,7 @@ public class HardLightEmitterIconTest {
     @Test
     public void projectorPreviewFitsOneTransparentFourTimesScaledItemTile() throws Exception {
         try (DataInputStream png = new DataInputStream(new FileInputStream(
-                "src/main/assets/hard_light_emitter.png"))) {
+                "../art/archive/v1.0.8-unused-assets/sprites/hard_light_emitter.png"))) {
             assertEquals(0x89504E470D0A1A0AL, png.readLong());
             assertEquals(13, png.readInt());
             assertEquals(0x49484452, png.readInt());

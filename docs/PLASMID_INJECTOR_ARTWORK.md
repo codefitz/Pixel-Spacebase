@@ -16,7 +16,7 @@ The original atlas is preserved in
 
 - `plasmid-injectors-source.png`: source sheet made with the built-in imagegen tool.
 - `plasmid-injectors-preview.png`: preview of the installed twelve variants.
-- `core/src/main/assets/plasmid_injectors.png`: installed icon strip.
+- `art/archive/v1.0.8-unused-assets/sprites/plasmid_injectors.png`: installed icon strip.
 - `scripts/InstallPlasmidInjectorArtwork.java`: fits the azure source icon and
   recolours its liquid chamber for all twelve slots, retaining a common shape.
 

@@ -32,7 +32,7 @@ public class InstallBoardingWeaponsArtwork {
             Files.copy(sourceFile, ARTWORK.resolve(names[i] + "-generated.png"),
                     StandardCopyOption.REPLACE_EXISTING);
             icons[i] = fit(ImageIO.read(sourceFile.toFile()), scale);
-            ImageIO.write(icons[i], "png", ASSETS.resolve(names[i] + ".png").toFile());
+            ImageIO.write(icons[i], "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", names[i] + ".png").toFile());
             int ox = slots[i] % 16 * 16 * scale;
             int oy = slots[i] / 16 * 16 * scale;
             for (int y = 0; y < icons[i].getHeight(); y++) {

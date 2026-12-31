@@ -31,7 +31,7 @@ public class InstallHunterDetectorIcons {
                     }
                 }
             }
-            ImageIO.write(icon, "png", assets.resolve(NAMES[i] + "_detector.png").toFile());
+            ImageIO.write(icon, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", NAMES[i] + "_detector.png").toFile());
         }
         if (!Files.exists(backup)) Files.copy(atlasPath, backup);
         ImageIO.write(atlas, "png", atlasPath.toFile());

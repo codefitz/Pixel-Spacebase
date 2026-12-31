@@ -26,7 +26,7 @@ operate/read (8–9) and death (10–11) poses. Flying uses pose 0.
 `loader-size-preview.png` compares the resized Loader with the Hoverpod, using
 their displayed scale. In-game confirmation remains pending.
 
-The installed icons are `core/src/main/assets/loader_arm.png` and
+The archived icons are `art/archive/v1.0.8-unused-assets/sprites/loader_arm.png` and
 `loader_equip.png`, copied into the existing arm and armor slots of `items.png`.
 The editable `loader_arm.svg` now matches the installed claw icon. Previous icons,
 SVG and hero atlases are preserved in `docs/sprite-backups` under the

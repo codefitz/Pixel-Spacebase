@@ -11,7 +11,7 @@ Neither uses arrows or chevrons.
 - Original generated rings: `orange-source.png`, `blue-source.png`.
 - Filled-centre reference from built-in imagegen: `filled-centres-source.png`.
 - Installed 64×64 pads: `orange-pad.png`, `blue-pad.png`.
-- Live two-frame strip: `core/src/main/assets/teleport_pads.png` (128×64).
+- Archived two-frame strip: `art/archive/v1.0.8-unused-assets/sprites/teleport_pads.png` (128×64).
 - Exact prompts: `PROMPTS.md`.
 - Artwork preview on six deck backgrounds: `deck-preview.png`.
 

@@ -75,7 +75,7 @@ public class InstallPlasmidInjectorArtwork {
             }
         }
         if (!Files.exists(backup)) Files.copy(atlasPath, backup);
-        ImageIO.write(strip, "png", assets.resolve("plasmid_injectors.png").toFile());
+        ImageIO.write(strip, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "plasmid_injectors.png").toFile());
         ImageIO.write(preview, "png", Path.of("docs/plasmid-injectors-preview.png").toFile());
         ImageIO.write(atlas, "png", atlasPath.toFile());
     }

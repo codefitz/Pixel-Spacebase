@@ -10,7 +10,7 @@ From the repository root:
 java scripts/InstallScreenedHoverpodArtwork.java docs/hoverpod-screened-source.png 6 3
 ```
 
-The game uses `core/src/main/assets/hoverpod_captain.png`, `hoverpod_commander.png`, `hoverpod_shapeshifter.png` and `hoverpod_dm3000.png`. Each contains 21 frames in a horizontal strip. `hoverpod_animations.png` contains the empty vehicle poses. `hoverpod.png` is the inventory icon, installed at the existing item slot 163. Compact copies remain in tier-four rows of all four hero atlases for portraits. The preview in `docs/hoverpod-preview.png` shows captain, commander, shapeshifter and DM3000 in order.
+The game uses `core/src/main/assets/hoverpod_captain.png`, `hoverpod_commander.png`, `hoverpod_shapeshifter.png` and `hoverpod_dm3000.png`. Each contains 21 frames in a horizontal strip. In the [sprite archive](../art/archive/v1.0.8-unused-assets/sprites/), `hoverpod_animations.png` contains the empty vehicle poses. `hoverpod.png` is the inventory icon, installed at the existing item slot 163. Compact copies remain in tier-four rows of all four hero atlases for portraits. The preview in `docs/hoverpod-preview.png` shows captain, commander, shapeshifter and DM3000 in order.
 
 The previous 4/3 display scale is replaced by the dedicated larger frames. Sprite dimensions now also describe its positioning and effects. Original assets from immediately before this update are preserved in `docs/sprite-backups/*-before-screened-hoverpod.png`; earlier artwork backups remain available. The installer changes only the Hoverpod row of hero atlases and its inventory item slot. In-game appearance remains unconfirmed.
 

@@ -26,7 +26,7 @@ public class InstallLoaderIcons {
         String[] iconNames = {"loader_arm.png", "loader_equip.png"};
         for (int i = 0; i < icons.length; i++) {
             BufferedImage enlarged = upscale(icons[i], 4);
-            ImageIO.write(enlarged, "png", ASSETS.resolve(iconNames[i]).toFile());
+            ImageIO.write(enlarged, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", iconNames[i]).toFile());
             for (int y = 0; y < 64; y++) {
                 for (int x = 0; x < 64; x++) items.setRGB(targetX[i] + x, targetY[i] + y, enlarged.getRGB(x, y));
             }
@@ -92,7 +92,7 @@ public class InstallLoaderIcons {
     }
 
     private static void writeArmSvg(BufferedImage icon) throws Exception {
-        Path svgPath = ASSETS.resolve("loader_arm.svg");
+        Path svgPath = Path.of("art/archive/v1.0.8-unused-assets/sprites", "loader_arm.svg");
         backup(svgPath, "loader_arm-before-orange-claw.svg");
         StringBuilder svg = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\">\n");
         svg.append("  <!-- Pixel-grid source matching the installed orange hydraulic Loader claw. -->\n");

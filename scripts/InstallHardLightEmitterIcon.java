@@ -47,7 +47,7 @@ public class InstallHardLightEmitterIcon {
                 }
             }
         }
-        ImageIO.write(icon, "png", assets.resolve("hard_light_emitter.png").toFile());
+        ImageIO.write(icon, "png", Path.of("art/archive/v1.0.8-unused-assets/sprites", "hard_light_emitter.png").toFile());
         ImageIO.write(sheet, "png", assets.resolve("items.png").toFile());
     }
 }
