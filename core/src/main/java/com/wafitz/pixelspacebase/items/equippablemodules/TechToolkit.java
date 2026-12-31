@@ -26,6 +26,7 @@ import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.messages.Messages;
 import com.wafitz.pixelspacebase.scenes.GameScene;
 import com.wafitz.pixelspacebase.sprites.ItemSpriteSheet;
 import com.wafitz.pixelspacebase.utils.GLog;
@@ -47,7 +48,7 @@ public class TechToolkit extends EquippableModule {
 
     private static final String AC_MAKE = "MAKE";
 
-    //arrays used in containing potion collections for mix logic.
+    // arrays used in containing plasmid collections for synthesis logic.
     private final ArrayList<String> combination = new ArrayList<>();
     private ArrayList<String> curGuess = new ArrayList<>();
     private ArrayList<String> bstGuess = new ArrayList<>();
@@ -57,7 +58,6 @@ public class TechToolkit extends EquippableModule {
 
     private int devicesToTech = 0;
 
-    private String inventoryTitle = "Select plasmid";
     protected WndContainer.Mode mode = WndContainer.Mode.PLASMID;
 
     public TechToolkit() {
@@ -89,11 +89,11 @@ public class TechToolkit extends EquippableModule {
         super.execute(hero, action);
 
         if (action.equals(AC_MAKE)) {
-            GameScene.selectItem(itemSelector, mode, inventoryTitle);
+            GameScene.selectItem(itemSelector, mode, Messages.get(this, "prompt"));
         }
     }
 
-    private void guessBrew() {
+    private void evaluateMix() {
         if (curGuess.size() != 3)
             return;
 
@@ -117,8 +117,7 @@ public class TechToolkit extends EquippableModule {
 
         if (score == 0) {
 
-            GLog.i("Your mixture is complete, but none of the plasmids you used seem to react well. " +
-                    "The brew is useless, you throw it away.");
+            GLog.i(Messages.get(this, "useless"));
 
         } else if (score > level()) {
 
@@ -130,32 +129,30 @@ public class TechToolkit extends EquippableModule {
 
             if (level() == 10) {
                 bstGuess = new ArrayList<>();
-                GLog.p("The mixture you've created seems perfect, you don't think there is any way to improve it!");
+                GLog.p(Messages.get(this, "perfect"));
             } else {
-                GLog.w("you finish mixing plasmids, " + brewDesc(numWrongPlace, numRight) +
-                        ". This is your best brew yet!");
+                GLog.w(Messages.get(this, "best", mixDesc(numWrongPlace, numRight)));
             }
 
         } else {
 
-            GLog.w("you finish mixing plasmids, " + brewDesc(numWrongPlace, numRight) +
-                    ". This brew isn't as good as the current one, you throw it away.");
+            GLog.w(Messages.get(this, "worse", mixDesc(numWrongPlace, numRight)));
         }
         curGuess = new ArrayList<>();
 
     }
 
-    private String brewDesc(int numWrongPlace, int numRight) {
-        String result = "";
+    String mixDesc(int numWrongPlace, int numRight) {
+        if (numWrongPlace > 0 && numRight > 0) {
+            return Messages.get(this, "both_orders", numWrongPlace, numRight);
+        }
         if (numWrongPlace > 0) {
-            result += numWrongPlace + " reacted well, but in the wrong order";
-            if (numRight > 0)
-                result += " and ";
+            return Messages.get(this, "wrong_order", numWrongPlace);
         }
         if (numRight > 0) {
-            result += numRight + " reacted perfectly";
+            return Messages.get(this, "right_order", numRight);
         }
-        return result;
+        return "";
     }
 
     @Override
@@ -165,29 +162,26 @@ public class TechToolkit extends EquippableModule {
 
     @Override
     public String desc() {
-        String result = "This toolkit contains reagents, catalysts, and sealed ampoules used to improve the process of " +
-                "making plasmids.\n\n";
+        String result = Messages.get(this, "desc") + "\n\n";
 
-        if (isEquipped(SpacebaseRun.hero))
+        if (SpacebaseRun.hero != null && isEquipped(SpacebaseRun.hero))
             if (malfunctioning)
-                result += "The malfunctioning toolkit has bound itself to your side, and refuses to let you use crafting.\n\n";
+                result += Messages.get(this, "desc_malfunctioning") + "\n\n";
             else
-                result += "The toolkit rests on your hip, the various tools inside make a light jingling sound as you move.\n\n";
+                result += Messages.get(this, "desc_equipped") + "\n\n";
 
         if (level() == 0) {
-            result += "The toolkit seems to be missing a key tool, a catalyst mixture. You'll have to make your own " +
-                    "out of three common plasmids to get the most out of the toolkit.";
+            result += Messages.get(this, "desc_empty");
         } else if (level() == 10) {
-            result += "The mixture you have created seems perfect, and the toolkit is working at maximum efficiency.";
+            result += Messages.get(this, "desc_perfect");
         } else if (!bstGuess.isEmpty()) {
-            result += "Your current best mixture is made from: " + bstGuess.get(0) + ", " + bstGuess.get(1) + ", "
-                    + bstGuess.get(2) + ", in that order.\n\n";
-            result += "Of the plasmids in that mix, " + brewDesc(numWrongPlace, numRight) + ".";
+            result += Messages.get(this, "desc_best",
+                    bstGuess.get(0), bstGuess.get(1), bstGuess.get(2),
+                    mixDesc(numWrongPlace, numRight));
 
-            //would only mines if an upgraded toolkit was gained through transmutation or bones.
+            //would only happen if an upgraded toolkit was gained through transmutation or bones.
         } else {
-            result += "The toolkit seems to have a catalyst mixture already in it, but it isn't ideal. Unfortunately " +
-                    "you have no idea what's in the mixture.";
+            result += Messages.get(this, "desc_unknown");
         }
         return result;
     }
@@ -271,15 +265,15 @@ public class TechToolkit extends EquippableModule {
 
                     curGuess.add(convertName(item.getClass().getSimpleName()));
                     if (curGuess.size() == 3) {
-                        guessBrew();
+                        evaluateMix();
                     } else {
-                        GLog.i("You mix the " + item.name() + " into your current brew.");
+                        GLog.i(Messages.get(TechToolkit.this, "added", item.name()));
                     }
                 } else {
-                    GLog.w("Your current brew already contains that plasmid.");
+                    GLog.w(Messages.get(TechToolkit.this, "duplicate"));
                 }
             } else if (item != null) {
-                GLog.w("You need to select an identified plasmid.");
+                GLog.w(Messages.get(TechToolkit.this, "need_identified"));
             }
         }
     };
