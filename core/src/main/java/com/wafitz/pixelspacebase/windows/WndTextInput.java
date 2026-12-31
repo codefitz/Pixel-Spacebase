@@ -92,7 +92,7 @@ public class WndTextInput extends Window {
                 textInput.setText(initialValue);
                 textInput.setTypeface(RenderedText.getFont());
                 textInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLength)});
-                textInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+                textInput.setInputType(inputType());
 
                 //this accounts for the game resolution differing from the display resolution in power saver mode
                 final float scaledZoom;
@@ -180,6 +180,10 @@ public class WndTextInput extends Window {
                 PixelSpacebase.instance.addContentView(textInput, layout);
             }
         });
+    }
+
+    protected int inputType() {
+        return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
     }
 
     public String getText() {

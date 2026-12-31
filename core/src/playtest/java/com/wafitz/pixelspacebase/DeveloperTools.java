@@ -1,27 +1,81 @@
 package com.wafitz.pixelspacebase;
 
 import android.content.SharedPreferences;
+import android.text.InputType;
 
 import com.wafitz.pixelspacebase.actors.hero.Belongings;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
-import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.ArmorKit;
+import com.wafitz.pixelspacebase.items.Bomb;
+import com.wafitz.pixelspacebase.items.Clone;
+import com.wafitz.pixelspacebase.items.DroneController;
+import com.wafitz.pixelspacebase.items.EnhancementChip;
+import com.wafitz.pixelspacebase.items.EscapePodOverride;
 import com.wafitz.pixelspacebase.items.Generator;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.MedigelContainer;
+import com.wafitz.pixelspacebase.items.MedigelDroplet;
+import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.PetCarrier;
+import com.wafitz.pixelspacebase.items.PhaseRifle;
+import com.wafitz.pixelspacebase.items.PortableRender;
+import com.wafitz.pixelspacebase.items.Powercell;
+import com.wafitz.pixelspacebase.items.QuantumChest;
+import com.wafitz.pixelspacebase.items.Torch;
+import com.wafitz.pixelspacebase.items.TorchBattery;
+import com.wafitz.pixelspacebase.items.TrainingManual;
+import com.wafitz.pixelspacebase.items.WeakForcefield;
+import com.wafitz.pixelspacebase.items.WeaponTuner;
+import com.wafitz.pixelspacebase.items.armor.DM3000Armor;
+import com.wafitz.pixelspacebase.items.armor.Eldridge;
+import com.wafitz.pixelspacebase.items.armor.PowerSuit;
+import com.wafitz.pixelspacebase.items.armor.PrisonJumpsuit;
+import com.wafitz.pixelspacebase.items.armor.SpaceWizard;
+import com.wafitz.pixelspacebase.items.blasters.Blaster;
+import com.wafitz.pixelspacebase.items.blasters.HoverPodBlaster;
+import com.wafitz.pixelspacebase.items.containers.BlasterHolster;
+import com.wafitz.pixelspacebase.items.containers.OrdnanceKit;
+import com.wafitz.pixelspacebase.items.containers.PlasmidKit;
+import com.wafitz.pixelspacebase.items.containers.UtilityKit;
+import com.wafitz.pixelspacebase.items.equippablemodules.BiologicalDetector;
+import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
+import com.wafitz.pixelspacebase.items.equippablemodules.HoloPad;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterItemScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.HunterTrapScanner;
+import com.wafitz.pixelspacebase.items.equippablemodules.PlaytestCharge;
+import com.wafitz.pixelspacebase.items.equippablemodules.TimeFolder;
+import com.wafitz.pixelspacebase.items.food.AlienPod;
+import com.wafitz.pixelspacebase.items.food.ChargrilledMeat;
+import com.wafitz.pixelspacebase.items.food.FrozenCarpaccio;
+import com.wafitz.pixelspacebase.items.food.SynthesizedFood;
+import com.wafitz.pixelspacebase.items.keys.GoldenKey;
+import com.wafitz.pixelspacebase.items.keys.IronKey;
+import com.wafitz.pixelspacebase.items.keys.Key;
+import com.wafitz.pixelspacebase.items.keys.MasterKeycard;
+import com.wafitz.pixelspacebase.items.keys.SecurityKey;
 import com.wafitz.pixelspacebase.items.modules.Module;
 import com.wafitz.pixelspacebase.items.plasmids.Plasmid;
+import com.wafitz.pixelspacebase.items.quest.CeremonialCandle;
+import com.wafitz.pixelspacebase.items.quest.DroneParts;
+import com.wafitz.pixelspacebase.items.quest.Embers;
+import com.wafitz.pixelspacebase.items.quest.HardLightEmitter;
+import com.wafitz.pixelspacebase.items.quest.Lazer;
+import com.wafitz.pixelspacebase.items.quest.ScrewDriver;
+import com.wafitz.pixelspacebase.items.quest.SpareBaseParts;
+import com.wafitz.pixelspacebase.items.quest.XenoSkull;
 import com.wafitz.pixelspacebase.items.upgrades.Upgrade;
-import com.wafitz.pixelspacebase.items.PhaseRifle;
-import com.wafitz.pixelspacebase.items.Powercell;
-import com.wafitz.pixelspacebase.items.TorchBattery;
-import com.wafitz.pixelspacebase.items.blasters.Blaster;
-import com.wafitz.pixelspacebase.items.equippablemodules.EquippableModule;
-import com.wafitz.pixelspacebase.items.equippablemodules.PlaytestCharge;
-import com.wafitz.pixelspacebase.windows.WndOptions;
+import com.wafitz.pixelspacebase.items.weapon.melee.EclipseSaber;
+import com.wafitz.pixelspacebase.items.weapon.melee.LoaderArm;
+import com.wafitz.pixelspacebase.items.weapon.melee.PhotonMaul;
+import com.wafitz.pixelspacebase.items.weapon.melee.UltonCleaver;
+import com.wafitz.pixelspacebase.levels.CompactorLevel;
 import com.wafitz.pixelspacebase.scenes.PixelScene;
 import com.wafitz.pixelspacebase.sprites.ItemSprite;
 import com.wafitz.pixelspacebase.ui.RedButton;
 import com.wafitz.pixelspacebase.ui.ScriptPane;
 import com.wafitz.pixelspacebase.ui.Window;
+import com.wafitz.pixelspacebase.windows.WndOptions;
+import com.wafitz.pixelspacebase.windows.WndTextInput;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
@@ -55,6 +109,8 @@ public final class DeveloperTools {
         Generator.Category[] tiers = Generator.wepTiers;
         Map<String, Class<?>[]> groups = new LinkedHashMap<>();
         groups.put("Supplies", new Class<?>[]{TorchBattery.class, Powercell.class, PhaseRifle.class});
+        groups.put("Hunter scanners", new Class<?>[]{HunterItemScanner.class, HunterTrapScanner.class,
+                BiologicalDetector.class});
         for (int i = 0; i < tiers.length; i++)
             groups.put("Weapons " + (i + 1), tiers[i].classes);
         for (Generator.Category category : Generator.Category.values()) {
@@ -63,6 +119,22 @@ public final class DeveloperTools {
             groups.put(category.name().replace('_', ' ')
                     .toLowerCase(Locale.US), category.classes);
         }
+        groups.put("Workshop", new Class<?>[]{Torch.class, SynthesizedFood.class, PortableRender.class,
+                OrdnanceKit.class, UtilityKit.class, PlasmidKit.class, BlasterHolster.class, Bomb.class,
+                DroneController.class, WeaponTuner.class, Clone.class, EnhancementChip.class});
+        groups.put("Special weapons", new Class<?>[]{EclipseSaber.class, UltonCleaver.class, PhotonMaul.class,
+                LoaderArm.class, HoverPodBlaster.class});
+        groups.put("Special armor", new Class<?>[]{PrisonJumpsuit.class, PowerSuit.class, SpaceWizard.class,
+                DM3000Armor.class, Eldridge.class});
+        groups.put("Other supplies", new Class<?>[]{ArmorKit.class, MedigelContainer.class,
+                MedigelDroplet.class, PetCarrier.class, QuantumChest.class, TrainingManual.class,
+                WeakForcefield.class, AlienPod.class, ChargrilledMeat.class, FrozenCarpaccio.class,
+                TimeFolder.TimeBattery.class, HoloPad.HoloBattery.class});
+        groups.put("Quest items", new Class<?>[]{CeremonialCandle.class, DroneParts.class, Embers.class,
+                HardLightEmitter.class, Lazer.class, ScrewDriver.class, SpareBaseParts.class, XenoSkull.class,
+                EscapePodOverride.class, CompactorLevel.Junk.class});
+        groups.put("Keys", new Class<?>[]{IronKey.class, GoldenKey.class, SecurityKey.class,
+                MasterKeycard.class});
         return groups;
     }
 
@@ -82,7 +154,7 @@ public final class DeveloperTools {
                 labels.add("Upgrade level");
             } else {
                 Item item = create();
-                if (item.stackable) labels.add("Quantity");
+                if (canStack(item)) labels.add("Quantity");
                 if (item.isUpgradable()) labels.add("Upgrade level");
             }
             return labels;
@@ -103,6 +175,14 @@ public final class DeveloperTools {
             if (item instanceof Blaster) ((Blaster) item).curCharges = ((Blaster) item).maxCharges;
             if (item instanceof EquippableModule) PlaytestCharge.fill((EquippableModule) item);
             return item.identify();
+        }
+
+        boolean setQuantity(String value) {
+            if (!value.matches("[0-9]{1,6}")) return false;
+            int amount = Integer.parseInt(value);
+            if (amount == 0) return false;
+            count = amount;
+            return true;
         }
 
         String label() {
@@ -143,6 +223,12 @@ public final class DeveloperTools {
             Item item = entry.prepare();
             if (item instanceof Parts) {
                 SpacebaseRun.parts += item.quantity();
+                continue;
+            }
+            if (item instanceof Key) {
+                // A new run starts on deck 1. Keys live in deck counters.
+                int[] keys = item instanceof IronKey ? hero.belongings.ironKeys : hero.belongings.specialKeys;
+                keys[1] += item.quantity();
                 continue;
             }
             if (!item.collect(hero.belongings.backpack)) break;
@@ -206,18 +292,44 @@ public final class DeveloperTools {
         }, null);
     }
 
+    private static boolean canStack(Item item) {
+        // Droplets cap their quantity at one, even though they advertise stacking.
+        return item.stackable && !(item instanceof MedigelDroplet);
+    }
+
+    private static Entry stack(List<Entry> entries, Item item) {
+        if (canStack(item)) {
+            for (Entry entry : entries)
+                if (entry.type == item.getClass()) return entry;
+        }
+        return null;
+    }
+
     static boolean addOne(List<Entry> entries, Item item) {
-        if (item.stackable) {
-            for (Entry entry : entries) {
-                if (entry.type == item.getClass()) {
-                    entry.count++;
-                    return true;
-                }
-            }
+        Entry existing = stack(entries, item);
+        if (existing != null) {
+            existing.count++;
+            return true;
         }
         if (entries.size() >= Belongings.BACKPACK_SIZE - 1) return false;
         entries.add(new Entry(item.getClass()));
         return true;
+    }
+
+    private static void quantity(Entry entry, Runnable done) {
+        Game.scene().add(new WndTextInput("Quantity (1-999999)", "", false, "Set", "Cancel") {
+            @Override protected int inputType() { return InputType.TYPE_CLASS_NUMBER; }
+
+            @Override protected void onSelect(boolean positive) {
+                if (positive && !entry.setQuantity(getText())) quantity(entry, done);
+                else done.run();
+            }
+
+            @Override public void onBackPressed() {
+                hide();
+                done.run();
+            }
+        });
     }
 
     private static class LoadoutGrid extends Window {
@@ -245,7 +357,7 @@ public final class DeveloperTools {
             add(done);
             hint.x = 1;
             hint.y = 5;
-            setHint("Tap to add. Bin clears all copies.");
+            setHint("Tap to add. Tap count to set quantity.");
             add(hint);
 
             ScriptPane grid = new ScriptPane(new Component()) {
@@ -254,15 +366,23 @@ public final class DeveloperTools {
                     int index = (int) y / CELL * columns + (int) x / CELL;
                     if (index >= tiles.size()) return;
                     Tile tile = tiles.get(index);
-                    if (tile.selection.visible && x % CELL >= CELL - BIN && y % CELL < BIN) {
-                        entries.removeIf(entry -> entry.type == tile.item.getClass());
+                    boolean header = tile.selection.visible && y % CELL < BIN;
+                    Entry entry = header ? stack(entries, tile.item) : null;
+                    if (header && x % CELL >= CELL - BIN) {
+                        entries.removeIf(e -> e.type == tile.item.getClass());
+                    } else if (entry != null) {
+                        quantity(entry, () -> {
+                            save(entries);
+                            tile.refresh(entries);
+                        });
+                        return;
                     } else if (!addOne(entries, tile.item)) {
                         setHint("Preset full. Clear an item first.");
                         return;
                     }
                     save(entries);
                     tile.refresh(entries);
-                    setHint(tile.item.trueName());
+                    setHint(tile.item.trueName() + (canStack(tile.item) ? " - tap count to edit" : ""));
                 }
             };
             for (Class<?>[] group : catalog().values()) {
@@ -356,6 +476,9 @@ public final class DeveloperTools {
                     if (entry.type == item.getClass()) total += entry.count;
                 selection.visible = total > 0;
                 count.text(String.valueOf(total));
+                count.measure();
+                count.scale.set(1f);
+                if (count.width() > CELL - BIN - 2) count.scale.set((CELL - BIN - 2) / count.width());
             }
         }
     }
@@ -363,11 +486,16 @@ public final class DeveloperTools {
     private static void edit(List<Entry> entries, Entry entry) {
         boolean existing = entries.contains(entry);
         List<String> labels = entry.controls();
+        if (labels.contains("Quantity")) labels.add(1, "Custom quantity");
         labels.add("Save");
         if (existing) labels.add("Remove");
         labels.add("Cancel");
         menu(entry.label(), "Added to normal class gear.", labels.toArray(new String[0]), i -> {
             String action = labels.get(i);
+            if (action.equals("Custom quantity")) {
+                quantity(entry, () -> edit(entries, entry));
+                return;
+            }
             if (action.equals("Quantity") || action.equals("Upgrade level")) {
                 boolean quantity = action.equals("Quantity");
                 String[] values = quantity ? new String[]{"1","2","3","5","10","20"}

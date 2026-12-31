@@ -3,6 +3,9 @@ package com.wafitz.pixelspacebase;
 import com.wafitz.pixelspacebase.actors.hero.Hero;
 import com.wafitz.pixelspacebase.sprites.CharSprite;
 import com.wafitz.pixelspacebase.items.Item;
+import com.wafitz.pixelspacebase.items.MedigelDroplet;
+import com.wafitz.pixelspacebase.items.Parts;
+import com.wafitz.pixelspacebase.items.WorkshopCatalog;
 import com.wafitz.pixelspacebase.items.PhaseRifle;
 import com.wafitz.pixelspacebase.items.Powercell;
 import com.wafitz.pixelspacebase.items.TorchBattery;
@@ -58,15 +61,28 @@ public class DeveloperToolsTest {
         com.wafitz.pixelspacebase.items.upgrades.Upgrade.initLabels();
         com.wafitz.pixelspacebase.items.plasmids.Plasmid.initColors();
         com.wafitz.pixelspacebase.items.modules.Module.initGems();
+        java.util.Set<Class<?>> listed = new java.util.HashSet<>();
         for (Class<?>[] group : DeveloperTools.catalog().values())
             for (Class<?> type : group) {
+                assertTrue(type.getName(), listed.add(type));
                 DeveloperTools.Entry entry = new DeveloperTools.Entry(type);
                 entry.upgrades = 2;
                 entry.count = 3;
                 Item item = entry.prepare();
-                if (item.stackable) assertEquals(3, item.quantity());
-                if (item.isUpgradable()) assertEquals(2, item.level());
+                if (item.stackable) assertEquals(entry.label(),
+                        item instanceof MedigelDroplet ? 1 : 3, item.quantity());
+                if (item.isUpgradable()) assertEquals(entry.label(), 2, item.level());
                 assertFalse(entry.label().isEmpty());
             }
+        for (WorkshopCatalog.Recipe recipe : WorkshopCatalog.recipes())
+            assertTrue(recipe.item.trueName(), listed.contains(recipe.item.getClass()));
+    }
+
+    @Test public void manualQuantityReplacesCountAndRejectsInvalidInput() {
+        DeveloperTools.Entry parts = new DeveloperTools.Entry(Parts.class);
+        assertTrue(parts.setQuantity("500"));
+        for (String invalid : new String[]{"", "0", "-1", "2.5", "9999999999"})
+            assertFalse(parts.setQuantity(invalid));
+        assertEquals(500, parts.prepare().quantity());
     }
 }
