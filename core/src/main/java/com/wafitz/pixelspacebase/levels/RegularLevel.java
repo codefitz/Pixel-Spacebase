@@ -312,6 +312,12 @@ public abstract class RegularLevel extends Level {
         if (PathFinder.distance[floor] == Integer.MAX_VALUE
                 || !insideMap(wall + step) || !insideMap(wall + 2 * step)
                 || !exteriorSpace[wall + step] || !exteriorSpace[wall + 2 * step]) return false;
+        if (this instanceof EngineeringLevel) {
+            for (int offset : PathFinder.NEIGHBOURS8) {
+                int cell = wall + offset;
+                if (insideMap(cell) && map[cell] == Terrain.WATER) return false;
+            }
+        }
         Room room = room(floor);
         return room != null && (room.type == Type.STANDARD || room.type == Type.TUNNEL
                 || room.type == Type.PASSAGE || room.type == Type.ENTRANCE || room.type == Type.EXIT);

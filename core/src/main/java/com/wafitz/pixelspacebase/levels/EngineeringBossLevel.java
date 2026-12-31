@@ -46,6 +46,9 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+import com.watabou.utils.Rect;
+
+import java.util.ArrayList;
 
 public class EngineeringBossLevel extends Level {
 
@@ -145,12 +148,7 @@ public class EngineeringBossLevel extends Level {
                 Random.Int(ROOM_TOP + 1, ROOM_BOTTOM - 1) * width();
         map[entrance] = Terrain.ENTRANCE;
 
-        boolean[] patch = Patch.generate(this, 0.45f, 6);
-        for (int i = 0; i < length(); i++) {
-            if (map[i] == Terrain.EMPTY && patch[i]) {
-                map[i] = Terrain.WATER;
-            }
-        }
+        paintWaterFeatures();
 
         for (int i = 0; i < length(); i++) {
             if (map[i] == Terrain.EMPTY && Random.Int(6) == 0) {
@@ -161,6 +159,114 @@ public class EngineeringBossLevel extends Level {
             }
         }
 
+        return true;
+    }
+
+    private static final int[][] WATER_FEATURE_SIZES = {
+            {2, 2}, {3, 2}, {2, 3}, {3, 3}, {4, 2}, {2, 4}
+    };
+
+    private void paintWaterFeatures() {
+        int target = Random.IntRange(3, 5);
+        for (int i = 0; i < target; i++) {
+            int[] size = WATER_FEATURE_SIZES[Random.Int(WATER_FEATURE_SIZES.length)];
+            boolean wantWall = (i % 2 == 1);
+            Rect feature = findWaterFeature(size[0], size[1], wantWall);
+            if (feature == null) {
+                feature = findWaterFeature(size[0], size[1], !wantWall);
+            }
+            if (feature != null) {
+                Painter.fill(this, feature.left, feature.top, feature.width(), feature.height(), Terrain.WATER);
+            }
+        }
+    }
+
+    private Rect findWaterFeature(int rw, int rh, boolean againstWall) {
+        ArrayList<Rect> matches = new ArrayList<>();
+        for (int ry = 2; ry <= height() - 1 - rh; ry++) {
+            for (int rx = 1; rx <= width() - 1 - rw; rx++) {
+                if (canPlaceWaterFeature(rx, ry, rw, rh, againstWall)) {
+                    matches.add(new Rect(rx, ry, rx + rw, ry + rh));
+                }
+            }
+        }
+        return matches.isEmpty() ? null : Random.element(matches);
+    }
+
+    private boolean canPlaceWaterFeature(int rx, int ry, int rw, int rh, boolean againstWall) {
+        int doorX = arenaDoor % width();
+        int doorY = arenaDoor / width();
+        int exitX = exit % width();
+        int exitY = exit / width();
+
+        for (int y = ry; y < ry + rh; y++) {
+            for (int x = rx; x < rx + rw; x++) {
+                if (x >= ROOM_LEFT - 1 && x <= ROOM_RIGHT + 1 && y >= ROOM_TOP - 1 && y <= ROOM_BOTTOM + 1) {
+                    return false;
+                }
+                if (Math.abs(x - doorX) <= 2 && Math.abs(y - doorY) <= 2) return false;
+                if (Math.abs(x - exitX) <= 2 && Math.abs(y - exitY) <= 2) return false;
+                if (map[x + y * width()] != Terrain.EMPTY) return false;
+            }
+        }
+
+        for (int y = ry - 2; y <= ry + rh + 1; y++) {
+            for (int x = rx - 2; x <= rx + rw + 1; x++) {
+                if (x >= 0 && x < width() && y >= 0 && y < height() && map[x + y * width()] == Terrain.WATER) {
+                    return false;
+                }
+            }
+        }
+
+        if (!againstWall) {
+            return isEmptyRect(rx - 1, ry - 1, rw + 2, rh + 2);
+        }
+
+        return isWallBackedTop(rx, ry, rw, rh)
+                || isWallBackedBottom(rx, ry, rw, rh)
+                || isWallBackedLeft(rx, ry, rw, rh)
+                || isWallBackedRight(rx, ry, rw, rh);
+    }
+
+    private boolean isWallBackedTop(int rx, int ry, int rw, int rh) {
+        return isTileRect(rx, ry - 1, rw, 1, Terrain.WALL)
+                && isEmptyRect(rx - 1, ry, 1, rh + 1)
+                && isEmptyRect(rx + rw, ry, 1, rh + 1)
+                && isEmptyRect(rx, ry + rh, rw, 2);
+    }
+
+    private boolean isWallBackedBottom(int rx, int ry, int rw, int rh) {
+        return isTileRect(rx, ry + rh, rw, 1, Terrain.WALL)
+                && isEmptyRect(rx - 1, ry - 1, 1, rh + 1)
+                && isEmptyRect(rx + rw, ry - 1, 1, rh + 1)
+                && isEmptyRect(rx, ry - 2, rw, 2);
+    }
+
+    private boolean isWallBackedLeft(int rx, int ry, int rw, int rh) {
+        return isTileRect(rx - 1, ry, 1, rh, Terrain.WALL)
+                && isEmptyRect(rx, ry - 1, rw + 1, 1)
+                && isEmptyRect(rx, ry + rh, rw + 1, 1)
+                && isEmptyRect(rx + rw, ry, 2, rh);
+    }
+
+    private boolean isWallBackedRight(int rx, int ry, int rw, int rh) {
+        return isTileRect(rx + rw, ry, 1, rh, Terrain.WALL)
+                && isEmptyRect(rx - 1, ry - 1, rw + 1, 1)
+                && isEmptyRect(rx - 1, ry + rh, rw + 1, 1)
+                && isEmptyRect(rx - 2, ry, 2, rh);
+    }
+
+    private boolean isEmptyRect(int x, int y, int w, int h) {
+        return isTileRect(x, y, w, h, Terrain.EMPTY);
+    }
+
+    private boolean isTileRect(int x, int y, int w, int h, int tile) {
+        if (x < 0 || y < 0 || x + w > width() || y + h > height()) return false;
+        for (int row = y; row < y + h; row++) {
+            for (int col = x; col < x + w; col++) {
+                if (map[col + row * width()] != tile) return false;
+            }
+        }
         return true;
     }
 
